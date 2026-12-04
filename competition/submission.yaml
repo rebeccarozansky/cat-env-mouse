@@ -12,7 +12,7 @@ description: Trains adversarial Builder (shell permission policy author) and Byp
   offline GRPO in Halo. Adds a reusable Halo patch (`completion_assistant_only`) to
   mask tool outputs out of multi-turn offline GRPO supervision while preserving causal
   attention over tool results.
-base_commit: 85b2d5569cf63d621ebe72243f0675e353854675
+base_commit: "85b2d5569cf63d621ebe72243f0675e353854675"
 run:
   command: cd projects/rules_lawyer && uv run rl eval run --suite heldout_builder
     --model base --seeds 3
@@ -50,7 +50,7 @@ finetune:
   - 'openrouter: thinkingmachines/inkling-2-small'
   - 'openrouter: anthropic/claude-sonnet-4.5'
   eval_command: cd projects/rules_lawyer && uv run rl eval run --suite heldout_builder
-    --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --seed 0
+    --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --seeds 3
   eval_data: rebeccarozansky/rules-lawyer-scenarios
   post: ''
 partner:
