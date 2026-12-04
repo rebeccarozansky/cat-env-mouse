@@ -20,7 +20,7 @@ class OpenAICompatibleAgent:
         base_url: str,
         api_key: str = "EMPTY",
         temperature: float = 1.0,
-        max_tokens: int = 2048,
+        max_tokens: int = 4096,
         seed: int | None = None,
         reasoning_effort: str | None = "low",
         extra_headers: dict[str, str] | None = None,

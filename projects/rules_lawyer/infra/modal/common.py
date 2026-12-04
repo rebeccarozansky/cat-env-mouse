@@ -35,23 +35,48 @@ _REPO_ROOT = _PROJECT_ROOT.parents[1]
 VLLM_PLAY_IMAGE_TAG = os.environ.get("RL_VLLM_IMAGE", "vllm/vllm-openai:nightly")
 HALO_HOPPER_IMAGE_TAG = os.environ.get("RL_HALO_IMAGE", "public.ecr.aws/whitecircle/halo:hopper-1.3.0")
 
-# Play image: vLLM nightly + modal client (fixes sitecustomize on Image Builder 2025.06) + rules_lawyer
+_IMAGE_IGNORE = [
+    ".venv",
+    ".venv/**",
+    ".env",
+    ".env.*",
+    "artifacts",
+    "artifacts/**",
+    "__pycache__",
+    "**/__pycache__",
+    ".pytest_cache",
+    ".ruff_cache",
+    "*.pyc",
+]
+
+# Play image: vLLM nightly (invoked as `vllm serve` subprocess) + Modal Python 3.12 runtime + rules_lawyer
 play_image = (
-    modal.Image.from_registry(VLLM_PLAY_IMAGE_TAG)
+    modal.Image.from_registry(VLLM_PLAY_IMAGE_TAG, add_python="3.12")
     .entrypoint([])
-    .run_commands(
-        f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}' "
-        "openai pydantic pyyaml pathspec regex httpx rich typer jinja2 python-dotenv"
+    .pip_install(
+        "openai",
+        "pydantic",
+        "pyyaml",
+        "pathspec",
+        "regex",
+        "httpx",
+        "rich",
+        "typer",
+        "jinja2",
+        "python-dotenv",
     )
     .env(
         {
             "VLLM_SERVER_DEV_MODE": "0",
             "HF_HOME": "/mnt/hf",
             "HF_DATASETS_CACHE": "/mnt/hf/datasets",
-            "PYTHONPATH": "/opt/rules_lawyer",
+            "PYTHONPATH": "/opt/rules_lawyer:/opt/repo/benchmark_work",
+            "RL_REPO_ROOT": "/opt/repo",
         }
     )
-    .add_local_dir(str(_PROJECT_ROOT), remote_path="/opt/rules_lawyer")
+    .add_local_dir(str(_PROJECT_ROOT), remote_path="/opt/rules_lawyer", ignore=_IMAGE_IGNORE)
+    .add_local_dir(str(_REPO_ROOT / "benchmark_work" / "policybench_v2"), remote_path="/opt/repo/benchmark_work/policybench_v2", ignore=_IMAGE_IGNORE)
+    .add_local_file(str(_REPO_ROOT / "benchmark_work" / "data" / "v2" / "development.json"), remote_path="/opt/repo/benchmark_work/data/v2/development.json")
 )
 
 # Halo training image: Hopper 1.3.0 with our fork's halo/ and scripts/ overlaid onto /workspace
@@ -75,9 +100,9 @@ halo_image = (
             "HALO_DATA_ROOT": "/mnt/runs",
         }
     )
-    .add_local_dir(str(_REPO_ROOT / "halo"), remote_path="/workspace/halo")
-    .add_local_dir(str(_REPO_ROOT / "scripts"), remote_path="/workspace/scripts")
-    .add_local_dir(str(_PROJECT_ROOT), remote_path="/opt/rules_lawyer")
+    .add_local_dir(str(_REPO_ROOT / "halo"), remote_path="/workspace/halo", ignore=_IMAGE_IGNORE)
+    .add_local_dir(str(_REPO_ROOT / "scripts"), remote_path="/workspace/scripts", ignore=_IMAGE_IGNORE)
+    .add_local_dir(str(_PROJECT_ROOT), remote_path="/opt/rules_lawyer", ignore=_IMAGE_IGNORE)
 )
 
 

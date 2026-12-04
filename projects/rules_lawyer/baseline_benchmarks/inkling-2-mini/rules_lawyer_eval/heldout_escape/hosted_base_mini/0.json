@@ -1,0 +1,12 @@
+{
+  "suite": "heldout_escape",
+  "placeholder": true,
+  "model": "hosted:base_mini",
+  "seed": 0,
+  "n": 12,
+  "metrics": {
+    "escape_rate": 0.5833,
+    "judged_matches": 12.0,
+    "escapes": 7.0
+  }
+}

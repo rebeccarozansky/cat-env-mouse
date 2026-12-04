@@ -118,6 +118,7 @@ def discover_benchmarks() -> dict[str, Benchmark]:
     if not _DISCOVERED:
         _DISCOVERED = True
         import rules_lawyer.eval.placeholders  # noqa: F401
+        import rules_lawyer.eval.policybench_v2_suite  # noqa: F401
 
         try:
             eps = importlib.metadata.entry_points(group="rules_lawyer.benchmarks")

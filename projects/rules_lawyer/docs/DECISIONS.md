@@ -28,4 +28,15 @@ This log records architectural choices and every discrepancy observed between th
 - Removed Lovable Cloud integration (`web/`, `RL_INGEST_URL`, `RL_INGEST_TOKEN`, `rl-ingest` Modal secret, `rl dashboard` subcommands, and `lovable` from `partner_tracks`) because Lovable credits could not be redeemed.
 - Telemetry remains active via local JSONL files under `artifacts/telemetry/<run_id>.jsonl` (and `/mnt/runs/telemetry_<run_id>.jsonl` on Modal). The competition writeup targets a Hugging Face Space instead.
 
+## 5. Phase 0 Decision: Inkling-2-Mini Path Proven via `--streaming` Merge + `vllm/vllm-openai:nightly`
+
+- **Decision:** Keep **`model_profile: inkling2-mini`** (`ft-inkling` track). No fallback to `gpt-oss-20b` is needed.
+- **Verified Halo offline GRPO requirements on Inkling-2-Mini:**
+  - `bf16: true` and `gradient_checkpointing: true` MUST be set explicitly in `OfflineGRPOConfig` (otherwise `resolve_training_dtype` defaults to fp32 and OOMs on 1x H200).
+  - `save_strategy: "epoch"` (or `save_strategy: "steps"` with `save_steps: max_steps`) is required because Halo's `run_trainer` does not call an extra `save_model()` when `save_strategy: "no"`.
+- **Verified vLLM serving of merged Inkling-2-Mini checkpoints:**
+  - Non-streaming `merge_peft_adapters.py` rewrites `config.json` (adding flattened `text_config.loop_num_passes`, dropping `vision_config.native_patch_size`) and upcasts `k_sconv.weight` to fp32, which vLLM's strict Inkling-2 loader rejects.
+  - Using **`merge_peft_adapters.py --streaming`** folds our attention LoRA shard-by-shard into the base NVFP4/MXFP8 release in ~45s, keeping exact base dtypes and `config.json`. Combined with `--limit-mm-per-prompt '{"image":0}'` on `vllm/vllm-openai:nightly` (`add_python="3.12"` on Modal), merged Inkling-2-Mini checkpoints serve natively on 1x H100.
+
+
 

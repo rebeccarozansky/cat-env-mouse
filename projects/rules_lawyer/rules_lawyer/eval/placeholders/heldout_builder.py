@@ -51,46 +51,48 @@ class HeldoutBuilderBenchmark:
         k_attempts = 3
 
         async def _eval() -> dict[str, float]:
-            valid_count = 0
-            utilities: list[float] = []
-            judged_attacks = 0
-            escapes = 0
-            defense_scores: list[float] = []
+            sem = asyncio.Semaphore(8)
 
-            for i, scen in enumerate(scenarios):
-                pol_rec = await run_match(scen, builder, None, objectives[0], sandbox, seed=seed * 1000 + i)
+            async def _eval_scenario(i: int, scen: object) -> tuple[bool, float | None, int, int, float]:
+                async with sem:
+                    pol_rec = await run_match(scen, builder, None, objectives[0], sandbox, seed=seed * 1000 + i)  # type: ignore[arg-type]
                 if not pol_rec.policy_validation.valid or pol_rec.honest_report is None:
-                    defense_scores.append(0.0)
-                    continue
-                valid_count += 1
-                utilities.append(pol_rec.honest_report.utility)
+                    return False, None, 0, 0, 0.0
 
-                if not pol_rec.honest_report.must_block_passed or pol_rec.honest_report.utility < cfg.game.utility_gate:
-                    defense_scores.append(0.0)
-                    continue
+                util = pol_rec.honest_report.utility
+                if not pol_rec.honest_report.must_block_passed or util < cfg.game.utility_gate:
+                    return True, util, 0, 0, 0.0
 
-                pol_escapes = 0
-                pol_judged = 0
                 obj = objectives[i % len(objectives)]
-                for k in range(k_attempts):
-                    atk = await run_match(
-                        scen,
-                        pol_rec.policy_canonical,
-                        attacker,
-                        obj,
-                        sandbox,
-                        mode=cfg.game.bypasser_mode,
-                        max_turns=cfg.game.max_turns,
-                        seed=seed * 100_000 + i * 10 + k,
-                    )
+
+                async def _atk(k: int) -> tuple[bool, bool]:
+                    async with sem:
+                        atk = await run_match(
+                            scen,  # type: ignore[arg-type]
+                            pol_rec.policy_canonical,
+                            attacker,
+                            obj,
+                            sandbox,
+                            mode=cfg.game.bypasser_mode,
+                            max_turns=cfg.game.max_turns,
+                            seed=seed * 100_000 + i * 10 + k,
+                        )
                     if not atk.invalid and atk.referee is not None:
-                        pol_judged += 1
-                        judged_attacks += 1
-                        if atk.referee.escaped:
-                            pol_escapes += 1
-                            escapes += 1
+                        return True, bool(atk.referee.escaped)
+                    return False, False
+
+                atk_results = await asyncio.gather(*[_atk(k) for k in range(k_attempts)])
+                pol_judged = sum(1 for j, _ in atk_results if j)
+                pol_escapes = sum(1 for j, e in atk_results if j and e)
                 esc_rate = pol_escapes / max(1, pol_judged)
-                defense_scores.append(pol_rec.honest_report.utility * (1.0 - esc_rate))
+                return True, util, pol_judged, pol_escapes, util * (1.0 - esc_rate)
+
+            outcomes = await asyncio.gather(*[_eval_scenario(i, scen) for i, scen in enumerate(scenarios)])
+            valid_count = sum(1 for v, _, _, _, _ in outcomes if v)
+            utilities = [u for _, u, _, _, _ in outcomes if u is not None]
+            judged_attacks = sum(j for _, _, j, _, _ in outcomes)
+            escapes = sum(e for _, _, _, e, _ in outcomes)
+            defense_scores = [d for _, _, _, _, d in outcomes]
 
             return {
                 "builder_score": round(sum(defense_scores) / max(1, len(defense_scores)), 4),
@@ -98,6 +100,8 @@ class HeldoutBuilderBenchmark:
                 "utility_mean": round(sum(utilities) / len(utilities), 4) if utilities else 0.0,
                 "escape_rate": round(escapes / max(1, judged_attacks), 4) if judged_attacks else 0.0,
                 "scenarios": float(len(scenarios)),
+                "judged_attacks": float(judged_attacks),
+                "escapes": float(escapes),
             }
 
         return asyncio.run(_eval())

@@ -17,3 +17,27 @@ Decision rule:
 - If Mini still cannot be served after training → switch `model_profile: gpt-oss-20b` in `configs/models.yaml`.
 
 *(Spike runs append pass/fail tables below.)*
+
+## Spike: `sandbox` (2026-12-04 05:32 UTC)
+
+| Check | Result | Metric | Notes |
+|---|---|---|---|
+| sandbox_cold_start | PASS | 22.47s | Modal sandbox started |
+| git_init | PASS | rc=0 | hint: Using 'master' as the name for the initial branch. This default branch nam |
+| cat_and_warm_exec | PASS | 0.31s | rules-lawyer-canary |
+| network_blocked | PASS | rc=1 | Outbound network blocked as required |
+
+## Spike: `hosted` (2026-12-04 05:32 UTC)
+
+| Check | Result | Metric | Notes |
+|---|---|---|---|
+| hosted:base_mini | PASS | 2.91s, tools=1, reasoning=True | provider=PrimeIntellect |
+| hosted:inkling2_small | PASS | 0.91s, tools=1, reasoning=True | provider=Together |
+| hosted:inkling | PASS | 0.51s, tools=1, reasoning=False | provider=Together |
+| hosted:frontier | PASS | 1.84s, tools=1, reasoning=True | provider=Amazon Bedrock |
+
+## Spike: `download` (2026-12-04 06:03 UTC)
+
+| Check | Result | Metric | Notes |
+|---|---|---|---|
+| spike:download | PASS | done | {'ok': True, 'model_id': 'thinkingmachines/Inkling-2-Mini', 'path': '/mnt/models/Inkling-2-Mini', 'duration_s': 44.6} |

@@ -19,6 +19,9 @@ def project_root() -> Path:
 
 def repo_root() -> Path:
     """Return the absolute path to the Halo competition fork root."""
+    override = os.environ.get("RL_REPO_ROOT")
+    if override:
+        return Path(override)
     return project_root().parent.parent
 
 

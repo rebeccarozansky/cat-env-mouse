@@ -21,6 +21,8 @@ profiles:
       - "inkling"
       - "--reasoning-parser"
       - "inkling"
+      - "--limit-mm-per-prompt"
+      - '{"image":0}'
       - "--max-model-len"
       - "16384"
     halo_image_hopper: "public.ecr.aws/whitecircle/halo:hopper-1.3.0"

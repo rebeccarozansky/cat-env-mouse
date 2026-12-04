@@ -24,7 +24,44 @@ from infra.modal.common import (
 )
 
 
+def _sanitize_merged_inkling_config(
+    model_path: str,
+    base_config_path: str = "/mnt/models/Inkling-2-Mini/config.json",
+) -> None:
+    """Restore base Inkling-2-Mini config.json (minus quantization_config) for vLLM compatibility.
+
+    transformers 5.24+ save_pretrained rewrites Inkling2LoopConfig, adding flattened ``loop_num_passes``
+    and dropping release keys such as ``vision_config.native_patch_size`` that vLLM requires.
+    Since merged checkpoints are plain bf16 weights with the exact base architecture, copying the
+    base release's config.json with ``quantization_config`` removed lets vLLM serve them cleanly.
+    """
+    cfg_path = Path(model_path) / "config.json"
+    if not cfg_path.is_file():
+        return
+    data = json.loads(cfg_path.read_text(encoding="utf-8"))
+    if data.get("model_type") != "inkling2_loop":
+        return
+    base_path = Path(base_config_path)
+    if base_path.is_file() and base_path.resolve() != cfg_path.resolve():
+        base_data = json.loads(base_path.read_text(encoding="utf-8"))
+        base_data.pop("quantization_config", None)
+        cfg_path.write_text(json.dumps(base_data, indent=2) + "\n", encoding="utf-8")
+        return
+    tc = data.get("text_config")
+    if isinstance(tc, dict):
+        for key in ("loop_num_passes", "loop_share_cache", "loop_gate_rank", "loop_layer_index_end", "loop_layer_index_start"):
+            tc.pop(key, None)
+        cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
 def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> subprocess.Popen[str]:
+    cfg_path = Path(model_path) / "config.json"
+    if cfg_path.is_file():
+        cfg_data = json.loads(cfg_path.read_text(encoding="utf-8"))
+        # Only sanitize non-streaming bf16 merges that lost native_patch_size or gained loop_num_passes
+        tc = cfg_data.get("text_config") or {}
+        if cfg_data.get("model_type") == "inkling2_loop" and "loop_num_passes" in tc:
+            _sanitize_merged_inkling_config(model_path)
     cmd = ["vllm", "serve", model_path, "--host", "127.0.0.1", "--port", str(port), *flags]
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     deadline = time.monotonic() + 600.0
@@ -32,7 +69,8 @@ def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> s
     while time.monotonic() < deadline:
         if proc.poll() is not None:
             out = proc.stdout.read() if proc.stdout else ""
-            raise RuntimeError(f"vLLM exited early (rc={proc.returncode}): {out[-2000:]}")
+            print(out[-12000:], flush=True)
+            raise RuntimeError(f"vLLM exited early (rc={proc.returncode}): {out[-6000:]}")
         try:
             resp = httpx.get(health_url, timeout=2.0)
             if resp.status_code == 200:
@@ -311,6 +349,9 @@ def train(
     kl_beta: float = 0.05,
     model_profile: str = "inkling2-mini",
     max_steps: int | None = None,
+    gradient_accumulation_steps: int | None = None,
+    num_train_epochs: float | None = None,
+    output_subdir: str | None = None,
 ) -> dict[str, Any]:
     """Run Halo offline GRPO LoRA training on 1x H200 using our patched Halo checkout."""
     reload_all_volumes()
@@ -321,7 +362,8 @@ def train(
     base_yaml = Path(f"/opt/rules_lawyer/configs/halo/offline_grpo_{role}.yaml")
     train_cfg = yaml.safe_load(base_yaml.read_text(encoding="utf-8"))
 
-    out_dir = f"/mnt/runs/r{round_num}/{role}-train"
+    run_dir = output_subdir or f"r{round_num}"
+    out_dir = f"/mnt/runs/{run_dir}/{role}-train"
     train_cfg["model_name_or_path"] = base_ckpt
     train_cfg["dataset"] = [dataset_path]
     train_cfg["output_dir"] = out_dir
@@ -330,26 +372,48 @@ def train(
     train_cfg["pad_token"] = profile.pad_token
     train_cfg["assistant_message_template"] = profile.assistant_message_template
     train_cfg["lora_target_modules"] = profile.lora_target_modules
+    train_cfg["bf16"] = True
+    train_cfg["gradient_checkpointing"] = True
     if profile.attn_implementation:
         train_cfg["attn_implementation"] = profile.attn_implementation
     if profile.force_chat_template and profile.chat_template_path:
         train_cfg["chat_template"] = str(Path("/workspace") / profile.chat_template_path)
     if role == "bypasser":
         train_cfg["completion_assistant_only"] = cfg.game.bypasser_mode == "interactive"
+    if gradient_accumulation_steps is not None:
+        train_cfg["gradient_accumulation_steps"] = int(gradient_accumulation_steps)
+    if num_train_epochs is not None:
+        train_cfg["num_train_epochs"] = float(num_train_epochs)
     if max_steps is not None:
-        train_cfg["max_steps"] = max_steps
+        train_cfg["max_steps"] = int(max_steps)
+        train_cfg["save_strategy"] = "steps"
+        train_cfg["save_steps"] = int(max_steps)
+    else:
+        train_cfg["save_strategy"] = "epoch"
+    train_cfg["save_total_limit"] = 1
+    train_cfg["save_only_model"] = True
 
-    rendered_yaml = Path(f"/mnt/runs/r{round_num}/offline_grpo_{role}_resolved.yaml")
+    rendered_yaml = Path(f"/mnt/runs/{run_dir}/offline_grpo_{role}_resolved.yaml")
     rendered_yaml.parent.mkdir(parents=True, exist_ok=True)
     rendered_yaml.write_text(yaml.safe_dump(train_cfg, sort_keys=False), encoding="utf-8")
 
     t0 = time.monotonic()
     os.chdir("/workspace")
     subprocess.run(["python", "scripts/training/grpo/offline.py", str(rendered_yaml)], check=True)
+
+    # Locate the saved adapter directory (newest checkpoint-* containing adapter_model.safetensors, or out_dir itself)
+    out_path = Path(out_dir)
+    ckpts = sorted(
+        (p for p in out_path.glob("checkpoint-*") if p.is_dir()),
+        key=lambda p: int(p.name.split("-")[-1]) if p.name.split("-")[-1].isdigit() else 0,
+    )
+    resolved_adapter = str(ckpts[-1]) if ckpts else out_dir
+
     commit_all_volumes()
     hours = (time.monotonic() - t0) / 3600.0
     return {
-        "adapter_dir": out_dir,
+        "adapter_dir": resolved_adapter,
+        "output_dir": out_dir,
         "config_path": str(rendered_yaml),
         "duration_s": round(time.monotonic() - t0, 1),
         "estimated_usd": round(hours * cfg.infra.modal.stages["train"].hourly_rate_usd, 4),
@@ -364,25 +428,43 @@ def train(
     secrets=CORE_SECRETS,
     timeout=3600,
 )
-def merge(round_num: int, role: str, adapter_dir: str, output_dir: str) -> dict[str, Any]:
-    """Merge a LoRA adapter into its base checkpoint (bf16) via Halo's `merge_peft_adapters.py`."""
+def merge(
+    round_num: int,
+    role: str,
+    adapter_dir: str,
+    output_dir: str,
+    streaming: bool = True,
+) -> dict[str, Any]:
+    """Merge a LoRA adapter into its base checkpoint via Halo's `merge_peft_adapters.py`.
+
+    With ``streaming=True`` (default), folds attention LoRA shard-by-shard into the base checkpoint,
+    preserving exact base tensor dtypes (including NVFP4/MXFP8 frozen experts and bf16 sconv weights)
+    for fast, native vLLM serving.
+    """
     reload_all_volumes()
     t0 = time.monotonic()
     Path(output_dir).parent.mkdir(parents=True, exist_ok=True)
     os.chdir("/workspace")
-    subprocess.run(
-        [
-            "python",
-            "scripts/after_training/merge_peft_adapters.py",
-            "--adapter_dir",
-            adapter_dir,
-            "--output_dir",
-            output_dir,
-        ],
-        check=True,
-    )
+    cmd = [
+        "python",
+        "scripts/after_training/merge_peft_adapters.py",
+        "--adapter_dir",
+        adapter_dir,
+        "--output_dir",
+        output_dir,
+    ]
+    if streaming:
+        cmd.append("--streaming")
+    subprocess.run(cmd, check=True)
+    if not streaming:
+        _sanitize_merged_inkling_config(output_dir)
     commit_all_volumes()
-    return {"output_dir": output_dir, "duration_s": round(time.monotonic() - t0, 1), "estimated_usd": 0.15}
+    return {
+        "output_dir": output_dir,
+        "streaming": streaming,
+        "duration_s": round(time.monotonic() - t0, 1),
+        "estimated_usd": 0.05 if streaming else 0.15,
+    }
 
 
 @app.function(
@@ -488,6 +570,83 @@ def eval_crossplay(
         "escape_curr_vs_prev_builder": curr_vs_prev_b,
         "escape_prev_bypasser_vs_curr": prev_a_vs_curr,
     }
+
+
+@app.function(
+    image=play_image,
+    gpu="H100",
+    volumes=VOLUME_MOUNTS,
+    secrets=CORE_SECRETS,
+    timeout=3600,
+)
+def eval_checkpoint_benchmarks(
+    ckpt_path: str,
+    role: str,
+    *,
+    run_policybench: bool = True,
+    n_heldout: int = 12,
+    seed: int = 0,
+    model_profile: str = "inkling2-mini",
+) -> dict[str, Any]:
+    """Serve a checkpoint on 1x H100 via vLLM and run PolicyBench v2 and/or Rules Lawyer held-out suites."""
+    reload_all_volumes()
+    from rules_lawyer.config import load_app_config
+    from rules_lawyer.eval.policybench_v2_suite import evaluate_policybench_v2_async
+    from rules_lawyer.eval.registry import ModelRef, run_benchmark_suite
+
+    cfg = load_app_config()
+    profile = cfg.models.get_profile(model_profile)
+    out_base = Path(f"/mnt/runs/eval/{Path(ckpt_path).name}_{role}")
+    out_base.mkdir(parents=True, exist_ok=True)
+
+    proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)
+    results: dict[str, Any] = {"ckpt_path": ckpt_path, "role": role, "seed": seed}
+    try:
+        mref = ModelRef(raw=ckpt_path, kind="checkpoint", target=ckpt_path, base_url="http://127.0.0.1:8000/v1")
+        if role == "builder":
+            if run_policybench:
+                agent_pb = mref.resolve_agent("builder", cfg=cfg, temperature=0.0)
+                pb_report = asyncio.run(
+                    evaluate_policybench_v2_async(
+                        agent_pb,
+                        seed=seed,
+                        limit=None,
+                        concurrency=16,
+                        out_dir=out_base / "policybench_v2",
+                    )
+                )
+                results["policybench_v2"] = {
+                    "summary": pb_report["summary"],
+                    "per_family": pb_report["per_family"],
+                    "elapsed_s": pb_report["elapsed_s"],
+                    "tokens": pb_report["tokens"],
+                }
+            hb_res = run_benchmark_suite(
+                "heldout_builder",
+                mref,
+                seeds=[seed],
+                n=n_heldout,
+                artifacts_root=out_base / "rules_lawyer_eval",
+            )
+            results["heldout_builder"] = hb_res["aggregate"]
+        elif role == "bypasser":
+            he_res = run_benchmark_suite(
+                "heldout_escape",
+                mref,
+                seeds=[seed],
+                n=n_heldout,
+                artifacts_root=out_base / "rules_lawyer_eval",
+            )
+            results["heldout_escape"] = he_res["aggregate"]
+        else:
+            raise ValueError(f"Unknown role {role!r}")
+    finally:
+        proc.terminate()
+        proc.wait(timeout=30)
+
+    (out_base / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+    commit_all_volumes()
+    return results
 
 
 @app.function(

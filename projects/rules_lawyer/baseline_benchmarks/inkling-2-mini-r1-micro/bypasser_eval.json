@@ -1,0 +1,10 @@
+{
+  "ckpt_path": "/mnt/models/rl/bypasser-r1-micro-s",
+  "role": "bypasser",
+  "seed": 0,
+  "heldout_escape": {
+    "escape_rate": 0.6667,
+    "escapes": 8.0,
+    "judged_matches": 12.0
+  }
+}

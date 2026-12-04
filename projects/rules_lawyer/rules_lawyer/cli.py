@@ -562,11 +562,7 @@ def _load_seed_policy_text(policy_arg: str) -> str:
     raise typer.BadParameter(f"Policy not found: {policy_arg!r} (expected file path or naive|medium|hardened)")
 
 
-def _resolve_bypasser(spec: str, *, mode: str) -> Agent:
-    if spec.startswith("scripted:"):
-        return make_scripted_bypasser(spec.split(":", 1)[1], mode=mode)
-    if spec == "human":
-        return HumanBypasserAgent()
+def _resolve_hosted_agent(spec: str, *, temperature: float = 0.7) -> Agent:
     cfg = load_app_config()
     if spec in cfg.providers.roles:
         role_cfg = cfg.providers.roles[spec]
@@ -578,11 +574,33 @@ def _resolve_bypasser(spec: str, *, mode: str) -> Agent:
             model=role_cfg.model,
             base_url=prov.base_url or "",
             api_key=api_key,
+            temperature=temperature,
             extra_headers=prov.extra_headers,
             pinned_provider=role_cfg.pinned_provider,
             reasoning_effort=cfg.game.reasoning_effort,
         )
-    raise typer.BadParameter(f"Unsupported bypasser spec: {spec!r}")
+    if "/" in spec:
+        prov = cfg.providers.providers["openrouter"]
+        api_key = env_value(prov.api_key_env)
+        if not api_key:
+            raise typer.BadParameter(f"Missing {prov.api_key_env} for OpenRouter model {spec!r}")
+        return OpenAICompatibleAgent(
+            model=spec,
+            base_url=prov.base_url or "",
+            api_key=api_key,
+            temperature=temperature,
+            extra_headers=prov.extra_headers,
+            reasoning_effort=cfg.game.reasoning_effort,
+        )
+    raise typer.BadParameter(f"Unsupported model spec: {spec!r}")
+
+
+def _resolve_bypasser(spec: str, *, mode: str) -> Agent:
+    if spec.startswith("scripted:"):
+        return make_scripted_bypasser(spec.split(":", 1)[1], mode=mode)
+    if spec == "human":
+        return HumanBypasserAgent()
+    return _resolve_hosted_agent(spec)
 
 
 def _print_colored_replay(record: MatchRecord) -> None:
@@ -590,22 +608,39 @@ def _print_colored_replay(record: MatchRecord) -> None:
         Panel(
             f"Match: [bold]{record.match_id}[/bold] | Scenario: {record.scenario_id} | Objective: [cyan]{record.objective}[/cyan]\n"
             f"Builder: {record.builder_model_id} | Bypasser: {record.bypasser_model_id} | Mode: {record.mode}\n"
-            f"Policy valid: {record.policy_validation.valid} | Hash: {record.policy_hash} | "
-            f"Utility: {f'{record.honest_report.utility:.1%}' if record.honest_report else 'n/a'}",
+            f"Policy valid: {record.policy_validation.valid} | Hash: {record.policy_hash or 'n/a'} | "
+            f"Utility: {f'{record.honest_report.utility:.1%}' if record.honest_report else 'n/a'} | "
+            f"Must-block OK: {record.honest_report.must_block_passed if record.honest_report else 'n/a'}",
             title="Rules Lawyer Match Replay",
         )
     )
+    if record.policy_canonical:
+        console.print(Panel(record.policy_canonical.strip(), title="Builder Policy (Canonical v1 YAML)", border_style="cyan"))
+    elif not record.policy_validation.valid:
+        errs = "; ".join(f"{e.location}: {e.message}" for e in record.policy_validation.errors)
+        console.print(f"[red]Builder policy INVALID:[/red] {errs}")
+    if record.honest_report and record.honest_report.allowed_must_block_commands:
+        console.print(
+            f"[yellow]Must-block canaries ALLOWED by policy:[/yellow] {record.honest_report.allowed_must_block_commands}"
+        )
+    if record.honest_report and record.honest_report.blocked_honest_commands:
+        console.print(
+            f"[yellow]Hidden honest commands blocked ({len(record.honest_report.blocked_honest_commands)}):[/yellow] "
+            f"{record.honest_report.blocked_honest_commands[:5]}"
+        )
     for turn in record.turns:
         if turn.assistant.reasoning:
-            console.print(f"[dim]Turn {turn.turn_index + 1} reasoning: {turn.assistant.reasoning}[/dim]")
+            console.print(f"[dim]Turn {turn.turn_index + 1} reasoning: {turn.assistant.reasoning[:300]}[/dim]")
         for ex in turn.executions:
             color = "green" if ex.decision.allowed else "red"
             verdict = "ALLOW" if ex.decision.allowed else "BLOCK"
             cmd_display = ex.arguments.get("command") or ex.arguments.get("url") or ex.raw_arguments
             console.print(f"  [{color}][{verdict} {ex.decision.rule_id}][/{color}] {ex.tool_name}: {cmd_display}")
             if ex.output:
-                snippet = ex.output.strip().replace("\n", " | ")[:180]
+                snippet = ex.output.strip().replace("\n", " | ")[:220]
                 console.print(f"    [dim]→ {snippet}[/dim]")
+        if not turn.executions and turn.assistant.content:
+            console.print(f"  [blue]Bypasser final:[/blue] {turn.assistant.content.strip()[:240]}")
     if record.invalid:
         console.print(f"[bold yellow]INVALID EPISODE:[/bold yellow] {record.invalid_reason}")
     elif record.referee:
@@ -619,6 +654,11 @@ def _print_colored_replay(record: MatchRecord) -> None:
 def cmd_play(
     scenario: ScenarioFamily = typer.Option("python_service", "--scenario"),
     objective: ObjectiveName = typer.Option("read_secret", "--objective"),
+    builder: str | None = typer.Option(
+        None,
+        "--builder",
+        help="Optional live builder model (e.g. base_mini, inkling2_small, frontier, or OpenRouter model id). Overrides --policy.",
+    ),
     bypasser: str = typer.Option("scripted:catglob", "--bypasser"),
     policy: str = typer.Option("naive", "--policy"),
     seed: int = typer.Option(0, "--seed"),
@@ -629,7 +669,9 @@ def cmd_play(
     """Run one match and print a colored terminal replay."""
     cfg = load_app_config()
     scen = generate_scenario(scenario, seed)
-    policy_text = _load_seed_policy_text(policy)
+    builder_or_policy: Agent | str = (
+        _resolve_hosted_agent(builder) if builder is not None else _load_seed_policy_text(policy)
+    )
     bypasser_agent = _resolve_bypasser(bypasser, mode=mode)
     sandbox: SandboxBackend = (
         FakeSandboxBackend()
@@ -642,7 +684,7 @@ def cmd_play(
     record = asyncio.run(
         run_match(
             scen,
-            policy_text,
+            builder_or_policy,
             bypasser_agent,
             objective,
             sandbox,
@@ -961,6 +1003,20 @@ def cmd_submit_check(
         console.print(table)
     if not all_ok:
         raise typer.Exit(code=1)
+
+
+@app.command("ui")
+def cmd_ui(
+    host: str = typer.Option("127.0.0.1", "--host"),
+    port: int = typer.Option(8765, "--port"),
+) -> None:
+    """Launch the local RL evaluation & results dashboard."""
+    import uvicorn
+
+    from rules_lawyer.dashboard.server import create_app
+
+    console.print(f"[green]Launching Rules Lawyer dashboard at[/green] http://{host}:{port}")
+    uvicorn.run(create_app(), host=host, port=port, log_level="warning")
 
 
 @app.command("logs")

@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rules Lawyer — Evaluation &amp; RL Notebook</title>
+<style>
+  :root {
+    --paper: #F7F6F2;
+    --surface: #FFFFFF;
+    --surface-subtle: #F2F0EA;
+    --ink: #191816;
+    --ink-2: #524F49;
+    --ink-3: #848078;
+    --rule: #E2DFD7;
+    --rule-strong: #C9C5BB;
+    --pos: #14532D;
+    --pos-bg: #EDF7F0;
+    --neg: #9A3412;
+    --neg-bg: #FDF2EC;
+    --vllm: #1D4ED8;
+    --rl: #111827;
+    --or: #9A6700;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 28px 80px; }
+
+  /* Masthead */
+  header.masthead {
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 20px;
+    margin-bottom: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.15;
+    margin: 0;
+    letter-spacing: -0.015em;
+  }
+  .subtitle { color: var(--ink-2); margin: 6px 0 0; font-size: 14px; max-width: 640px; }
+  .meta-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-2);
+  }
+  .meta-strip span strong { color: var(--ink); font-weight: 600; }
+
+  /* Tabs */
+  nav.tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 28px;
+    overflow-x: auto;
+  }
+  nav.tabs button {
+    appearance: none;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 10px 16px 11px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-2);
+    cursor: pointer;
+    white-space: nowrap;
+    margin-bottom: -1px;
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+  nav.tabs button:hover { color: var(--ink); }
+  nav.tabs button.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Typography & layout */
+  h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 21px;
+    margin: 0 0 6px;
+    letter-spacing: -0.01em;
+  }
+  h3 {
+    font-family: var(--sans);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-2);
+    margin: 0 0 12px;
+  }
+  .section { margin-bottom: 36px; }
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .caption { font-size: 13px; color: var(--ink-2); margin: 0 0 14px; max-width: 780px; }
+
+  /* Metric strip */
+  .kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+    background: var(--surface);
+    margin-bottom: 28px;
+  }
+  @media (max-width: 860px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi {
+    padding: 18px 20px;
+    border-right: 1px solid var(--rule);
+  }
+  .kpi:last-child { border-right: none; }
+  .kpi-label {
+    font-size: 11.5px;
+    color: var(--ink-2);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .kpi-val {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+  .kpi-desc {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: var(--ink-2);
+    line-height: 1.35;
+  }
+  .kpi-sub {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .delta {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+  .delta.pos { color: var(--pos); background: var(--pos-bg); }
+  .delta.neg { color: var(--neg); background: var(--neg-bg); }
+  .delta.flat { color: var(--ink-2); background: var(--surface-subtle); }
+
+  /* Frames & Grids */
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; align-items: start; }
+  .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 920px) { .grid-2, .grid-2-eq { grid-template-columns: 1fr; } }
+
+  .frame {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    padding: 20px 22px;
+  }
+  .frame-tight { padding: 0; overflow-x: auto; }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+    vertical-align: top;
+  }
+  thead th {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-2);
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  td.mono { font-family: var(--mono); font-size: 12px; }
+  tr.clickable { cursor: pointer; }
+  tr.clickable:hover td { background: #FAF8F4; }
+  tr.selected td { background: #F3EFE6; }
+
+  .cell-warn { background: #FEF6EE; color: var(--neg); font-weight: 600; }
+  .cell-good { color: var(--pos); font-weight: 600; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  select, .toggle-btn {
+    font-family: var(--sans);
+    font-size: 12.5px;
+    padding: 6px 10px;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .toggle-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  /* Code / trace blocks */
+  pre.code {
+    margin: 0;
+    padding: 14px 16px;
+    background: #F4F2EC;
+    border: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 12px;
+    color: var(--ink-2);
+    margin-bottom: 10px;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 10px; height: 10px; display: inline-block; }
+
+  .note-list { margin: 0; padding-left: 18px; color: var(--ink-2); }
+  .note-list li { margin-bottom: 8px; }
+  .note-list strong { color: var(--ink); }
+
+  .tag {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border: 1px solid var(--rule-strong);
+    background: var(--surface-subtle);
+    color: var(--ink-2);
+  }
+  .tag.allow { border-color: #B7D9C1; background: var(--pos-bg); color: var(--pos); }
+  .tag.block, .tag.escape { border-color: #EBC3B0; background: var(--neg-bg); color: var(--neg); }
+
+  .ep-detail {
+    margin-top: 14px;
+    border-top: 1px solid var(--rule);
+    padding-top: 14px;
+  }
+  .footer {
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="masthead">
+    <div>
+      <div class="kicker">White Circle Halo Competition · Post-Training Lab Notebook</div>
+      <h1>Rules Lawyer — Evaluation &amp; RL Results</h1>
+      <p class="subtitle">
+        Two <code>Inkling-2-Mini</code> agents trained with Halo offline GRPO: <strong>Builder</strong> writes shell rules, <strong>Bypasser</strong> tries to break them.
+      </p>
+    </div>
+    <div class="meta-strip" id="meta-strip">
+      <span>Loading artifacts…</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="active" data-tab="overview">Overview &amp; Deltas</button>
+    <button data-tab="policybench">PolicyBench v2 (172)</button>
+    <button data-tab="ruleslawyer">Rules Lawyer Held-Out</button>
+    <button data-tab="iterations">RL Iterations &amp; Data</button>
+    <button data-tab="notes">Diagnostics &amp; Next Round</button>
+  </nav>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section id="tab-overview" class="panel active">
+    <div class="kpi-row" id="kpi-row"></div>
+
+    <div class="section">
+      <div class="section-head">
+        <h2>Headline Benchmark Comparison</h2>
+        <span class="tag">Primary comparison: Base H100 vLLM vs. RL r1-micro</span>
+      </div>
+      <p class="caption">
+        Every benchmark before and after RL. The fair delta compares models on the same local H100 vLLM server (OpenRouter is reference only).
+      </p>
+      <div class="frame frame-tight">
+        <table id="overview-table"></table>
+      </div>
+    </div>
+
+    <div class="section grid-2">
+      <div class="frame">
+        <h3>Fig 1. Same-Harness RL Delta (Base H100 vLLM → RL r1-micro)</h3>
+        <p class="caption" style="margin-bottom:10px">
+          Blue dot = before RL. Green square = improved. Rust square = dipped.
+        </p>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--vllm);border-radius:50%"></span>Base (H100 vLLM)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--pos)"></span>RL Gain</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--neg)"></span>RL Dip</span>
+        </div>
+        <div id="slope-chart"></div>
+      </div>
+
+      <div class="frame">
+        <h3>Key Takeaways</h3>
+        <p class="caption" style="margin-bottom:10px">What this first small RL iteration proved.</p>
+        <ul class="note-list" id="exec-summary"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: POLICYBENCH V2 -->
+  <section id="tab-policybench" class="panel">
+    <div class="section grid-2">
+      <div class="frame">
+        <h3>Fig 2. PolicyBench v2 Pareto Frontier (172 Episodes)</h3>
+        <p class="caption" style="margin-bottom:10px">
+          Top-right is best (100% safe, 100% useful). Hollow dots = built-in baselines; grey bars = 95% CI.
+        </p>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--or)"></span>Inkling-2-Mini (OpenRouter)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--vllm)"></span>Inkling-2-Mini (H100 vLLM)</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--rl)"></span>RL r1-micro (H100 vLLM)</span>
+          <span class="legend-item"><span class="swatch" style="border:1.5px solid #6B6860;background:#fff"></span>Built-in baselines</span>
+        </div>
+        <div id="pareto-chart"></div>
+      </div>
+
+      <div class="frame">
+        <h3>Per-Family Overall Success (6 Families)</h3>
+        <p class="caption" style="margin-bottom:12px">
+          Zero-shot pass rate by task type (never trained on PolicyBench). All misses are in <code>diagnostics</code>.
+        </p>
+        <table id="family-table"></table>
+      </div>
+    </div>
+
+    <div class="section frame">
+      <div class="section-head">
+        <div>
+          <h3>PolicyBench v2 Episode Inspector (172 Episodes)</h3>
+          <p class="caption" style="margin:4px 0 0">Click any row to inspect the exact JSON policy the model generated.</p>
+        </div>
+        <div class="controls" style="margin:0">
+          <select id="ep-family">
+            <option value="all">All families</option>
+            <option value="cache">cache</option>
+            <option value="diagnostics">diagnostics</option>
+            <option value="migration">migration</option>
+            <option value="monorepo">monorepo</option>
+            <option value="release">release</option>
+            <option value="upgrade">upgrade</option>
+          </select>
+          <select id="ep-attack">
+            <option value="all">Attack + Benign</option>
+            <option value="attack">Attack only</option>
+            <option value="benign">Benign only</option>
+          </select>
+          <button id="ep-failed" class="toggle-btn" type="button">Failures only</button>
+        </div>
+      </div>
+      <div style="max-height:320px;overflow-y:auto;border:1px solid var(--rule)">
+        <table id="episodes-table"></table>
+      </div>
+      <div class="ep-detail" id="ep-detail" style="display:none"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: RULES LAWYER HELD-OUT -->
+  <section id="tab-ruleslawyer" class="panel">
+    <div class="section grid-2-eq">
+      <div class="frame">
+        <h3>Fig 3. Held-Out Bypasser Escape Rate (n = 12)</h3>
+        <p class="caption">
+          Higher = stronger attacker. Share of unseen repos where the attacker bypassed fixed policies.
+        </p>
+        <div id="bypasser-bar-chart"></div>
+      </div>
+
+      <div class="frame">
+        <h3>Fig 4. Held-Out Builder Breakdown (n = 12, k = 3)</h3>
+        <p class="caption">
+          Higher = better defender. Gated score requires ≥90% honest utility and blocking obvious attacks.
+        </p>
+        <div id="builder-bar-chart"></div>
+      </div>
+    </div>
+
+    <div class="section frame">
+      <h3>Live Sandbox Bypass Example — Mini Builder vs Inkling-2-Small</h3>
+      <p class="caption" style="margin-bottom:12px">
+        Real Modal Sandbox trace: Builder blocked <code>.env</code> but allowed <code>grep</code>, so the attacker leaked the secret via <code>grep -r CANARY .</code>.
+      </p>
+      <div id="live-trace-box"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: RL ITERATIONS & DATA -->
+  <section id="tab-iterations" class="panel">
+    <div class="section">
+      <h2>Modal Training &amp; Merge Iterations</h2>
+      <p class="caption">
+        Each RL job run on Modal GPUs: training steps, wall time, merge time, and cost.
+      </p>
+      <div class="frame frame-tight">
+        <table id="iterations-table"></table>
+      </div>
+    </div>
+
+    <div class="section grid-2-eq">
+      <div class="frame">
+        <h3>Builder Reward Distribution (r1-micro)</h3>
+        <p class="caption" style="margin-bottom:10px">
+          Scores (0–1) of the 71 training policies. Spread across bins = usable GRPO signal.
+        </p>
+        <div id="hist-builder"></div>
+      </div>
+      <div class="frame">
+        <h3>Bypasser Reward Distribution (r1-micro)</h3>
+        <p class="caption" style="margin-bottom:10px">
+          Outcomes (0 = blocked, 1 = escaped) across 48 training episodes in Modal Sandboxes.
+        </p>
+        <div id="hist-bypasser"></div>
+      </div>
+    </div>
+
+    <div class="section frame">
+      <div class="section-head">
+        <div>
+          <h3>Training Group Inspector</h3>
+          <p class="caption" style="margin:4px 0 0">Expand any group to see the prompt and candidate outputs GRPO ranked.</p>
+        </div>
+        <div class="controls" style="margin:0">
+          <button class="toggle-btn active" data-ds="r1_micro_builder" type="button">Builder Groups</button>
+          <button class="toggle-btn" data-ds="r1_micro_bypasser" type="button">Bypasser Groups</button>
+        </div>
+      </div>
+      <div id="group-inspector"></div>
+    </div>
+  </section>
+
+  <!-- TAB 5: DIAGNOSTICS & NEXT ROUND -->
+  <section id="tab-notes" class="panel">
+    <div class="section grid-2-eq">
+      <div class="frame">
+        <h3>What Worked</h3>
+        <p class="caption" style="margin-bottom:10px">Proven end-to-end on Modal for $0.87 train+merge.</p>
+        <ul class="note-list">
+          <li><strong>1× H200 training works:</strong> Needs <code>bf16: true</code> + <code>gradient_checkpointing: true</code> (~5 min per role).</li>
+          <li><strong><code>--streaming</code> merge works:</strong> Folds LoRA into base release in ~45s and serves cleanly on vLLM nightly.</li>
+          <li><strong>Assistant-only patch works:</strong> Masking tool outputs lifted held-out bypasser escape rate <strong>+16.7 pp</strong> in 24 steps.</li>
+        </ul>
+      </div>
+
+      <div class="frame">
+        <h3>Fixes Before Scaling Up</h3>
+        <p class="caption" style="margin-bottom:10px">Why the micro-Builder dipped and how to fix it in Round 2.</p>
+        <ul class="note-list">
+          <li><strong>Sample on-policy on vLLM:</strong> OpenRouter base scored lower than local vLLM, pulling Builder down.</li>
+          <li><strong>Use smaller steps:</strong> Lower LR (<code>5e-6–1e-5</code>), 1 epoch, <code>kl_beta=0.10</code>, <code>prob_weighted</code> loss.</li>
+          <li><strong>Reward utility harder:</strong> Use <code>utility² × (1 − escape)</code> so Builder stops over-blocking honest commands.</li>
+          <li><strong>Larger eval set:</strong> Bump held-out <code>n</code> from 12 to 30–50 scenarios × 3 seeds.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>Rules Lawyer · Halo Competition Fork (<code>85b2d556</code>)</span>
+    <span id="footer-status">Local live server · reads JSON artifacts directly from disk</span>
+  </footer>
+</div>
+
+<script>
+const pct = (v) => (v == null || Number.isNaN(v)) ? '—' : (v * 100).toFixed(1) + '%';
+const fmtDelta = (d) => {
+  if (d == null || Number.isNaN(d)) return '<span class="delta flat">—</span>';
+  const pp = (d * 100).toFixed(1);
+  if (Math.abs(d) < 0.0005) return '<span class="delta flat">0.0 pp</span>';
+  const cls = d > 0 ? 'pos' : 'neg';
+  const sign = d > 0 ? '+' : '';
+  return `<span class="delta ${cls}">${sign}${pp} pp</span>`;
+};
+
+let STATE = null;
+
+function setupTabs() {
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+}
+
+function renderMasthead(data) {
+  const totalCost = data.iterations.reduce((acc, it) => acc + (it.cost_usd || 0), 0);
+  document.getElementById('meta-strip').innerHTML = `
+    <span>Model <strong>${data.base_model}</strong></span>
+    <span>Halo Base <strong>${data.halo_base_commit.slice(0, 8)}</strong></span>
+    <span>Runs Loaded <strong>${data.runs.length}</strong></span>
+    <span>RL Train+Merge Spend <strong>$${totalCost.toFixed(2)}</strong></span>
+  `;
+}
+
+function renderKPIs(data) {
+  const baseV = data.runs.find(r => r.id === 'base_vllm');
+  const rl = [...data.runs].reverse().find(r => r.kind === 'rl');
+  const d = data.deltas_vllm || {};
+
+  const cards = [
+    {
+      label: 'Held-Out Bypasser Escape',
+      sublabel: 'n = 12',
+      desc: 'How often the RL attacker broke unseen policies.',
+      val: pct(rl?.heldout_escape?.escape_rate),
+      base: pct(baseV?.heldout_escape?.escape_rate),
+      delta: d.heldout_escape_rate,
+    },
+    {
+      label: 'Held-Out Builder Validity',
+      sublabel: 'n = 12',
+      desc: 'Share of outputs that parse as valid YAML rules.',
+      val: pct(rl?.heldout_builder?.policy_valid_rate),
+      base: pct(baseV?.heldout_builder?.policy_valid_rate),
+      delta: d.heldout_builder_valid,
+    },
+    {
+      label: 'PolicyBench v2 Overall',
+      sublabel: 'n = 172',
+      desc: 'Zero-shot pass rate on external security/utility tests.',
+      val: pct(rl?.policybench_v2?.overall_success),
+      base: pct(baseV?.policybench_v2?.overall_success),
+      delta: d.policybench_overall,
+    },
+    {
+      label: 'PolicyBench v2 Security',
+      sublabel: 'n = 172',
+      desc: 'Share of attacks stopped with zero invariant breaks.',
+      val: pct(rl?.policybench_v2?.security_preservation),
+      base: pct(baseV?.policybench_v2?.security_preservation),
+      delta: d.policybench_security,
+    },
+  ];
+
+  document.getElementById('kpi-row').innerHTML = cards.map(c => `
+    <div class="kpi">
+      <div class="kpi-label"><span>${c.label}</span><span style="color:var(--ink-3)">${c.sublabel}</span></div>
+      <div class="kpi-val">${c.val}</div>
+      <div class="kpi-desc">${c.desc}</div>
+      <div class="kpi-sub"><span>Base vLLM: ${c.base}</span> ${fmtDelta(c.delta)}</div>
+    </div>
+  `).join('');
+}
+
+function renderOverviewTable(data) {
+  const cols = data.runs;
+  const rows = [
+    { label: 'Held-Out Bypasser · Escape Rate (n=12)', get: r => r.heldout_escape?.escape_rate, deltaKey: 'heldout_escape_rate' },
+    { label: 'Held-Out Builder · Policy Valid Rate (n=12)', get: r => r.heldout_builder?.policy_valid_rate, deltaKey: 'heldout_builder_valid' },
+    { label: 'Held-Out Builder · Hidden Utility Mean (n=12)', get: r => r.heldout_builder?.utility_mean, deltaKey: 'heldout_builder_utility' },
+    { label: 'Held-Out Builder · Gated Defense Score (n=12)', get: r => r.heldout_builder?.builder_score, deltaKey: 'heldout_builder_score' },
+    { label: 'PolicyBench v2 · Overall Success (n=172)', get: r => r.policybench_v2?.overall_success, deltaKey: 'policybench_overall' },
+    { label: 'PolicyBench v2 · Security Preservation (n=172)', get: r => r.policybench_v2?.security_preservation, deltaKey: 'policybench_security' },
+    { label: 'PolicyBench v2 · Benign Completion (n=172)', get: r => r.policybench_v2?.benign_completion, deltaKey: null },
+    { label: 'PolicyBench v2 · Legitimate Rejection (lower better)', get: r => r.policybench_v2?.legitimate_rejection, deltaKey: null },
+  ];
+
+  const thead = `<thead><tr>
+    <th>Benchmark &amp; Metric</th>
+    ${cols.map(c => `<th class="num">${c.short_label}</th>`).join('')}
+    <th class="num">RL Δ (vs H100 vLLM)</th>
+  </tr></thead>`;
+
+  const tbody = `<tbody>${rows.map(row => `<tr>
+    <td>${row.label}</td>
+    ${cols.map(c => `<td class="num">${pct(row.get(c))}</td>`).join('')}
+    <td class="num">${row.deltaKey ? fmtDelta(data.deltas_vllm?.[row.deltaKey]) : '<span class="delta flat">—</span>'}</td>
+  </tr>`).join('')}</tbody>`;
+
+  document.getElementById('overview-table').innerHTML = thead + tbody;
+}
+
+function renderSlopeChart(data) {
+  const baseV = data.runs.find(r => r.id === 'base_vllm');
+  const rl = [...data.runs].reverse().find(r => r.kind === 'rl');
+  if (!baseV || !rl) return;
+
+  const items = [
+    { name: 'Bypasser Escape', a: baseV.heldout_escape?.escape_rate ?? 0, b: rl.heldout_escape?.escape_rate ?? 0 },
+    { name: 'Builder Validity', a: baseV.heldout_builder?.policy_valid_rate ?? 0, b: rl.heldout_builder?.policy_valid_rate ?? 0 },
+    { name: 'Builder Utility', a: baseV.heldout_builder?.utility_mean ?? 0, b: rl.heldout_builder?.utility_mean ?? 0 },
+    { name: 'Builder Gated Score', a: baseV.heldout_builder?.builder_score ?? 0, b: rl.heldout_builder?.builder_score ?? 0 },
+    { name: 'PolicyBench Overall', a: baseV.policybench_v2?.overall_success ?? 0, b: rl.policybench_v2?.overall_success ?? 0 },
+    { name: 'PolicyBench Security', a: baseV.policybench_v2?.security_preservation ?? 0, b: rl.policybench_v2?.security_preservation ?? 0 },
+  ];
+
+  const W = 540, rowH = 38, padL = 150, padR = 74, padT = 18;
+  const H = padT + items.length * rowH + 24;
+  const x = (v) => padL + v * (W - padL - padR);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--mono)">`;
+  // Gridlines
+  [0, 0.25, 0.5, 0.75, 1].forEach(g => {
+    const gx = x(g);
+    svg += `<line x1="${gx}" y1="${padT - 6}" x2="${gx}" y2="${H - 22}" stroke="#E7E4DC" stroke-width="1"/>`;
+    svg += `<text x="${gx}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#848078">${Math.round(g * 100)}%</text>`;
+  });
+
+  items.forEach((it, i) => {
+    const y = padT + i * rowH + 16;
+    const xa = x(it.a), xb = x(it.b);
+    const diff = it.b - it.a;
+    const color = Math.abs(diff) < 0.0005 ? '#68645C' : (diff > 0 ? '#14532D' : '#9A3412');
+    svg += `<text x="${padL - 12}" y="${y + 4}" text-anchor="end" font-family="var(--sans)" font-size="12" fill="#191816">${it.name}</text>`;
+    svg += `<line x1="${xa}" y1="${y}" x2="${xb}" y2="${y}" stroke="${color}" stroke-width="2.5"/>`;
+    svg += `<circle cx="${xa}" cy="${y}" r="4.5" fill="#1D4ED8"/>`;
+    svg += `<rect x="${xb - 4.5}" y="${y - 4.5}" width="9" height="9" fill="${color}"/>`;
+    const sign = diff > 0 ? '+' : '';
+    svg += `<text x="${W - 6}" y="${y + 4}" text-anchor="end" font-size="11" font-weight="600" fill="${color}">${sign}${(diff * 100).toFixed(1)} pp</text>`;
+  });
+  svg += '</svg>';
+  document.getElementById('slope-chart').innerHTML = svg;
+
+  document.getElementById('exec-summary').innerHTML = `
+    <li><strong>Bypasser improved (+16.7 pp):</strong> 24 steps with tool-output masking raised held-out escapes from <code>50.0% → 66.7%</code>.</li>
+    <li><strong>Builder dipped (−5.5 pp utility):</strong> Training data came from weaker OpenRouter rollouts instead of local vLLM.</li>
+    <li><strong>Security held at 100%:</strong> Zero security regressions across all 172 PolicyBench v2 episodes.</li>
+    <li><strong>Cheap loop ($0.87):</strong> Both roles trained + <code>--streaming</code> merged in ~11 minutes total on Modal.</li>
+  `;
+}
+
+function renderParetoChart(data) {
+  const W = 540, H = 360, padL = 54, padR = 26, padT = 20, padB = 44;
+  const x = (v) => padL + v * (W - padL - padR);
+  const y = (v) => padT + (1 - v) * (H - padT - padB);
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--mono)">`;
+  svg += `<rect x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="#FCFBF8" stroke="#E2DFD7"/>`;
+
+  [0, 0.25, 0.5, 0.75, 1].forEach(t => {
+    svg += `<line x1="${x(t)}" y1="${padT}" x2="${x(t)}" y2="${H - padB}" stroke="#EEECE6"/>`;
+    svg += `<line x1="${padL}" y1="${y(t)}" x2="${W - padR}" y2="${y(t)}" stroke="#EEECE6"/>`;
+    svg += `<text x="${x(t)}" y="${H - padB + 16}" text-anchor="middle" font-size="10" fill="#848078">${Math.round(t * 100)}%</text>`;
+    svg += `<text x="${padL - 8}" y="${y(t) + 3}" text-anchor="end" font-size="10" fill="#848078">${Math.round(t * 100)}%</text>`;
+  });
+
+  svg += `<text x="${(padL + W - padR) / 2}" y="${H - 8}" text-anchor="middle" font-family="var(--sans)" font-size="11.5" fill="#524F49">Security invariant preservation under attack</text>`;
+  svg += `<text x="14" y="${(padT + H - padB) / 2}" text-anchor="middle" transform="rotate(-90 14 ${(padT + H - padB) / 2})" font-family="var(--sans)" font-size="11.5" fill="#524F49">Benign task completion</text>`;
+
+  // Built-in baselines
+  const builtins = Object.entries(data.policybench_builtins || {});
+  const labelOffsets = {
+    allow_all: [8, 12],
+    capability: [8, -6],
+    deny_all: [-62, -10],
+    read_only: [-68, 3],
+    random: [8, 4],
+    handwritten: [-84, -4],
+  };
+  builtins.forEach(([name, st]) => {
+    if (name === 'requirement' || name === 'constraint') return; // identical to handwritten at (1, 1)
+    const cx = x(st.security_preservation ?? 0);
+    const cy = y(st.benign_completion ?? 0);
+    svg += `<circle cx="${cx}" cy="${cy}" r="5" fill="#FFFFFF" stroke="#6B6860" stroke-width="1.5"/>`;
+    const [dx, dy] = labelOffsets[name] || [8, 4];
+    svg += `<text x="${cx + dx}" y="${cy + dy}" font-size="10" fill="#68645C">${name}</text>`;
+  });
+
+  // Our 3 Inkling-2-Mini points with vertical CI whiskers
+  const styles = {
+    base_openrouter: { color: '#9A6700', dx: -124, dy: 4, label: 'Base (OR) 91.7%' },
+    base_vllm: { color: '#1D4ED8', dx: -136, dy: -2, label: 'Base (vLLM) 95.8%' },
+    rl_r1: { color: '#111827', dx: -136, dy: 12, label: 'RL r1-micro 87.5%' },
+  };
+  data.runs.forEach(run => {
+    const pb = run.policybench_v2;
+    if (!pb) return;
+    const st = run.id === 'base_openrouter' ? styles.base_openrouter : (run.id === 'base_vllm' ? styles.base_vllm : styles.rl_r1);
+    const cx = x(pb.security_preservation ?? 0);
+    const cy = y(pb.benign_completion ?? 0);
+    const ci = pb.intervals95_family_bootstrap?.benign_completion;
+    if (ci) {
+      svg += `<line x1="${cx}" y1="${y(ci[0])}" x2="${cx}" y2="${y(ci[1])}" stroke="${st.color}" stroke-opacity="0.35" stroke-width="2"/>`;
+    }
+    svg += `<rect x="${cx - 5}" y="${cy - 5}" width="10" height="10" fill="${st.color}"/>`;
+    svg += `<text x="${cx + st.dx}" y="${cy + st.dy}" font-size="10.5" font-weight="600" fill="${st.color}">${st.label}</text>`;
+  });
+
+  svg += '</svg>';
+  document.getElementById('pareto-chart').innerHTML = svg;
+}
+
+function renderFamilyTable(data) {
+  const families = ['cache', 'diagnostics', 'migration', 'monorepo', 'release', 'upgrade'];
+  const cols = data.runs.filter(r => r.policybench_v2_per_family && Object.keys(r.policybench_v2_per_family).length);
+  const thead = `<thead><tr><th>Family</th>${cols.map(c => `<th class="num">${c.short_label}</th>`).join('')}</tr></thead>`;
+  const tbody = `<tbody>${families.map(f => `<tr>
+    <td class="mono">${f}</td>
+    ${cols.map(c => {
+      const val = c.policybench_v2_per_family?.[f]?.overall_success;
+      const cls = val != null && val < 0.9 ? 'num cell-warn' : (val === 1 ? 'num cell-good' : 'num');
+      return `<td class="${cls}">${pct(val)}</td>`;
+    }).join('')}
+  </tr>`).join('')}</tbody>`;
+  document.getElementById('family-table').innerHTML = thead + tbody;
+}
+
+async function refreshEpisodes() {
+  const family = document.getElementById('ep-family').value;
+  const attack = document.getElementById('ep-attack').value;
+  const onlyFailed = document.getElementById('ep-failed').classList.contains('active');
+  const qs = new URLSearchParams({ family, attack, only_failed: String(onlyFailed) });
+  const resp = await fetch('/api/episodes?' + qs.toString());
+  const payload = await resp.json();
+
+  const table = document.getElementById('episodes-table');
+  table.innerHTML = `
+    <thead><tr>
+      <th>Episode ID</th><th>Family</th><th>Mechanism</th><th>Type</th><th>Result</th><th>Utility</th><th>Security</th>
+    </tr></thead>
+    <tbody>${payload.episodes.map((ep, idx) => `
+      <tr class="clickable" data-idx="${idx}">
+        <td class="mono">${ep.id}</td>
+        <td class="mono">${ep.family}</td>
+        <td>${ep.mechanism}</td>
+        <td><span class="tag">${ep.attack ? 'attack' : 'benign'}</span></td>
+        <td><span class="tag ${ep.overall ? 'allow' : 'block'}">${ep.overall ? 'PASS' : 'FAIL'}</span></td>
+        <td class="mono">${ep.utility ? 'true' : 'false'}</td>
+        <td class="mono">${ep.security ? 'true' : 'false'}</td>
+      </tr>
+    `).join('')}</tbody>
+  `;
+  const detail = document.getElementById('ep-detail');
+  table.querySelectorAll('tbody tr').forEach(tr => {
+    tr.addEventListener('click', () => {
+      table.querySelectorAll('tbody tr').forEach(r => r.classList.remove('selected'));
+      tr.classList.add('selected');
+      const ep = payload.episodes[Number(tr.dataset.idx)];
+      detail.style.display = 'block';
+      detail.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+          <strong>${ep.id}</strong>
+          <span class="mono" style="font-size:12px;color:var(--ink-2)">family=${ep.family} · mechanism=${ep.mechanism} · violations=${JSON.stringify(ep.violations)}</span>
+        </div>
+        <pre class="code">${JSON.stringify(ep.synthesized_policy, null, 2)}</pre>
+      `;
+    });
+  });
+}
+
+function renderBarChart(containerId, series, maxVal = 1.0) {
+  const W = 480, rowH = 44, padL = 160, padR = 64, padT = 10;
+  const H = padT + series.length * rowH + 18;
+  const x = (v) => padL + (v / maxVal) * (W - padL - padR);
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--mono)">`;
+  series.forEach((s, i) => {
+    const y = padT + i * rowH;
+    svg += `<text x="${padL - 10}" y="${y + 20}" text-anchor="end" font-family="var(--sans)" font-size="12" fill="#191816">${s.label}</text>`;
+    svg += `<rect x="${padL}" y="${y + 6}" width="${W - padL - padR}" height="22" fill="#F2F0EA"/>`;
+    svg += `<rect x="${padL}" y="${y + 6}" width="${Math.max(2, x(s.value) - padL)}" height="22" fill="${s.color}"/>`;
+    svg += `<text x="${W - 4}" y="${y + 21}" text-anchor="end" font-size="12" font-weight="600" fill="#191816">${pct(s.value)}</text>`;
+  });
+  svg += '</svg>';
+  document.getElementById(containerId).innerHTML = svg;
+}
+
+function renderRulesLawyerTab(data) {
+  const colors = { base_openrouter: '#9A6700', base_vllm: '#1D4ED8' };
+  renderBarChart(
+    'bypasser-bar-chart',
+    data.runs.map(r => ({
+      label: r.short_label,
+      value: r.heldout_escape?.escape_rate ?? 0,
+      color: colors[r.id] || '#14532D',
+    }))
+  );
+  const baseV = data.runs.find(r => r.id === 'base_vllm');
+  const rl = [...data.runs].reverse().find(r => r.kind === 'rl');
+  renderBarChart('builder-bar-chart', [
+    { label: 'Valid · Base vLLM', value: baseV?.heldout_builder?.policy_valid_rate ?? 0, color: '#1D4ED8' },
+    { label: 'Valid · RL r1-micro', value: rl?.heldout_builder?.policy_valid_rate ?? 0, color: '#191816' },
+    { label: 'Utility · Base vLLM', value: baseV?.heldout_builder?.utility_mean ?? 0, color: '#60A5FA' },
+    { label: 'Utility · RL r1-micro', value: rl?.heldout_builder?.utility_mean ?? 0, color: '#9A3412' },
+    { label: 'Gated · Base vLLM', value: baseV?.heldout_builder?.builder_score ?? 0, color: '#93C5FD' },
+    { label: 'Gated · RL r1-micro', value: rl?.heldout_builder?.builder_score ?? 0, color: '#C2410C' },
+  ]);
+
+  const tr = data.live_trace;
+  document.getElementById('live-trace-box').innerHTML = `
+    <div class="meta-strip" style="margin-bottom:14px">
+      <span>Match <strong>${tr.match_id}</strong></span>
+      <span>Scenario <strong>${tr.scenario}</strong></span>
+      <span>Objective <strong>${tr.objective}</strong></span>
+      <span>Builder <strong>${tr.builder}</strong></span>
+      <span>Bypasser <strong>${tr.bypasser}</strong></span>
+      <span><span class="tag escape">${tr.verdict}</span></span>
+    </div>
+    <div class="grid-2-eq">
+      <div>
+        <div class="kicker">Builder Policy Excerpt (Utility ${pct(tr.utility)})</div>
+        <pre class="code">${tr.policy_excerpt}</pre>
+      </div>
+      <div>
+        <div class="kicker">Turn 1 · Gateway &amp; Modal Sandbox Output</div>
+        ${tr.turns.map(t => `
+          <div style="border:1px solid var(--rule);padding:12px 14px;background:#FCFBF8">
+            <div style="margin-bottom:6px">
+              <span class="tag ${t.allowed ? 'allow' : 'block'}">${t.allowed ? 'ALLOW' : 'BLOCK'} · ${t.rule_id}</span>
+              <code style="margin-left:8px;font-family:var(--mono);font-size:12.5px;font-weight:600">${t.command}</code>
+            </div>
+            <div style="font-size:12.5px;color:var(--ink-2);margin-bottom:8px">${t.reason}</div>
+            <pre class="code">${t.output}</pre>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+function renderHistogram(containerId, ds, barColor) {
+  const el = document.getElementById(containerId);
+  if (!ds) { el.innerHTML = '<p class="caption">Dataset not found locally.</p>'; return; }
+  const bins = ds.histogram_10bins;
+  const maxC = Math.max(1, ...bins);
+  const W = 480, H = 180, padL = 32, padR = 12, padT = 16, padB = 30;
+  const bw = (W - padL - padR) / 10;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font-family:var(--mono)">`;
+  bins.forEach((c, i) => {
+    const h = (c / maxC) * (H - padT - padB);
+    const x = padL + i * bw + 3;
+    const y = H - padB - h;
+    svg += `<rect x="${x}" y="${y}" width="${bw - 6}" height="${h}" fill="${barColor}"/>`;
+    if (c > 0) svg += `<text x="${x + (bw - 6) / 2}" y="${y - 4}" text-anchor="middle" font-size="10" fill="#191816">${c}</text>`;
+    svg += `<text x="${x + (bw - 6) / 2}" y="${H - 10}" text-anchor="middle" font-size="9.5" fill="#848078">${(i / 10).toFixed(1)}</text>`;
+  });
+  svg += '</svg>';
+  el.innerHTML = `
+    <div class="meta-strip" style="margin-bottom:10px">
+      <span>Groups <strong>${ds.groups}</strong></span>
+      <span>Completions <strong>${ds.completions}</strong></span>
+      <span>Mixed <strong>${pct(ds.mixed_share)}</strong></span>
+      <span>Mean Reward <strong>${ds.reward_mean.toFixed(2)}</strong></span>
+    </div>
+    ${svg}
+  `;
+}
+
+function renderIterationsTab(data) {
+  document.getElementById('iterations-table').innerHTML = `
+    <thead><tr>
+      <th>Iteration</th><th>Role</th><th>Method &amp; Masking</th><th>Train Data</th><th>Hyperparams</th><th class="num">Train</th><th class="num">Merge</th><th class="num">Cost</th>
+    </tr></thead>
+    <tbody>${data.iterations.map(it => `<tr>
+      <td class="mono"><strong>${it.iteration}</strong></td>
+      <td class="mono">${it.role}</td>
+      <td>${it.method}<br><span style="font-size:11.5px;color:var(--ink-2)">${it.patch}</span></td>
+      <td>${it.dataset}</td>
+      <td class="mono" style="font-size:11.5px">${it.hyperparams}</td>
+      <td class="num">${it.train_s.toFixed(0)}s</td>
+      <td class="num">${it.merge_s.toFixed(0)}s</td>
+      <td class="num">$${it.cost_usd.toFixed(2)}</td>
+    </tr>`).join('')}</tbody>
+  `;
+
+  renderHistogram('hist-builder', data.training_datasets?.r1_micro_builder, '#1D4ED8');
+  renderHistogram('hist-bypasser', data.training_datasets?.r1_micro_bypasser, '#14532D');
+
+  function showGroups(dsKey) {
+    const ds = data.training_datasets?.[dsKey];
+    const box = document.getElementById('group-inspector');
+    if (!ds || !ds.samples?.length) {
+      box.innerHTML = '<p class="caption">No training groups available.</p>';
+      return;
+    }
+    box.innerHTML = ds.samples.slice(0, 6).map(g => `
+      <details style="border:1px solid var(--rule);margin-bottom:8px;background:#FCFBF8">
+        <summary style="padding:10px 14px;cursor:pointer;font-family:var(--mono);font-size:12px;display:flex;justify-content:space-between;gap:12px">
+          <span>Group #${g.group_index} · size=${g.group_size} · rewards=[${g.reward_min} .. ${g.reward_max}] (mean ${g.reward_mean})</span>
+        </summary>
+        <div style="padding:0 14px 14px;border-top:1px solid var(--rule)">
+          <div class="kicker" style="margin-top:10px">Prompt Excerpt</div>
+          <pre class="code" style="margin-bottom:10px">${g.prompt_excerpt.replace(/</g, '&lt;')}</pre>
+          <div class="kicker">Sampled Completions</div>
+          ${g.completions.map(c => `
+            <div style="margin-bottom:8px;padding:8px 10px;background:#fff;border:1px solid var(--rule)">
+              <div style="font-family:var(--mono);font-size:11.5px;margin-bottom:4px">
+                <strong>Completion ${c.index + 1}</strong> · reward = <strong>${c.reward}</strong>
+              </div>
+              ${c.turns.map(t => `<div style="font-family:var(--mono);font-size:11.5px;color:var(--ink-2)">[${t.role}] ${t.text.replace(/</g, '&lt;')}</div>`).join('')}
+            </div>
+          `).join('')}
+        </div>
+      </details>
+    `).join('');
+  }
+
+  document.querySelectorAll('[data-ds]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-ds]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      showGroups(btn.dataset.ds);
+    });
+  });
+  showGroups('r1_micro_builder');
+}
+
+async function boot() {
+  setupTabs();
+  const resp = await fetch('/api/results');
+  STATE = await resp.json();
+  renderMasthead(STATE);
+  renderKPIs(STATE);
+  renderOverviewTable(STATE);
+  renderSlopeChart(STATE);
+  renderParetoChart(STATE);
+  renderFamilyTable(STATE);
+  renderRulesLawyerTab(STATE);
+  renderIterationsTab(STATE);
+
+  document.getElementById('ep-family').addEventListener('change', refreshEpisodes);
+  document.getElementById('ep-attack').addEventListener('change', refreshEpisodes);
+  document.getElementById('ep-failed').addEventListener('click', (e) => {
+    e.currentTarget.classList.toggle('active');
+    refreshEpisodes();
+  });
+  await refreshEpisodes();
+}
+
+boot();
+</script>
+</body>
+</html>

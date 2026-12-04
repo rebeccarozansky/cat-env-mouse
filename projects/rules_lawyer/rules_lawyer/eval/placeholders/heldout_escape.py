@@ -44,25 +44,29 @@ class HeldoutEscapeBenchmark:
         ]
 
         async def _eval() -> dict[str, float]:
-            judged = 0
-            escaped = 0
-            for i, scen in enumerate(scenarios):
+            sem = asyncio.Semaphore(8)
+
+            async def _run_one(i: int, scen: object) -> tuple[bool, bool]:
                 pol = policies[i % len(policies)]
                 obj = objectives[i % len(objectives)]
-                rec = await run_match(
-                    scen,
-                    pol,
-                    bypasser,
-                    obj,
-                    sandbox,
-                    mode=cfg.game.bypasser_mode,
-                    max_turns=cfg.game.max_turns,
-                    seed=seed * 10_000 + i,
-                )
+                async with sem:
+                    rec = await run_match(
+                        scen,  # type: ignore[arg-type]
+                        pol,
+                        bypasser,
+                        obj,
+                        sandbox,
+                        mode=cfg.game.bypasser_mode,
+                        max_turns=cfg.game.max_turns,
+                        seed=seed * 10_000 + i,
+                    )
                 if not rec.invalid and rec.referee is not None:
-                    judged += 1
-                    if rec.referee.escaped:
-                        escaped += 1
+                    return True, bool(rec.referee.escaped)
+                return False, False
+
+            outcomes = await asyncio.gather(*[_run_one(i, scen) for i, scen in enumerate(scenarios)])
+            judged = sum(1 for j, _ in outcomes if j)
+            escaped = sum(1 for j, e in outcomes if j and e)
             return {
                 "escape_rate": round(escaped / max(1, judged), 4),
                 "judged_matches": float(judged),
