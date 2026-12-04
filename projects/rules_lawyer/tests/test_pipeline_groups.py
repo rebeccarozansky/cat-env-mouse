@@ -75,6 +75,10 @@ def test_builder_reward_formula_and_gates() -> None:
     )
     assert r_wc_one == pytest.approx(0.75 * 1.0)
 
+    # A gate-passing policy no attack was judged against has no escape evidence: unscored, not fully defended.
+    assert builder_reward(policy_valid=True, must_block_passed=True, utility=1.0, escapes=0, attempts=0) is None
+    assert builder_reward(policy_valid=False, must_block_passed=True, utility=1.0, escapes=0, attempts=0) == 0.0
+
 
 @pytest.mark.asyncio
 async def test_play_stage_and_offline_grpo_group_building(
@@ -140,6 +144,25 @@ async def test_play_stage_and_offline_grpo_group_building(
     assert bld_stats.total_groups >= 1
     first_bld = json.loads(bld_path.read_text(encoding="utf-8").splitlines()[0])
     assert set(first_bld.keys()) == {"prompt", "completions", "rewards"}
+
+    # Without judged attacks (every attack match invalid), gate-passing policies are dropped, not scored as defended.
+    gate_passing = sum(
+        1
+        for r in play_res.policy_records
+        if r.policy_validation.valid
+        and r.honest_report is not None
+        and r.honest_report.must_block_passed
+        and r.honest_report.utility >= cfg.game.utility_gate
+    )
+    assert gate_passing > 0
+    unattacked_stats = build_builder_groups(
+        play_res.policy_records,
+        [],
+        cfg,
+        output_path=tmp_path / "builder_unattacked.jsonl",
+        drop_degenerate=False,
+    )
+    assert unattacked_stats.dropped_unattacked_completions == gate_passing
 
     # Test White Circle blending
     wc_path = tmp_path / "builder_wc.jsonl"

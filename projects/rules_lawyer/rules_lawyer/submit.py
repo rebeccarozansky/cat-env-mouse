@@ -18,6 +18,20 @@ ALLOWED_PARTNER_TRACKS: frozenset[str] = frozenset(
     {"modal", "baseten", "nebius", "openrouter", "firecrawl", "lovable", "white-circle"}
 )
 HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+BASE_COMMIT_LINE_RE = re.compile(r'^base_commit: "[0-9a-f]{40}"$', re.MULTILINE)
+
+
+class _QuotedStr(str):
+    """A manifest string written double-quoted."""
+
+
+class _ManifestDumper(yaml.SafeDumper):
+    """SafeDumper that writes `_QuotedStr` double-quoted: `base_commit` keeps the form setup.sh writes."""
+
+
+_ManifestDumper.add_representer(
+    _QuotedStr, lambda dumper, value: dumper.represent_scalar("tag:yaml.org,2002:str", value, style='"')
+)
 
 
 def _detect_base_commit(root: Path) -> str:
@@ -99,7 +113,7 @@ def prepare_submission(
             "Halo patch (`completion_assistant_only`) to mask tool outputs out of multi-turn offline GRPO "
             "supervision while preserving causal attention over tool results."
         ),
-        "base_commit": base_commit,
+        "base_commit": _QuotedStr(base_commit),
         "run": {
             "command": "cd projects/rules_lawyer && uv run rl eval run --suite heldout_builder --model base --seeds 3",
             "config": "projects/rules_lawyer/configs/halo/offline_grpo_builder.yaml",
@@ -142,7 +156,7 @@ def prepare_submission(
             ],
             "eval_command": (
                 f"cd projects/rules_lawyer && uv run rl eval run --suite heldout_builder "
-                f"--model {builder_repo} --seed 0"
+                f"--model {builder_repo} --seeds 3"
             ),
             "eval_data": eval_data_repo,
             "post": "",
@@ -183,7 +197,7 @@ def prepare_submission(
 
     sub_yaml_path = rroot / "competition" / "submission.yaml"
     sub_yaml_path.parent.mkdir(parents=True, exist_ok=True)
-    sub_yaml_path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding="utf-8")
+    sub_yaml_path.write_text(yaml.dump(manifest, Dumper=_ManifestDumper, sort_keys=False), encoding="utf-8")
 
     submission_md = f"""# Submission — Rules Lawyer
 
@@ -264,6 +278,13 @@ def check_submission(
     base_commit = str(data.get("base_commit") or "")
     results.append(
         CheckResult("base_commit_hex40", bool(HEX40_RE.match(base_commit)), base_commit or "empty")
+    )
+    results.append(
+        CheckResult(
+            "base_commit_quoted",
+            bool(BASE_COMMIT_LINE_RE.search(sub_yaml.read_text(encoding="utf-8"))),
+            'base_commit: "<40 hex>", as setup.sh writes it',
+        )
     )
 
     partners = data.get("partner_tracks") or []

@@ -70,7 +70,9 @@ class _TinyTokenizer:
     def decode(self, ids: list[int]) -> str:
         return " ".join(ID_TO_TOKEN.get(i, "?") for i in ids)
 
-    def __call__(self, text: str, add_special_tokens: bool = False, truncation: bool = False, max_length: int | None = None):
+    def __call__(
+        self, text: str, add_special_tokens: bool = False, truncation: bool = False, max_length: int | None = None
+    ):
         ids = self.encode(text, add_special_tokens=add_special_tokens)
         if truncation and max_length is not None:
             ids = ids[:max_length]
@@ -276,3 +278,49 @@ def test_logged_supervised_token_counts_and_zero_tool_gradients() -> None:
 
     flushed = trainer._sign_metrics["train"].flush()
     assert flushed["supervised_tokens_mean"] == pytest.approx(8.0)
+
+
+def _assistant_only_rows(completions: list[str], max_completion_length: int) -> dict[str, list]:
+    tok = _TinyTokenizer()
+    return tokenize_offline_grpo_rows(
+        {
+            "prompt": ["<|message_user|> prompt task <|end_of_turn|>"],
+            "completions": [completions],
+            "rewards": [[float(i) for i in range(len(completions))]],
+        },
+        [7],
+        processing_class=tok,
+        max_prompt_length=32,
+        max_completion_length=max_completion_length,
+        advantage_method="z_norm",
+        best_completion_emphasis=0.0,
+        eos_token_ids=frozenset({EOS_ID}),
+        completion_assistant_only=True,
+        response_token_ids=tokenize_response_template("<|message_model|>", tok),
+    )
+
+
+def test_completion_cut_by_max_length_keeps_its_open_assistant_turn() -> None:
+    multi = (
+        "<|message_model|> call bash <|end_of_turn|> "
+        "<|message_tool|> toolout <|end_of_turn|> "
+        "<|message_model|> final answer <|end_of_turn|>"
+    )
+    # Cut inside the final assistant turn: its tokens up to the cut stay supervised, as without the mask.
+    out = _assistant_only_rows([multi, multi], max_completion_length=9)
+    assert out[COMPLETION_LOSS_MASK_COLUMN][0] == [1, 1, 1, 1, 0, 0, 0, 1, 1]
+    # Cut inside the tool turn: the tool tokens stay masked.
+    out = _assistant_only_rows([multi, multi], max_completion_length=6)
+    assert out[COMPLETION_LOSS_MASK_COLUMN][0] == [1, 1, 1, 1, 0, 0]
+
+
+def test_completion_without_an_assistant_turn_raises() -> None:
+    with pytest.raises(ValueError, match="row 7: completion_assistant_only found no assistant turn"):
+        _assistant_only_rows(
+            ["<|message_model|> final answer <|end_of_turn|>", "<|message_tool|> toolout <|end_of_turn|>"],
+            max_completion_length=32,
+        )
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))

@@ -82,6 +82,14 @@ Each row carries the weight `w = 1/group_size`, and the loss divides by one deno
 - A step whose rows hold no supervised token divides its zero `dapo` numerator by 1; a weighted token count below 1 is a real denominator.
 - Evaluation keeps per-batch normalization: each evaluation batch divides by its own rows, so `eval_loss` depends on `per_device_eval_batch_size` and is not the estimator the train loss is.
 
+### Assistant-only completions
+
+By default every completion token is supervised, so a multi-turn completion (assistant, tool, assistant) also trains on the tool outputs. `completion_assistant_only: true` with `assistant_message_template` set masks every token outside an assistant turn out of the loss and of `T` above, while attention still reads the whole row. Turns are found with the same marker-to-terminator spans as SFT's assistant-only labels.
+
+- A completion cut at `max_completion_length` keeps its open assistant turn up to the cut.
+- A completion with no assistant turn raises, naming the row: it would weigh on the `grpo` and `dr_grpo` denominators while training nothing.
+- The supervised count is logged as `supervised_tokens`. CP and PP are refused.
+
 ### Row positions
 
 DeepSeek-V4 and the towers that scale queries by position (Mistral 4, Ministral 3 and Devstral Small 2) read a token's row index in attention. DeepSeek-V4's compressors cut KV windows at fixed indices, and the llama-4 query scale steps at a position. A left-padded row would score as another row, so these models always take the chunked scorer, which forwards each row alone, trimmed to its real tokens. `attention_reads_row_positions` decides it: the family spec's flag, or a nonzero `llama_4_scaling_beta` in the tower's `rope_parameters`. At `per_device_train_batch_size` above 1 that is one forward per row before each backward. PP's stages forward the collated batch whole, so DeepSeek-V4 under PP is refused above one row per batch.

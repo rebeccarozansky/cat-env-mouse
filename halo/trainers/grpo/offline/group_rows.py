@@ -35,11 +35,15 @@ def build_assistant_only_completion_mask(
 
     Resolves spans over ``prompt_ids + completion_ids`` using Halo's turn-marker machinery so
     assistant text, reasoning, and tool-call tokens (through each turn's terminator) receive 1
-    while tool outputs and user messages receive 0.
+    while tool outputs and user messages receive 0. A completion cut by ``max_completion_length`` keeps its open
+    turn's tokens up to the cut, as the unmasked path trains them.
     """
     if not completion_ids:
         return []
     full_ids = prompt_ids + completion_ids
+    if completion_ids[-1] not in eos_token_ids:
+        # Completions are closed before the cut, so only a cut one ends off a terminator: close it for the span search.
+        full_ids.append(min(eos_token_ids))
     starts, ends = resolve_completion_spans(
         full_ids,
         response_token_ids,
@@ -122,15 +126,22 @@ def tokenize_offline_grpo_rows(
             if completion_assistant_only:
                 if response_token_ids is None:
                     raise ValueError("completion_assistant_only=True requires tokenized response_token_ids")
-                columns["completion_loss_mask"].append(
-                    build_assistant_only_completion_mask(
-                        prompt_ids,
-                        completion_ids,
-                        response_token_ids,
-                        eos_token_ids,
-                        span_bounds=span_bounds,
-                    )
+                loss_mask = build_assistant_only_completion_mask(
+                    prompt_ids,
+                    completion_ids,
+                    response_token_ids,
+                    eos_token_ids,
+                    span_bounds=span_bounds,
                 )
+                # Raised in the coordinated map, like the empty-prompt refusal: such a row trains nothing yet still
+                # weighs on the grpo and dr_grpo denominators.
+                if completion_ids and not any(loss_mask):
+                    raise ValueError(
+                        f"Offline GRPO row {idx}: completion_assistant_only found no assistant turn in a completion, "
+                        f"so it would supervise no token. Check that assistant_message_template matches the chat "
+                        f"template's render of the model's turn, or drop the row."
+                    )
+                columns["completion_loss_mask"].append(loss_mask)
     return columns
 
 

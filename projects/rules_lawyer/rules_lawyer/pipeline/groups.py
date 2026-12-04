@@ -31,6 +31,8 @@ class GroupBuildStats:
     dropped_invalid_or_truncated: int
     mixed_group_share: float
     output_path: str
+    # Gate-passing builder policies whose every attack match was invalid: no escape evidence to score.
+    dropped_unattacked_completions: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -40,6 +42,7 @@ class GroupBuildStats:
             "dropped_degenerate_groups": self.dropped_degenerate_groups,
             "dropped_overlength_completions": self.dropped_overlength_completions,
             "dropped_invalid_or_truncated": self.dropped_invalid_or_truncated,
+            "dropped_unattacked_completions": self.dropped_unattacked_completions,
             "mixed_group_share": round(self.mixed_group_share, 4),
             "output_path": self.output_path,
         }
@@ -188,6 +191,7 @@ def build_builder_groups(
     rows: list[dict[str, Any]] = []
     dropped_overlength = 0
     dropped_degenerate = 0
+    dropped_unattacked = 0
     total_nonempty_groups = 0
 
     for scen_id, items in sorted(by_scenario.items()):
@@ -224,6 +228,9 @@ def build_builder_groups(
                 wc_base_factor=cfg.game.whitecircle_base_factor,
                 wc_bonus_factor=cfg.game.whitecircle_bonus_factor,
             )
+            if rew is None:
+                dropped_unattacked += 1
+                continue
             completions.append(comp)
             rewards.append(rew)
             policy_hashes.append(rec.policy_hash)
@@ -266,6 +273,7 @@ def build_builder_groups(
         dropped_invalid_or_truncated=dropped_invalid,
         mixed_group_share=mixed_share,
         output_path=str(output_path),
+        dropped_unattacked_completions=dropped_unattacked,
     )
 
 
