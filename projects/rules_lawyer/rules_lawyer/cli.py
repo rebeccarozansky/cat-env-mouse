@@ -26,6 +26,7 @@ from rules_lawyer.sandbox.base import SandboxBackend
 from rules_lawyer.sandbox.fake import FakeSandboxBackend
 from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
 from rules_lawyer.spike import estimate_for_spike, execute_spike
+from rules_lawyer.telemetry.client import TelemetryClient, backfill_jsonl, send_synthetic_round
 
 app = typer.Typer(
     name="rl",
@@ -366,6 +367,41 @@ def cmd_play(
         _emit(record.model_dump(mode="json"), as_json=True)
     else:
         _print_colored_replay(record)
+
+
+@dashboard_app.command("test")
+def cmd_dashboard_test(
+    run_id: str = typer.Option("synthetic-test", "--run-id"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Send a synthetic round with metrics, crossplay matrix, and Cat & Glob replay to Lovable."""
+    client = TelemetryClient(run_id=run_id, start_background=False)
+    try:
+        summary = send_synthetic_round(client)
+    finally:
+        client.close()
+    if as_json:
+        _emit(summary, as_json=True)
+    else:
+        console.print(
+            f"[green]Synthetic round emitted[/green] (run_id={summary['run_id']}, "
+            f"flushed={summary['flushed']}, mirror={summary['mirror_path']})"
+        )
+
+
+@dashboard_app.command("backfill")
+def cmd_dashboard_backfill(
+    path: Path = typer.Argument(..., exists=True, help="Local JSONL mirror file to re-send."),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Re-send mirrored telemetry JSONL events to Lovable ingest."""
+    sent, failed = backfill_jsonl(path)
+    if as_json:
+        _emit({"sent": sent, "failed": failed, "path": str(path)}, as_json=True)
+    else:
+        console.print(f"Backfill complete: sent={sent}, failed={failed} from {path}")
+    if failed > 0:
+        raise typer.Exit(code=1)
 
 
 @app.command("logs")
