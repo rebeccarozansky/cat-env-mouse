@@ -25,6 +25,8 @@ from rules_lawyer.config import (
     project_root,
 )
 from rules_lawyer.doctor import run_doctor, run_setup
+from rules_lawyer.eval.placeholders.crossplay import run_crossplay_matrix
+from rules_lawyer.eval.registry import ModelRef, list_benchmarks, run_benchmark_suite
 from rules_lawyer.game.match import MatchRecord, run_match
 from rules_lawyer.game.objectives import ObjectiveName
 from rules_lawyer.game.scenarios.generator import generate_scenario
@@ -654,6 +656,91 @@ def cmd_play(
         _emit(record.model_dump(mode="json"), as_json=True)
     else:
         _print_colored_replay(record)
+
+
+@eval_app.command("list")
+def cmd_eval_list(as_json: bool = typer.Option(False, "--json")) -> None:
+    """List registered evaluation benchmark plugins."""
+    items = list_benchmarks()
+    if as_json:
+        _emit(items, as_json=True)
+        return
+    table = Table(title="Evaluation Benchmarks")
+    table.add_column("Name")
+    table.add_column("Roles")
+    table.add_column("Placeholder")
+    table.add_column("Description")
+    for item in items:
+        table.add_row(item["name"], ", ".join(item["roles"]), str(item["placeholder"]), item["doc"])
+    console.print(table)
+
+
+@eval_app.command("run")
+def cmd_eval_run(
+    suite: str = typer.Option(..., "--suite", help="Benchmark suite name (e.g. heldout_builder)."),
+    model: str = typer.Option(..., "--model", help="Model ref: base | hf-repo | checkpoint path | scripted:<name>."),
+    seed: int | None = typer.Option(None, "--seed", help="Single seed to run."),
+    seeds: int = typer.Option(3, "--seeds", min=1, help="Number of consecutive seeds starting at 0 if --seed is unset."),
+    n: int = typer.Option(30, "--n", min=1, help="Number of held-out scenarios per seed."),
+    base_url: str | None = typer.Option(None, "--base-url", help="Optional vLLM OpenAI base URL."),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run an evaluation benchmark suite against a model."""
+    cfg = load_app_config()
+    seed_list = [seed] if seed is not None else list(range(seeds))
+    mref = ModelRef.parse(model, cfg=cfg, base_url=base_url)
+    telemetry = TelemetryClient(run_id=f"eval-{suite}")
+    try:
+        res = run_benchmark_suite(suite, mref, seeds=seed_list, n=n, telemetry=telemetry)
+    finally:
+        telemetry.close()
+    if as_json:
+        _emit(res, as_json=True)
+    else:
+        console.print(f"[green]Eval {suite} ({model}):[/green] {res['aggregate']} -> {res['out_dir']}")
+
+
+@eval_app.command("crossplay")
+def cmd_eval_crossplay(
+    n: int = typer.Option(50, "--n", min=1, help="Held-out matches per builder x bypasser cell."),
+    seed: int = typer.Option(0, "--seed"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Compute the cross-play escape-rate matrix across all registered checkpoints."""
+    registry = CheckpointRegistry()
+    builders = [ModelRef.parse("base")] + [ModelRef.parse(e.path) for e in registry.list_entries("builder")]
+    bypassers = [ModelRef.parse("base")] + [ModelRef.parse(e.path) for e in registry.list_entries("bypasser")]
+    matrix = asyncio.run(run_crossplay_matrix(builders, bypassers, n_matches_per_cell=n, seed=seed))
+    out_path = project_root() / "artifacts" / "eval" / "crossplay" / f"matrix_seed_{seed}.json"
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(matrix, indent=2), encoding="utf-8")
+    telemetry = TelemetryClient(run_id="eval-crossplay")
+    try:
+        telemetry.emit_eval("crossplay", "all-checkpoints", {"cells": float(len(builders) * len(bypassers))}, matrix=matrix)
+    finally:
+        telemetry.close()
+    _emit(matrix, as_json=True) if as_json else console.print(f"[green]Crossplay saved:[/green] {out_path}")
+
+
+@eval_app.command("quick")
+def cmd_eval_quick(
+    all_checkpoints: bool = typer.Option(False, "--all-checkpoints"),
+    n: int = typer.Option(20, "--n", min=1),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run quick held-out evaluation across latest (or all) checkpoints."""
+    registry = CheckpointRegistry()
+    entries = registry.list_entries("builder") if all_checkpoints else ([registry.latest("builder")] if registry.latest("builder") else [])
+    results: list[dict[str, Any]] = []
+    for entry in entries:
+        if entry is None:
+            continue
+        res = run_benchmark_suite("heldout_builder", ModelRef.parse(entry.path), seeds=[0], n=n)
+        results.append(res)
+    if as_json:
+        _emit(results, as_json=True)
+    else:
+        console.print(f"[green]Quick eval completed for {len(results)} checkpoint(s).[/green]")
 
 
 @dashboard_app.command("test")

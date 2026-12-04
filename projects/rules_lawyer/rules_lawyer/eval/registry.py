@@ -1,0 +1,208 @@
+"""Evaluation plugin protocol (`Benchmark`), `ModelRef`, entry-point discovery, and multi-seed runner."""
+
+from __future__ import annotations
+
+import importlib.metadata
+import json
+import re
+import statistics
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Literal, Protocol, runtime_checkable
+
+from rules_lawyer.agents.base import Agent
+from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
+from rules_lawyer.agents.scripted import ScriptedBuilderAgent, make_scripted_bypasser
+from rules_lawyer.config import AppConfig, env_value, load_app_config, project_root
+from rules_lawyer.telemetry.client import TelemetryClient
+
+EvalRole = Literal["builder", "bypasser"]
+ModelKind = Literal["base", "checkpoint", "hf_repo", "hosted", "scripted"]
+
+
+@dataclass(frozen=True)
+class ModelRef:
+    """Reference to a model under evaluation (base served on vLLM, merged checkpoint, HF repo, hosted, or scripted)."""
+
+    raw: str
+    kind: ModelKind
+    target: str
+    base_url: str | None = None
+
+    @classmethod
+    def parse(cls, value: str, *, cfg: AppConfig | None = None, base_url: str | None = None) -> ModelRef:
+        app_cfg = cfg or load_app_config()
+        if value == "base":
+            profile = app_cfg.models.get_profile()
+            return cls(raw=value, kind="base", target=profile.base_model, base_url=base_url)
+        if value.startswith("scripted:"):
+            return cls(raw=value, kind="scripted", target=value.split(":", 1)[1], base_url=None)
+        if value.startswith("hosted:"):
+            return cls(raw=value, kind="hosted", target=value.split(":", 1)[1], base_url=None)
+        if Path(value).exists() or value.startswith("/"):
+            return cls(raw=value, kind="checkpoint", target=value, base_url=base_url)
+        if "/" in value:
+            return cls(raw=value, kind="hf_repo", target=value, base_url=base_url)
+        if value in app_cfg.providers.roles:
+            return cls(raw=value, kind="hosted", target=value, base_url=None)
+        return cls(raw=value, kind="checkpoint", target=value, base_url=base_url)
+
+    @property
+    def slug(self) -> str:
+        return re.sub(r"[^A-Za-z0-9_.-]+", "_", self.raw).strip("_") or "model"
+
+    def resolve_agent(self, role: EvalRole, *, cfg: AppConfig | None = None, temperature: float = 0.2) -> Agent:
+        """Instantiate an Agent for this ModelRef (vLLM harness for base/checkpoint/hf_repo, OpenRouter for hosted)."""
+        app_cfg = cfg or load_app_config()
+        if self.kind == "scripted":
+            if role == "bypasser":
+                return make_scripted_bypasser(self.target)
+            seed_dir = project_root() / "configs" / "policies" / "seed" / self.target
+            files = sorted(seed_dir.glob("*.yaml")) if seed_dir.is_dir() else []
+            if not files:
+                raise ValueError(f"Unknown scripted builder policy {self.target!r}")
+            return ScriptedBuilderAgent(self.target, files[0].read_text(encoding="utf-8"))
+
+        if self.kind == "hosted":
+            role_cfg = app_cfg.providers.roles[self.target]
+            prov = app_cfg.providers.providers[role_cfg.provider]
+            key = env_value(prov.api_key_env)
+            if not key:
+                raise RuntimeError(f"{prov.api_key_env} must be set for hosted model {self.target!r}")
+            return OpenAICompatibleAgent(
+                model=role_cfg.model,
+                base_url=prov.base_url or "",
+                api_key=key,
+                temperature=temperature,
+                reasoning_effort=app_cfg.game.reasoning_effort,
+                extra_headers=prov.extra_headers,
+                pinned_provider=role_cfg.pinned_provider,
+            )
+
+        # `base`, `checkpoint`, and `hf_repo` are served through the same local vLLM harness
+        endpoint = self.base_url or env_value("RL_EVAL_VLLM_URL") or "http://127.0.0.1:8000/v1"
+        return OpenAICompatibleAgent(
+            model=self.target,
+            base_url=endpoint,
+            api_key=env_value("RL_EVAL_API_KEY") or "EMPTY",
+            temperature=temperature,
+            reasoning_effort=app_cfg.game.reasoning_effort,
+        )
+
+
+@runtime_checkable
+class Benchmark(Protocol):
+    """Plugin interface implemented by every placeholder and partner evaluation suite."""
+
+    name: str
+    roles: set[EvalRole]
+    is_placeholder: bool
+
+    def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path) -> dict[str, float]: ...
+
+
+_REGISTRY: dict[str, Benchmark] = {}
+_DISCOVERED = False
+
+
+def register_benchmark(bench: Benchmark) -> Benchmark:
+    """Register a benchmark instance (usable directly or as a decorator on a class)."""
+    instance = bench() if isinstance(bench, type) else bench
+    _REGISTRY[instance.name] = instance
+    return bench
+
+
+def discover_benchmarks() -> dict[str, Benchmark]:
+    """Load built-in placeholder benchmarks and external `rules_lawyer.benchmarks` entry points."""
+    global _DISCOVERED
+    if not _DISCOVERED:
+        _DISCOVERED = True
+        import rules_lawyer.eval.placeholders  # noqa: F401
+
+        try:
+            eps = importlib.metadata.entry_points(group="rules_lawyer.benchmarks")
+            for ep in eps:
+                loaded = ep.load()
+                register_benchmark(loaded)
+        except Exception:
+            pass
+    return dict(_REGISTRY)
+
+
+def list_benchmarks() -> list[dict[str, Any]]:
+    benches = discover_benchmarks()
+    return [
+        {
+            "name": b.name,
+            "roles": sorted(b.roles),
+            "placeholder": bool(getattr(b, "is_placeholder", False)),
+            "doc": (type(b).__doc__ or "").strip().splitlines()[0] if type(b).__doc__ else "",
+        }
+        for b in benches.values()
+    ]
+
+
+def get_benchmark(name: str) -> Benchmark:
+    benches = discover_benchmarks()
+    if name not in benches:
+        raise KeyError(f"Unknown benchmark {name!r}. Available: {sorted(benches)}")
+    return benches[name]
+
+
+def run_benchmark_suite(
+    suite_name: str,
+    model_ref: ModelRef,
+    *,
+    seeds: list[int],
+    n: int = 30,
+    artifacts_root: Path | None = None,
+    telemetry: TelemetryClient | None = None,
+) -> dict[str, Any]:
+    """Run `suite_name` across `seeds`, write per-seed JSON files, and emit an `eval` telemetry event."""
+    bench = get_benchmark(suite_name)
+    root = artifacts_root or (project_root() / "artifacts" / "eval")
+    suite_dir = root / suite_name / model_ref.slug
+    suite_dir.mkdir(parents=True, exist_ok=True)
+
+    per_seed: dict[str, dict[str, float]] = {}
+    for seed in seeds:
+        metrics = bench.run(model_ref, seed=seed, n=n, out_dir=suite_dir)
+        per_seed[str(seed)] = metrics
+        out_file = suite_dir / f"{seed}.json"
+        out_file.write_text(
+            json.dumps(
+                {
+                    "suite": suite_name,
+                    "placeholder": bool(getattr(bench, "is_placeholder", False)),
+                    "model": model_ref.raw,
+                    "seed": seed,
+                    "n": n,
+                    "metrics": metrics,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+    # Aggregate mean and std across seeds
+    metric_keys = sorted({k for m in per_seed.values() for k in m})
+    aggregate: dict[str, float] = {}
+    for key in metric_keys:
+        vals = [m[key] for m in per_seed.values() if key in m]
+        if vals:
+            aggregate[key] = round(statistics.fmean(vals), 4)
+            if len(vals) > 1:
+                aggregate[f"{key}_std"] = round(statistics.stdev(vals), 4)
+
+    if telemetry is not None:
+        telemetry.emit_eval(suite_name, model_ref.raw, aggregate)
+
+    return {
+        "suite": suite_name,
+        "model": model_ref.raw,
+        "seeds": seeds,
+        "n": n,
+        "aggregate": aggregate,
+        "per_seed": per_seed,
+        "out_dir": str(suite_dir),
+    }

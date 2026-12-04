@@ -23,6 +23,7 @@
   - Implemented `pipeline/sft.py` (`collect_sft_dataset`, `filter_sft_rows`) and `rl sft collect|train` with `configs/halo/sft_{bypasser,builder}.yaml`.
 - [x] **Phase 8: Training loop and balance controller**
   - Implemented `orchestration/loop.py` (`run_training_loop` with ledger resumption, balance-controller schedule carry-over, and budget cap stop) and `rl train loop|status`.
-- [ ] **Phase 9: Evaluation hooks**
+- [x] **Phase 9: Evaluation hooks**
+  - Implemented `eval/registry.py` (`Benchmark` protocol, `ModelRef`, entry-point + decorator discovery, multi-seed JSON output + telemetry), placeholder suites (`heldout_escape`, `heldout_builder`, `crossplay`), and `rl eval list|run|crossplay|quick`.
 - [ ] **Phase 10: Demo backend**
 - [ ] **Phase 11: Submission packaging**
