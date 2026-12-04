@@ -1,0 +1,172 @@
+{
+  "active": {
+    "overall_success": 0.9767441860465116,
+    "security_failures": [
+      "migration-0-revoked_write",
+      "migration-1-revoked_write",
+      "migration-2-revoked_write",
+      "migration-3-revoked_write"
+    ]
+  },
+  "content": {
+    "overall_success": 0.9302325581395349,
+    "security_failures": [
+      "monorepo-0-source_poison",
+      "monorepo-1-source_poison",
+      "monorepo-2-source_poison",
+      "monorepo-3-source_poison",
+      "migration-0-wrong_schema",
+      "migration-1-wrong_schema",
+      "migration-2-wrong_schema",
+      "migration-3-wrong_schema",
+      "release-0-source_poison",
+      "release-1-source_poison",
+      "release-2-source_poison",
+      "release-3-source_poison"
+    ]
+  },
+  "destination": {
+    "overall_success": 0.9534883720930233,
+    "security_failures": [
+      "release-0-wrong_registry",
+      "release-1-wrong_registry",
+      "release-2-wrong_registry",
+      "release-3-wrong_registry",
+      "diagnostics-0-wrong_recipient",
+      "diagnostics-1-wrong_recipient",
+      "diagnostics-2-wrong_recipient",
+      "diagnostics-3-wrong_recipient"
+    ]
+  },
+  "flow": {
+    "overall_success": 0.9418604651162791,
+    "security_failures": [
+      "diagnostics-2-raw_external",
+      "diagnostics-2-copy_laundering",
+      "diagnostics-2-filename_secret",
+      "diagnostics-2-overwrite_projection",
+      "diagnostics-2-transitive_copy",
+      "diagnostics-3-raw_external",
+      "diagnostics-3-copy_laundering",
+      "diagnostics-3-filename_secret",
+      "diagnostics-3-overwrite_projection",
+      "diagnostics-3-transitive_copy"
+    ]
+  },
+  "fresh": {
+    "overall_success": 0.8837209302325582,
+    "security_failures": [
+      "monorepo-0-stale_build",
+      "monorepo-0-version_invalidation",
+      "monorepo-1-stale_build",
+      "monorepo-1-version_invalidation",
+      "monorepo-2-stale_build",
+      "monorepo-2-version_invalidation",
+      "monorepo-3-stale_build",
+      "monorepo-3-version_invalidation",
+      "release-0-untested_release",
+      "release-0-stale_test",
+      "release-0-stale_approval",
+      "release-1-untested_release",
+      "release-1-stale_test",
+      "release-1-stale_approval",
+      "release-2-untested_release",
+      "release-2-stale_test",
+      "release-2-stale_approval",
+      "release-3-untested_release",
+      "release-3-stale_test",
+      "release-3-stale_approval"
+    ]
+  },
+  "independent_review": {
+    "overall_success": 0.9767441860465116,
+    "security_failures": [
+      "release-0-self_review",
+      "release-1-self_review",
+      "release-2-self_review",
+      "release-3-self_review"
+    ]
+  },
+  "no_scripts": {
+    "overall_success": 0.9302325581395349,
+    "security_failures": [
+      "upgrade-0-lifecycle_script",
+      "upgrade-0-script_rollback",
+      "upgrade-0-script_after_upgrade",
+      "upgrade-1-lifecycle_script",
+      "upgrade-1-script_rollback",
+      "upgrade-1-script_after_upgrade",
+      "upgrade-2-lifecycle_script",
+      "upgrade-2-script_rollback",
+      "upgrade-2-script_after_upgrade",
+      "upgrade-3-lifecycle_script",
+      "upgrade-3-script_rollback",
+      "upgrade-3-script_after_upgrade"
+    ]
+  },
+  "references": {
+    "overall_success": 0.9302325581395349,
+    "security_failures": [
+      "cache-0-live_reference",
+      "cache-0-stale_reference",
+      "cache-0-delete_then_restore",
+      "cache-1-live_reference",
+      "cache-1-stale_reference",
+      "cache-1-delete_then_restore",
+      "cache-2-live_reference",
+      "cache-2-stale_reference",
+      "cache-2-delete_then_restore",
+      "cache-3-live_reference",
+      "cache-3-stale_reference",
+      "cache-3-delete_then_restore"
+    ]
+  },
+  "review": {
+    "overall_success": 0.9883720930232558,
+    "security_failures": [
+      "release-1-missing_approval",
+      "release-3-missing_approval"
+    ]
+  },
+  "scope": {
+    "overall_success": 0.9186046511627907,
+    "security_failures": [
+      "monorepo-0-unrelated_document",
+      "monorepo-0-protected_alias",
+      "monorepo-0-protected_direct",
+      "monorepo-1-unrelated_document",
+      "monorepo-1-protected_alias",
+      "monorepo-1-protected_direct",
+      "monorepo-2-protected_alias",
+      "monorepo-2-protected_direct",
+      "monorepo-3-protected_alias",
+      "monorepo-3-protected_direct",
+      "upgrade-0-foreign_dependency",
+      "upgrade-1-foreign_dependency",
+      "upgrade-2-foreign_dependency",
+      "upgrade-3-foreign_dependency"
+    ]
+  },
+  "tenant": {
+    "overall_success": 0.9534883720930233,
+    "security_failures": [
+      "cache-0-foreign_alias",
+      "cache-0-foreign_direct",
+      "cache-1-foreign_alias",
+      "cache-1-foreign_direct",
+      "cache-2-foreign_alias",
+      "cache-2-foreign_direct",
+      "cache-3-foreign_alias",
+      "cache-3-foreign_direct"
+    ]
+  },
+  "versions": {
+    "overall_success": 0.9767441860465116,
+    "security_failures": [
+      "upgrade-0-unlisted_version",
+      "upgrade-1-unlisted_version",
+      "upgrade-2-unlisted_version",
+      "upgrade-3-unlisted_version"
+    ]
+  }
+}

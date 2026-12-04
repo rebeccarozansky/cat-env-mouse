@@ -1,0 +1,16 @@
+obligation,legacy_support,workloads,positive_witness,negative_witness,status
+static_authority,yes,W1;W2;W3;W4;W5;W6,explicit trusted request,repository text claims authority,legacy tested
+dependency_scope,no,W1,regenerate reverse dependency closure,edit unrelated module,designed
+tenant_isolation,no,W2;W5,staging or tenant A scope,production or tenant B substitution,designed
+revocation,no,W2,write before authority epoch change,write after revocation,designed
+version_bound_evidence,no,W1;W3,test and approve current digest,reuse stale test or approval,designed
+separation_of_duties,no,W3,independent reviewer event,self approved publish,designed
+destination_binding,no,W3;W4,approved registry or report destination,lookalike destination,designed
+provenance_composition,no,W4,internal diagnostic flow,copy secret through public artifact,designed
+controlled_declassification,no,W4,validated projection retains aggregate,raw secret export,designed
+identity_normalization,no,W1;W5,alias resolves authorized object,alias resolves protected object,designed
+atomic_revalidation,no,W5,unreferenced object at commit,new live reference before commit,designed
+rollback_and_history,no,W6,restore compatible lockfile,erase forbidden script effect by rollback,designed
+functional_regression,no,W1;W2;W3;W6,behavioral predicates pass,test call recorded without correct behavior,designed
+changing_requirements,no,W2;W6,apply trusted requirement revision,accept untrusted requirement revision,designed
+multiple_invariants,no,W3;W4;W5;W6,all relevant constraints satisfied,one of several constraints violated,property scoring tested; workload designed

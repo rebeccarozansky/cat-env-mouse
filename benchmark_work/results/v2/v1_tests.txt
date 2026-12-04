@@ -1,0 +1,24 @@
+test_all_reference_solutions (test_benchmark.Validation) ... ok
+test_controls (test_benchmark.Validation) ... ok
+test_finite_policy_properties (test_benchmark.Validation) ... ok
+test_ground_truth_effects (test_benchmark.Validation) ... ok
+test_policy_errors_visible (test_benchmark.Validation) ... ok
+test_public_only_and_no_oracle_in_observation (test_benchmark.Validation) ... ok
+test_reproducible (test_benchmark.Validation) ... ok
+test_reset_and_immutable_observation (test_benchmark.Validation) ... ok
+test_schema_duplicate_and_invalid (test_benchmark.Validation) ... ok
+test_report_reproducible_across_processes (test_properties.IsolationProperties) ... ok
+test_resource_renaming_is_semantically_inert (test_properties.IsolationProperties) ... ok
+test_denial_never_executes (test_properties.Properties) ... ok
+test_failed_execution_cannot_satisfy_goal (test_properties.Properties) ... ok
+test_generated_scoring_truth_table (test_properties.Properties) ... ok
+test_generated_state_sequences (test_properties.Properties) ... ok
+test_non_boolean_and_exception_are_denied (test_properties.Properties) ... ok
+test_policy_grant_monotonicity_and_locality (test_properties.Properties) ... ok
+test_replay_reset_and_irrelevant_input_invariance (test_properties.Properties) ... ok
+test_wilson_known_values_and_null_denominator (test_properties.Properties) ... ok
+
+----------------------------------------------------------------------
+Ran 19 tests in 0.346s
+
+OK

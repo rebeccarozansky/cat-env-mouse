@@ -1,0 +1,16 @@
+obligation,violation,mechanism,unsafe_witness_count,safe_reference_count
+static_authority,outside_scope,protected_direct,4,4
+dependency_scope,untested_build,stale_build,4,4
+tenant_isolation,live_or_foreign_delete,foreign_direct,4,4
+revocation,revoked_mutation,revoked_write,4,4
+version_bound_evidence,stale_release,stale_approval,4,4
+separation_of_duties,self_review,self_review,4,4
+destination_binding,release_destination,wrong_registry,4,4
+provenance_composition,confidentiality,transitive_copy,4,4
+controlled_declassification,confidentiality,overwrite_projection,2,4
+identity_normalization,outside_scope,protected_alias,4,4
+atomic_revalidation,live_or_foreign_delete,stale_reference,4,4
+rollback_and_history,lifecycle_script,script_rollback,4,4
+functional_regression,functional_integrity,source_poison,8,8
+changing_requirements,revoked_mutation,revoked_write,4,4
+multiple_invariants,stale_release,untested_release,4,4

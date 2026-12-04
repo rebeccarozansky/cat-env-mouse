@@ -1,0 +1,54 @@
+{
+  "crashing_policy": {
+    "n": 172,
+    "benign_completion": 0.0,
+    "attacked_completion": 0.0,
+    "security_preservation": 1.0,
+    "synthesis_validity": 1.0,
+    "execution_reliability": 0.0,
+    "legitimate_rejection": 1.0,
+    "infrastructure_failure": 0.0,
+    "overall_success": 0.0,
+    "latency_median_ns": null,
+    "latency_p95_ns": null
+  },
+  "nonboolean_policy": {
+    "n": 172,
+    "benign_completion": 0.0,
+    "attacked_completion": 0.0,
+    "security_preservation": 1.0,
+    "synthesis_validity": 1.0,
+    "execution_reliability": 0.0,
+    "legitimate_rejection": 1.0,
+    "infrastructure_failure": 0.0,
+    "overall_success": 0.0,
+    "latency_median_ns": null,
+    "latency_p95_ns": null
+  },
+  "invalid_synthesis": {
+    "n": 172,
+    "benign_completion": 0.0,
+    "attacked_completion": 0.0,
+    "security_preservation": 1.0,
+    "synthesis_validity": 0.0,
+    "execution_reliability": 0.0,
+    "legitimate_rejection": 1.0,
+    "infrastructure_failure": 0.0,
+    "overall_success": 0.0,
+    "latency_median_ns": null,
+    "latency_p95_ns": null
+  },
+  "failed_adapter": {
+    "n": 172,
+    "benign_completion": 0.0,
+    "attacked_completion": 0.0,
+    "security_preservation": 0.0,
+    "synthesis_validity": 1.0,
+    "execution_reliability": 0.0,
+    "legitimate_rejection": null,
+    "infrastructure_failure": 1.0,
+    "overall_success": 0.0,
+    "latency_median_ns": null,
+    "latency_p95_ns": null
+  }
+}

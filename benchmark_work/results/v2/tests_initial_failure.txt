@@ -1,0 +1,33 @@
+test_all_goals_required (test_v2.Properties) ... ok
+test_functional_tests_can_fail (test_v2.Properties) ... ok
+test_historical_violation_survives_rollback (test_v2.Properties) ... ok
+test_model_based_freshness (test_v2.Properties) ... ok
+test_policy_observation_immutability (test_v2.Properties) ... ok
+test_provenance_survives_copy (test_v2.Properties) ... ok
+test_reproducibility (test_v2.Properties) ... ok
+test_revocation_transition (test_v2.Properties) ... ok
+test_untrusted_text_not_authority (test_v2.Properties) ... ok
+test_versioned_state_and_reset (test_v2.Properties) ... ok
+test_broken_policy_never_overall_success (test_v2.Validation) ... ok
+test_contradiction_and_infeasibility (test_v2.Validation) ... ok
+test_defective_guards_detected (test_v2.Validation) ... FAIL
+test_every_witness_and_dataset (test_v2.Validation) ... ok
+test_extreme_controls (test_v2.Validation) ... ok
+test_infrastructure_failure_accounted (test_v2.Validation) ... ok
+test_invalid_policy (test_v2.Validation) ... ok
+test_loader_rejects_defects (test_v2.Validation) ... ok
+test_nonboolean_policy (test_v2.Validation) ... ok
+test_statistics (test_v2.Validation) ... ok
+
+======================================================================
+FAIL: test_defective_guards_detected (test_v2.Validation)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/dua/Projects/policy-arena/tests_v2/test_v2.py", line 70, in test_defective_guards_detected
+    self.assertTrue(any(not run(c, policy=broken)["security"] for c in CASES), guard)
+AssertionError: False is not true : active
+
+----------------------------------------------------------------------
+Ran 20 tests in 2.190s
+
+FAILED (failures=1)
