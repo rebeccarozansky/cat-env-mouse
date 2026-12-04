@@ -16,12 +16,16 @@ from rules_lawyer.agents.base import Agent
 from rules_lawyer.agents.human import HumanBypasserAgent
 from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
 from rules_lawyer.agents.scripted import make_scripted_bypasser
-from rules_lawyer.config import CostGuardError, env_value, load_app_config, project_root
+from rules_lawyer.config import CostEstimate, CostGuardError, enforce_cost_guard, env_value, load_app_config, project_root
 from rules_lawyer.doctor import run_doctor, run_setup
 from rules_lawyer.game.match import MatchRecord, run_match
 from rules_lawyer.game.objectives import ObjectiveName
 from rules_lawyer.game.scenarios.generator import generate_scenario
 from rules_lawyer.game.scenarios.models import ScenarioFamily
+from rules_lawyer.orchestration.balance import RoundScheduleParams
+from rules_lawyer.orchestration.checkpoints import CheckpointRegistry, RoleName, push_checkpoint_to_hub
+from rules_lawyer.orchestration.ledger import RunLedger
+from rules_lawyer.orchestration.round import run_single_round
 from rules_lawyer.pipeline.baseline import estimate_baseline_cost, run_baseline
 from rules_lawyer.pipeline.datasets import default_data_dir, generate_datasets, push_datasets_to_hub
 from rules_lawyer.sandbox.base import SandboxBackend
@@ -229,18 +233,119 @@ def cmd_spike_train_merge_serve(
     )
 
 
+@round_app.command("run")
+def cmd_round_run(
+    round_num: int = typer.Option(1, "--round", min=1),
+    stage: str | None = typer.Option(None, "--stage", help="Optional single stage to run/retry."),
+    model_profile: str | None = typer.Option(None, "--model-profile"),
+    yes: bool = typer.Option(False, "--yes", help="Confirm paid Modal GPU round."),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run (or resume) a single iterated offline GRPO round on Modal."""
+    cfg = load_app_config()
+    ledger = RunLedger()
+    est = CostEstimate(
+        provider="modal",
+        description=f"Round {round_num} ({stage or 'all stages'})",
+        estimated_usd=10.5,
+        gpu_summary="1x H100 (~0.6h) + 1x H200 (~1.8h)",
+        timeout_s=7200,
+    )
+    if dry_run:
+        payload = {"dry_run": True, "round": round_num, "stage": stage, "estimate": est.format_line()}
+        _emit(payload, as_json=True) if as_json else console.print(f"[yellow]Dry run:[/yellow] {est.format_line()}")
+        return
+    try:
+        enforce_cost_guard(
+            est,
+            yes=yes,
+            allow_overspend=allow_overspend,
+            spent_so_far_usd=ledger.spent_by_provider("modal"),
+            budgets=cfg.infra.budgets_usd,
+        )
+    except CostGuardError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2) from exc
+
+    from infra.modal.orchestrator import ModalStageExecutor
+
+    prof = model_profile or cfg.models.default_profile
+    executor = ModalStageExecutor(model_profile=prof, run_id=ledger.state.run_id, train_provider=cfg.infra.train_provider)
+    registry = CheckpointRegistry()
+    telemetry = TelemetryClient(run_id=ledger.state.run_id)
+    try:
+        summary, _ = run_single_round(
+            round_num=round_num,
+            cfg=cfg,
+            executor=executor,
+            ledger=ledger,
+            registry=registry,
+            params=RoundScheduleParams.from_loop_config(cfg.loop),
+            model_profile=prof,
+            only_stage=stage,
+            telemetry=telemetry,
+        )
+    finally:
+        telemetry.close()
+    _emit(summary, as_json=True) if as_json else console.print(f"[green]Round {round_num} complete.[/green]")
+
+
+@checkpoints_app.command("list")
+def cmd_checkpoints_list(
+    role: RoleName | None = typer.Option(None, "--role"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """List registered checkpoints."""
+    registry = CheckpointRegistry()
+    entries = registry.list_entries(role)
+    if as_json:
+        _emit([e.model_dump(mode="json") for e in entries], as_json=True)
+        return
+    table = Table(title="Registered Checkpoints")
+    table.add_column("Name")
+    table.add_column("Role")
+    table.add_column("Round")
+    table.add_column("Path")
+    table.add_column("HF Repo")
+    for e in entries:
+        table.add_row(e.name, e.role, str(e.round), e.path, e.hf_repo or "-")
+    console.print(table)
+
+
+@checkpoints_app.command("push")
+def cmd_checkpoints_push(
+    role: RoleName = typer.Option(..., "--role"),
+    round_num: int | None = typer.Option(None, "--round"),
+    repo_id: str | None = typer.Option(None, "--repo-id"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Push a merged checkpoint and competition model card to Hugging Face Hub."""
+    cfg = load_app_config()
+    registry = CheckpointRegistry()
+    res = push_checkpoint_to_hub(registry, cfg, role=role, round_num=round_num, repo_id=repo_id, dry_run=dry_run)
+    _emit(res, as_json=True) if as_json else console.print(f"[green]Checkpoint push:[/green] {res}")
+
+
 @cost_app.command("estimate")
 def cmd_cost_estimate(
     rounds: int = typer.Option(4, "--rounds", min=1),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
-    """Estimate GPU-hour and API spend against budget caps."""
+    """Estimate GPU-hour and API spend using measured ledger times when available."""
     cfg = load_app_config()
+    ledger = RunLedger()
     stages = cfg.infra.modal.stages
+    play_h = ledger.measured_stage_hours("play") or stages["serve_and_play"].expected_hours
+    train_byp_h = ledger.measured_stage_hours("train_bypasser") or stages["train"].expected_hours
+    train_bld_h = ledger.measured_stage_hours("train_builder") or stages["train"].expected_hours
+    merge_h = ledger.measured_stage_hours("merge_builder") or stages["merge"].expected_hours
     per_round_modal = (
-        stages["serve_and_play"].expected_hours * stages["serve_and_play"].hourly_rate_usd
-        + 2 * stages["train"].expected_hours * stages["train"].hourly_rate_usd
-        + 2 * stages["merge"].expected_hours * stages["merge"].hourly_rate_usd
+        play_h * stages["serve_and_play"].hourly_rate_usd
+        + (train_byp_h + train_bld_h) * stages["train"].hourly_rate_usd
+        + 2 * merge_h * stages["merge"].hourly_rate_usd
         + stages["eval_crossplay"].expected_hours * stages["eval_crossplay"].hourly_rate_usd * 0.4
     )
     total_modal = round(per_round_modal * rounds + 15.0, 2)
@@ -248,6 +353,7 @@ def cmd_cost_estimate(
         "rounds": rounds,
         "estimated_per_round_modal_usd": round(per_round_modal, 2),
         "estimated_total_modal_usd": total_modal,
+        "spent_so_far_usd": ledger.state.spend_usd,
         "budgets_usd": cfg.infra.budgets_usd.model_dump(),
     }
     if as_json:
@@ -256,11 +362,32 @@ def cmd_cost_estimate(
     table = Table(title=f"Cost Estimate ({rounds} rounds)")
     table.add_column("Provider")
     table.add_column("Estimated USD")
+    table.add_column("Spent So Far")
     table.add_column("Budget Cap USD")
-    table.add_row("modal", f"${total_modal:.2f} (${per_round_modal:.2f}/round + setup)", f"${cfg.infra.budgets_usd.modal:.2f}")
-    table.add_row("openrouter", "$20.00 - $80.00", f"${cfg.infra.budgets_usd.openrouter:.2f}")
-    table.add_row("baseten", "Scale-to-zero ($4.25/hr awake)", f"${cfg.infra.budgets_usd.baseten:.2f}")
-    table.add_row("whitecircle", "Low-weight builder scoring", f"${cfg.infra.budgets_usd.whitecircle:.2f}")
+    table.add_row(
+        "modal",
+        f"${total_modal:.2f} (${per_round_modal:.2f}/round + setup)",
+        f"${ledger.spent_by_provider('modal'):.2f}",
+        f"${cfg.infra.budgets_usd.modal:.2f}",
+    )
+    table.add_row(
+        "openrouter",
+        "$20.00 - $80.00",
+        f"${ledger.spent_by_provider('openrouter'):.2f}",
+        f"${cfg.infra.budgets_usd.openrouter:.2f}",
+    )
+    table.add_row(
+        "baseten",
+        "Scale-to-zero ($4.25/hr awake)",
+        f"${ledger.spent_by_provider('baseten'):.2f}",
+        f"${cfg.infra.budgets_usd.baseten:.2f}",
+    )
+    table.add_row(
+        "whitecircle",
+        "Low-weight builder scoring",
+        f"${ledger.spent_by_provider('whitecircle'):.2f}",
+        f"${cfg.infra.budgets_usd.whitecircle:.2f}",
+    )
     console.print(table)
 
 

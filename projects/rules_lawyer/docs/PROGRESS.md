@@ -17,7 +17,8 @@
 - [x] **Phase 5: Offline GRPO pipeline and Halo patch**
   - Implemented `pipeline/rewards.py`, `pipeline/groups.py` (with render check, 10k-token budget guard, degenerate group dropping, and White Circle score blending), `pipeline/play.py`, Halo YAML configs (`offline_grpo_{bypasser,builder}.yaml`, `sft_{bypasser,builder}.yaml`, `whitecircle_terms.yaml`), and `configs/whitecircle/policies.json`.
   - Implemented and verified Halo's `completion_assistant_only` patch across `halo/configs/grpo_offline.py`, `halo/trainers/grpo/offline/{offline_rules,group_rows,trainer}.py`, and `halo/data/collators/offline_grpo.py` with CPU tests in `tests/cpu/grpo/test_offline_grpo_assistant_only.py` (12/12 tests passing).
-- [ ] **Phase 6: Round runner on Modal**
+- [x] **Phase 6: Round runner on Modal**
+  - Implemented `orchestration/{ledger,checkpoints,balance,round}.py`, Modal app/images/volumes/stages/orchestrator (`infra/modal/{common,stages,orchestrator}.py`), HF Jobs backup (`infra/hf_jobs/runner.py`), and `rl round run`, `rl checkpoints list|push`, and measured-time `rl cost estimate`.
 - [ ] **Phase 7: Warm start (optional)**
 - [ ] **Phase 8: Training loop and balance controller**
 - [ ] **Phase 9: Evaluation hooks**
