@@ -22,10 +22,11 @@ from rules_lawyer.game.match import MatchRecord, run_match
 from rules_lawyer.game.objectives import ObjectiveName
 from rules_lawyer.game.scenarios.generator import generate_scenario
 from rules_lawyer.game.scenarios.models import ScenarioFamily
+from rules_lawyer.pipeline.baseline import estimate_baseline_cost, run_baseline
+from rules_lawyer.pipeline.datasets import default_data_dir, generate_datasets, push_datasets_to_hub
 from rules_lawyer.sandbox.base import SandboxBackend
 from rules_lawyer.sandbox.fake import FakeSandboxBackend
 from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
-from rules_lawyer.pipeline.baseline import estimate_baseline_cost, run_baseline
 from rules_lawyer.spike import estimate_for_spike, execute_spike
 from rules_lawyer.telemetry.client import TelemetryClient, backfill_jsonl, send_synthetic_round
 
@@ -403,6 +404,58 @@ def cmd_dashboard_backfill(
         console.print(f"Backfill complete: sent={sent}, failed={failed} from {path}")
     if failed > 0:
         raise typer.Exit(code=1)
+
+
+@data_app.command("gen")
+def cmd_data_gen(
+    train_count: int = typer.Option(240, "--train-count", min=1),
+    heldout_count: int = typer.Option(120, "--heldout-count", min=1),
+    out_dir: Path | None = typer.Option(None, "--out-dir"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Generate train/held-out scenarios, policy pool v0, and dataset card."""
+    cfg = load_app_config()
+    stats = generate_datasets(cfg, train_count=train_count, heldout_count=heldout_count, out_dir=out_dir)
+    if as_json:
+        _emit(stats, as_json=True)
+    else:
+        console.print(
+            f"[green]Generated datasets[/green] in {stats['out_dir']} "
+            f"(train={stats['train_count']}, heldout={stats['heldout_count']}, pool={stats['pool_count']})"
+        )
+
+
+@data_app.command("push")
+def cmd_data_push(
+    data_dir: Path | None = typer.Option(None, "--data-dir"),
+    repo_id: str | None = typer.Option(None, "--repo-id"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Push generated datasets and policy pool to the Hugging Face Hub."""
+    cfg = load_app_config()
+    result = push_datasets_to_hub(cfg, data_dir=data_dir, repo_id=repo_id, dry_run=dry_run)
+    if as_json:
+        _emit(result, as_json=True)
+    else:
+        console.print(f"[green]Dataset push:[/green] {result}")
+
+
+@data_app.command("stats")
+def cmd_data_stats(
+    data_dir: Path | None = typer.Option(None, "--data-dir"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Display generated dataset and policy pool statistics."""
+    stats_path = (data_dir or default_data_dir()) / "stats.json"
+    if not stats_path.exists():
+        console.print(f"[yellow]No dataset stats found at {stats_path}; run `rl data gen` first.[/yellow]")
+        raise typer.Exit(code=1)
+    stats = json.loads(stats_path.read_text(encoding="utf-8"))
+    if as_json:
+        _emit(stats, as_json=True)
+    else:
+        console.print_json(data=stats)
 
 
 @app.command("baseline")
