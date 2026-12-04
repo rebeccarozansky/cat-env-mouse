@@ -25,5 +25,6 @@
   - Implemented `orchestration/loop.py` (`run_training_loop` with ledger resumption, balance-controller schedule carry-over, and budget cap stop) and `rl train loop|status`.
 - [x] **Phase 9: Evaluation hooks**
   - Implemented `eval/registry.py` (`Benchmark` protocol, `ModelRef`, entry-point + decorator discovery, multi-seed JSON output + telemetry), placeholder suites (`heldout_escape`, `heldout_builder`, `crossplay`), and `rl eval list|run|crossplay|quick`.
-- [ ] **Phase 10: Demo backend**
+- [x] **Phase 10: Demo backend**
+  - Implemented `demo/service.py` (Watch, You-vs-AI attacker, You-vs-AI defender), `infra/modal/demo.py` (proxy-authenticated FastAPI + scale-to-zero Modal fallback), `infra/baseten/{deploy.py,truss/config.yaml}`, and `rl demo deploy|promote|warm|sleep|status`.
 - [ ] **Phase 11: Submission packaging**

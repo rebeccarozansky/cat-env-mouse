@@ -1,0 +1,35 @@
+# Truss configuration serving a merged Inkling-2-Mini bf16 checkpoint via vLLM (OpenAI-compatible)
+# on 1x H100 80 GB with scale-to-zero enabled for judging week.
+model_name: rules-lawyer-inkling2-mini
+base_image:
+  image: vllm/vllm-openai:nightly
+docker_server:
+  start_command: >
+    vllm serve ${HF_MODEL_REPO}
+    --host 0.0.0.0
+    --port 8000
+    --enable-auto-tool-choice
+    --tool-call-parser inkling
+    --reasoning-parser inkling
+    --max-model-len 16384
+  readiness_endpoint: /health
+  liveness_endpoint: /health
+  predict_endpoint: /v1/chat/completions
+  server_port: 8000
+resources:
+  accelerator: H100
+  cpu: "8"
+  memory: 96Gi
+  use_gpu: true
+runtime:
+  predict_concurrency: 16
+  enable_debug_logs: false
+environment_variables:
+  HF_MODEL_REPO: "thinkingmachines/Inkling-2-Mini"
+  VLLM_SERVER_DEV_MODE: "0"
+secrets:
+  hf_access_token: null
+autoscaling:
+  min_replicas: 0
+  max_replicas: 1
+  scaledown_window: 300

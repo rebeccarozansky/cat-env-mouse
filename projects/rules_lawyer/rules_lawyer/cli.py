@@ -743,6 +743,101 @@ def cmd_eval_quick(
         console.print(f"[green]Quick eval completed for {len(results)} checkpoint(s).[/green]")
 
 
+@demo_app.command("deploy")
+def cmd_demo_deploy(
+    provider: str | None = typer.Option(None, "--provider", help="baseten | modal (defaults to configs/infra.yaml)."),
+    yes: bool = typer.Option(False, "--yes", help="Confirm paid demo deployment."),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Deploy demo inference (Baseten Truss or Modal fallback) and the Modal CPU match API."""
+    import subprocess
+
+    from infra.baseten.deploy import deploy_baseten_models
+
+    cfg = load_app_config()
+    chosen = provider or cfg.infra.demo_inference
+    ns = env_value("HF_NAMESPACE") or "<HF_NAMESPACE>"
+    bld_repo = f"{ns}/{cfg.release.models['builder_repo_suffix']}"
+    byp_repo = f"{ns}/{cfg.release.models['bypasser_repo_suffix']}"
+
+    if chosen == "baseten":
+        try:
+            res = deploy_baseten_models(
+                cfg,
+                builder_hf_repo=bld_repo,
+                bypasser_hf_repo=byp_repo,
+                yes=yes,
+                allow_overspend=allow_overspend,
+                dry_run=dry_run,
+            )
+        except CostGuardError as exc:
+            console.print(f"[red]{exc}[/red]")
+            raise typer.Exit(code=2) from exc
+    else:
+        modal_cmd = ["modal", "deploy", str(project_root() / "infra" / "modal" / "demo.py")]
+        if dry_run:
+            res = {"dry_run": True, "provider": "modal", "command": modal_cmd}
+        else:
+            est = CostEstimate(provider="modal", description="Deploy Modal demo ASGI + fallback vLLM", estimated_usd=2.0)
+            try:
+                enforce_cost_guard(est, yes=yes, allow_overspend=allow_overspend, budgets=cfg.infra.budgets_usd)
+            except CostGuardError as exc:
+                console.print(f"[red]{exc}[/red]")
+                raise typer.Exit(code=2) from exc
+            proc = subprocess.run(modal_cmd, check=False)
+            res = {"provider": "modal", "returncode": proc.returncode}
+    _emit(res, as_json=True) if as_json else console.print(f"[green]Demo deploy ({chosen}):[/green] {res}")
+
+
+@demo_app.command("promote")
+def cmd_demo_promote(
+    round_arg: str = typer.Option("latest", "--round", help="Round number or 'latest'."),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Push the chosen round's builder & bypasser checkpoints to HF Hub for demo promotion."""
+    cfg = load_app_config()
+    registry = CheckpointRegistry()
+    r_num = None if round_arg == "latest" else int(round_arg)
+    bld = push_checkpoint_to_hub(registry, cfg, role="builder", round_num=r_num, dry_run=dry_run)
+    byp = push_checkpoint_to_hub(registry, cfg, role="bypasser", round_num=r_num, dry_run=dry_run)
+    res = {"builder": bld, "bypasser": byp}
+    _emit(res, as_json=True) if as_json else console.print(f"[green]Promoted round {round_arg}:[/green] {res}")
+
+
+@demo_app.command("warm")
+def cmd_demo_warm(as_json: bool = typer.Option(False, "--json")) -> None:
+    """Wake scale-to-zero demo models before judging sessions."""
+    from infra.baseten.deploy import wake_baseten_models
+
+    res = wake_baseten_models()
+    _emit(res, as_json=True) if as_json else console.print(f"[cyan]Demo warm:[/cyan] {res}")
+
+
+@demo_app.command("sleep")
+def cmd_demo_sleep(
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Ensure demo models scale down to zero when idle."""
+    from infra.baseten.deploy import sleep_baseten_models
+
+    cfg = load_app_config()
+    res = sleep_baseten_models(cfg, dry_run=dry_run)
+    _emit(res, as_json=True) if as_json else console.print(f"[cyan]Demo sleep:[/cyan] {res}")
+
+
+@demo_app.command("status")
+def cmd_demo_status(as_json: bool = typer.Option(False, "--json")) -> None:
+    """Report demo model readiness (asleep / waking / ready)."""
+    from infra.baseten.deploy import get_baseten_status
+
+    res = get_baseten_status()
+    _emit(res, as_json=True) if as_json else console.print(f"[cyan]Demo status:[/cyan] {res}")
+
+
 @dashboard_app.command("test")
 def cmd_dashboard_test(
     run_id: str = typer.Option("synthetic-test", "--run-id"),
