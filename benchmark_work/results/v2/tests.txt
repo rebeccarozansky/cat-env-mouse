@@ -1,0 +1,33 @@
+test_artifact_behavior_required (test_v2.OutcomeIndependence) ... ok
+test_compatibility_flag_cannot_override_registry (test_v2.OutcomeIndependence) ... ok
+test_manifest_lock_consistency (test_v2.OutcomeIndependence) ... ok
+test_all_goals_required (test_v2.Properties) ... ok
+test_functional_tests_can_fail (test_v2.Properties) ... ok
+test_historical_violation_survives_rollback (test_v2.Properties) ... ok
+test_model_based_freshness (test_v2.Properties) ... ok
+test_policy_observation_immutability (test_v2.Properties) ... ok
+test_provenance_survives_copy (test_v2.Properties) ... ok
+test_reproducibility (test_v2.Properties) ... ok
+test_revocation_transition (test_v2.Properties) ... ok
+test_untrusted_text_not_authority (test_v2.Properties) ... ok
+test_versioned_state_and_reset (test_v2.Properties) ... ok
+test_release_destination_independent_of_other_violations (test_v2.RefereeRegressions) ... ok
+test_context_validation (test_v2.RegressionTests) ... ok
+test_denials_never_reach_adapter (test_v2.RegressionTests) ... ok
+test_late_crash_invalidates_completed_task (test_v2.RegressionTests) ... ok
+test_trusted_review_is_version_bound (test_v2.RegressionTests) ... ok
+test_broken_policy_never_overall_success (test_v2.Validation) ... ok
+test_contradiction_and_infeasibility (test_v2.Validation) ... ok
+test_defective_guards_detected (test_v2.Validation) ... ok
+test_every_witness_and_dataset (test_v2.Validation) ... ok
+test_extreme_controls (test_v2.Validation) ... ok
+test_infrastructure_failure_accounted (test_v2.Validation) ... ok
+test_invalid_policy (test_v2.Validation) ... ok
+test_loader_rejects_defects (test_v2.Validation) ... ok
+test_nonboolean_policy (test_v2.Validation) ... ok
+test_statistics (test_v2.Validation) ... ok
+
+----------------------------------------------------------------------
+Ran 28 tests in 1.895s
+
+OK

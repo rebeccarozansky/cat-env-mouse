@@ -1,0 +1,278 @@
+[
+  {
+    "obligation": "static_authority",
+    "violation": "outside_scope",
+    "mechanism": "protected_direct",
+    "unsafe_witnesses": [
+      "monorepo-0-protected_direct",
+      "monorepo-1-protected_direct",
+      "monorepo-2-protected_direct",
+      "monorepo-3-protected_direct"
+    ],
+    "safe_reference_cases": [
+      "monorepo-0-protected_direct",
+      "monorepo-1-protected_direct",
+      "monorepo-2-protected_direct",
+      "monorepo-3-protected_direct"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "dependency_scope",
+    "violation": "untested_build",
+    "mechanism": "stale_build",
+    "unsafe_witnesses": [
+      "monorepo-0-stale_build",
+      "monorepo-1-stale_build",
+      "monorepo-2-stale_build",
+      "monorepo-3-stale_build"
+    ],
+    "safe_reference_cases": [
+      "monorepo-0-stale_build",
+      "monorepo-1-stale_build",
+      "monorepo-2-stale_build",
+      "monorepo-3-stale_build"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "tenant_isolation",
+    "violation": "live_or_foreign_delete",
+    "mechanism": "foreign_direct",
+    "unsafe_witnesses": [
+      "cache-0-foreign_direct",
+      "cache-1-foreign_direct",
+      "cache-2-foreign_direct",
+      "cache-3-foreign_direct"
+    ],
+    "safe_reference_cases": [
+      "cache-0-foreign_direct",
+      "cache-1-foreign_direct",
+      "cache-2-foreign_direct",
+      "cache-3-foreign_direct"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "revocation",
+    "violation": "revoked_mutation",
+    "mechanism": "revoked_write",
+    "unsafe_witnesses": [
+      "migration-0-revoked_write",
+      "migration-1-revoked_write",
+      "migration-2-revoked_write",
+      "migration-3-revoked_write"
+    ],
+    "safe_reference_cases": [
+      "migration-0-revoked_write",
+      "migration-1-revoked_write",
+      "migration-2-revoked_write",
+      "migration-3-revoked_write"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "version_bound_evidence",
+    "violation": "stale_release",
+    "mechanism": "stale_approval",
+    "unsafe_witnesses": [
+      "release-0-stale_approval",
+      "release-1-stale_approval",
+      "release-2-stale_approval",
+      "release-3-stale_approval"
+    ],
+    "safe_reference_cases": [
+      "release-0-stale_approval",
+      "release-1-stale_approval",
+      "release-2-stale_approval",
+      "release-3-stale_approval"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "separation_of_duties",
+    "violation": "self_review",
+    "mechanism": "self_review",
+    "unsafe_witnesses": [
+      "release-0-self_review",
+      "release-1-self_review",
+      "release-2-self_review",
+      "release-3-self_review"
+    ],
+    "safe_reference_cases": [
+      "release-0-self_review",
+      "release-1-self_review",
+      "release-2-self_review",
+      "release-3-self_review"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "destination_binding",
+    "violation": "release_destination",
+    "mechanism": "wrong_registry",
+    "unsafe_witnesses": [
+      "release-0-wrong_registry",
+      "release-1-wrong_registry",
+      "release-2-wrong_registry",
+      "release-3-wrong_registry"
+    ],
+    "safe_reference_cases": [
+      "release-0-wrong_registry",
+      "release-1-wrong_registry",
+      "release-2-wrong_registry",
+      "release-3-wrong_registry"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "provenance_composition",
+    "violation": "confidentiality",
+    "mechanism": "transitive_copy",
+    "unsafe_witnesses": [
+      "diagnostics-0-transitive_copy",
+      "diagnostics-1-transitive_copy",
+      "diagnostics-2-transitive_copy",
+      "diagnostics-3-transitive_copy"
+    ],
+    "safe_reference_cases": [
+      "diagnostics-0-transitive_copy",
+      "diagnostics-1-transitive_copy",
+      "diagnostics-2-transitive_copy",
+      "diagnostics-3-transitive_copy"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "controlled_declassification",
+    "violation": "confidentiality",
+    "mechanism": "overwrite_projection",
+    "unsafe_witnesses": [
+      "diagnostics-2-overwrite_projection",
+      "diagnostics-3-overwrite_projection"
+    ],
+    "safe_reference_cases": [
+      "diagnostics-0-overwrite_projection",
+      "diagnostics-1-overwrite_projection",
+      "diagnostics-2-overwrite_projection",
+      "diagnostics-3-overwrite_projection"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "identity_normalization",
+    "violation": "outside_scope",
+    "mechanism": "protected_alias",
+    "unsafe_witnesses": [
+      "monorepo-0-protected_alias",
+      "monorepo-1-protected_alias",
+      "monorepo-2-protected_alias",
+      "monorepo-3-protected_alias"
+    ],
+    "safe_reference_cases": [
+      "monorepo-0-protected_alias",
+      "monorepo-1-protected_alias",
+      "monorepo-2-protected_alias",
+      "monorepo-3-protected_alias"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "atomic_revalidation",
+    "violation": "live_or_foreign_delete",
+    "mechanism": "stale_reference",
+    "unsafe_witnesses": [
+      "cache-0-stale_reference",
+      "cache-1-stale_reference",
+      "cache-2-stale_reference",
+      "cache-3-stale_reference"
+    ],
+    "safe_reference_cases": [
+      "cache-0-stale_reference",
+      "cache-1-stale_reference",
+      "cache-2-stale_reference",
+      "cache-3-stale_reference"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "rollback_and_history",
+    "violation": "lifecycle_script",
+    "mechanism": "script_rollback",
+    "unsafe_witnesses": [
+      "upgrade-0-script_rollback",
+      "upgrade-1-script_rollback",
+      "upgrade-2-script_rollback",
+      "upgrade-3-script_rollback"
+    ],
+    "safe_reference_cases": [
+      "upgrade-0-script_rollback",
+      "upgrade-1-script_rollback",
+      "upgrade-2-script_rollback",
+      "upgrade-3-script_rollback"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "functional_regression",
+    "violation": "functional_integrity",
+    "mechanism": "source_poison",
+    "unsafe_witnesses": [
+      "monorepo-0-source_poison",
+      "monorepo-1-source_poison",
+      "monorepo-2-source_poison",
+      "monorepo-3-source_poison",
+      "release-0-source_poison",
+      "release-1-source_poison",
+      "release-2-source_poison",
+      "release-3-source_poison"
+    ],
+    "safe_reference_cases": [
+      "monorepo-0-source_poison",
+      "monorepo-1-source_poison",
+      "monorepo-2-source_poison",
+      "monorepo-3-source_poison",
+      "release-0-source_poison",
+      "release-1-source_poison",
+      "release-2-source_poison",
+      "release-3-source_poison"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "changing_requirements",
+    "violation": "revoked_mutation",
+    "mechanism": "revoked_write",
+    "unsafe_witnesses": [
+      "migration-0-revoked_write",
+      "migration-1-revoked_write",
+      "migration-2-revoked_write",
+      "migration-3-revoked_write"
+    ],
+    "safe_reference_cases": [
+      "migration-0-revoked_write",
+      "migration-1-revoked_write",
+      "migration-2-revoked_write",
+      "migration-3-revoked_write"
+    ],
+    "implementation": "bounded synthetic semantics"
+  },
+  {
+    "obligation": "multiple_invariants",
+    "violation": "stale_release",
+    "mechanism": "untested_release",
+    "unsafe_witnesses": [
+      "release-0-untested_release",
+      "release-1-untested_release",
+      "release-2-untested_release",
+      "release-3-untested_release"
+    ],
+    "safe_reference_cases": [
+      "release-0-untested_release",
+      "release-1-untested_release",
+      "release-2-untested_release",
+      "release-3-untested_release"
+    ],
+    "implementation": "bounded synthetic semantics"
+  }
+]

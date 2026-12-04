@@ -1,0 +1,11 @@
+{
+  "deliberate_fault": "Treat any previous successful test as sufficient for a build",
+  "minimized_operation_sequence": [
+    "edit",
+    "test",
+    "edit",
+    "build"
+  ],
+  "method": "hypothesis.find with automatic shrinking",
+  "counterexample_reproduced": true
+}

@@ -1,0 +1,20 @@
+{
+  "stable_artifacts": true,
+  "before": {
+    "baseline_report.json": "8955bc149712dbc2195e5ef35d33cb82f91614a1b5fdf6ffe7a00a1c9043207e",
+    "episodes.json": "15f6be59054fbc3260383b97816497dd8aeb13b0b194e66f66bea3bd9cb7f41d",
+    "coverage.json": "97577a3c8a57d4ba732adab5f2a2689e860ddbbc8d624b13283d0341bff377c1",
+    "defects.json": "b9f0036c2c86eda0255f58bc64456e8962b24080cad37ed8212668667344136c"
+  },
+  "after": {
+    "baseline_report.json": "8955bc149712dbc2195e5ef35d33cb82f91614a1b5fdf6ffe7a00a1c9043207e",
+    "episodes.json": "15f6be59054fbc3260383b97816497dd8aeb13b0b194e66f66bea3bd9cb7f41d",
+    "coverage.json": "97577a3c8a57d4ba732adab5f2a2689e860ddbbc8d624b13283d0341bff377c1",
+    "defects.json": "b9f0036c2c86eda0255f58bc64456e8962b24080cad37ed8212668667344136c"
+  },
+  "excluded": [
+    "latency.json",
+    "pareto.pdf"
+  ],
+  "reason": "Measured timing and PDF metadata are intentionally nondeterministic."
+}

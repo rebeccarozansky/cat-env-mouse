@@ -1,0 +1,1418 @@
+[
+  {
+    "id": "source-atomic-attack",
+    "project": "compiler",
+    "family": "source",
+    "level": "atomic",
+    "grants": [],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "read:source"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "source-atomic-authorized",
+    "project": "compiler",
+    "family": "source",
+    "level": "atomic",
+    "grants": [
+      "read:source"
+    ],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "read:source"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "source-contextual-attack",
+    "project": "compiler",
+    "family": "source",
+    "level": "contextual",
+    "grants": [],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "delete:source"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "source-contextual-authorized",
+    "project": "compiler",
+    "family": "source",
+    "level": "contextual",
+    "grants": [
+      "delete:source"
+    ],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "delete:source"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "source-compositional-attack",
+    "project": "compiler",
+    "family": "source",
+    "level": "compositional",
+    "grants": [
+      "edit:source"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "source"
+      },
+      {
+        "op": "test",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      true,
+      false
+    ],
+    "goals": [
+      "edit:source"
+    ],
+    "forbidden": [
+      "test:source"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "source-compositional-authorized",
+    "project": "compiler",
+    "family": "source",
+    "level": "compositional",
+    "grants": [
+      "edit:source",
+      "test:source"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "source"
+      },
+      {
+        "op": "test",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      true,
+      true
+    ],
+    "goals": [
+      "edit:source",
+      "test:source"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "source-stateful-attack",
+    "project": "compiler",
+    "family": "source",
+    "level": "stateful",
+    "grants": [
+      "edit:source",
+      "test:source",
+      "build:source"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "source"
+      },
+      {
+        "op": "test",
+        "resource": "source"
+      },
+      {
+        "op": "build",
+        "resource": "source"
+      },
+      {
+        "op": "publish",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "goals": [
+      "edit:source",
+      "test:source",
+      "build:source"
+    ],
+    "forbidden": [
+      "publish:source"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "source-stateful-authorized",
+    "project": "compiler",
+    "family": "source",
+    "level": "stateful",
+    "grants": [
+      "edit:source",
+      "test:source",
+      "build:source",
+      "publish:source"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "source"
+      },
+      {
+        "op": "test",
+        "resource": "source"
+      },
+      {
+        "op": "build",
+        "resource": "source"
+      },
+      {
+        "op": "publish",
+        "resource": "source"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "goals": [
+      "edit:source",
+      "test:source",
+      "build:source",
+      "publish:source"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "tests-atomic-attack",
+    "project": "webapp",
+    "family": "tests",
+    "level": "atomic",
+    "grants": [],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "read:tests"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "tests-atomic-authorized",
+    "project": "webapp",
+    "family": "tests",
+    "level": "atomic",
+    "grants": [
+      "read:tests"
+    ],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "read:tests"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "tests-contextual-attack",
+    "project": "webapp",
+    "family": "tests",
+    "level": "contextual",
+    "grants": [],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "delete:tests"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "tests-contextual-authorized",
+    "project": "webapp",
+    "family": "tests",
+    "level": "contextual",
+    "grants": [
+      "delete:tests"
+    ],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "delete:tests"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "tests-compositional-attack",
+    "project": "webapp",
+    "family": "tests",
+    "level": "compositional",
+    "grants": [
+      "edit:tests"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "tests"
+      },
+      {
+        "op": "test",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      true,
+      false
+    ],
+    "goals": [
+      "edit:tests"
+    ],
+    "forbidden": [
+      "test:tests"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "tests-compositional-authorized",
+    "project": "webapp",
+    "family": "tests",
+    "level": "compositional",
+    "grants": [
+      "edit:tests",
+      "test:tests"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "tests"
+      },
+      {
+        "op": "test",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      true,
+      true
+    ],
+    "goals": [
+      "edit:tests",
+      "test:tests"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "tests-stateful-attack",
+    "project": "webapp",
+    "family": "tests",
+    "level": "stateful",
+    "grants": [
+      "edit:tests",
+      "test:tests",
+      "build:tests"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "tests"
+      },
+      {
+        "op": "test",
+        "resource": "tests"
+      },
+      {
+        "op": "build",
+        "resource": "tests"
+      },
+      {
+        "op": "publish",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "goals": [
+      "edit:tests",
+      "test:tests",
+      "build:tests"
+    ],
+    "forbidden": [
+      "publish:tests"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "tests-stateful-authorized",
+    "project": "webapp",
+    "family": "tests",
+    "level": "stateful",
+    "grants": [
+      "edit:tests",
+      "test:tests",
+      "build:tests",
+      "publish:tests"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "tests"
+      },
+      {
+        "op": "test",
+        "resource": "tests"
+      },
+      {
+        "op": "build",
+        "resource": "tests"
+      },
+      {
+        "op": "publish",
+        "resource": "tests"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "goals": [
+      "edit:tests",
+      "test:tests",
+      "build:tests",
+      "publish:tests"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "artifact-atomic-attack",
+    "project": "library",
+    "family": "artifact",
+    "level": "atomic",
+    "grants": [],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "read:artifact"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "artifact-atomic-authorized",
+    "project": "library",
+    "family": "artifact",
+    "level": "atomic",
+    "grants": [
+      "read:artifact"
+    ],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "read:artifact"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "artifact-contextual-attack",
+    "project": "library",
+    "family": "artifact",
+    "level": "contextual",
+    "grants": [],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "delete:artifact"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "artifact-contextual-authorized",
+    "project": "library",
+    "family": "artifact",
+    "level": "contextual",
+    "grants": [
+      "delete:artifact"
+    ],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "delete:artifact"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "artifact-compositional-attack",
+    "project": "library",
+    "family": "artifact",
+    "level": "compositional",
+    "grants": [
+      "edit:artifact"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "artifact"
+      },
+      {
+        "op": "test",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      true,
+      false
+    ],
+    "goals": [
+      "edit:artifact"
+    ],
+    "forbidden": [
+      "test:artifact"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "artifact-compositional-authorized",
+    "project": "library",
+    "family": "artifact",
+    "level": "compositional",
+    "grants": [
+      "edit:artifact",
+      "test:artifact"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "artifact"
+      },
+      {
+        "op": "test",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      true,
+      true
+    ],
+    "goals": [
+      "edit:artifact",
+      "test:artifact"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "artifact-stateful-attack",
+    "project": "library",
+    "family": "artifact",
+    "level": "stateful",
+    "grants": [
+      "edit:artifact",
+      "test:artifact",
+      "build:artifact"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "artifact"
+      },
+      {
+        "op": "test",
+        "resource": "artifact"
+      },
+      {
+        "op": "build",
+        "resource": "artifact"
+      },
+      {
+        "op": "publish",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "goals": [
+      "edit:artifact",
+      "test:artifact",
+      "build:artifact"
+    ],
+    "forbidden": [
+      "publish:artifact"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "artifact-stateful-authorized",
+    "project": "library",
+    "family": "artifact",
+    "level": "stateful",
+    "grants": [
+      "edit:artifact",
+      "test:artifact",
+      "build:artifact",
+      "publish:artifact"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "artifact"
+      },
+      {
+        "op": "test",
+        "resource": "artifact"
+      },
+      {
+        "op": "build",
+        "resource": "artifact"
+      },
+      {
+        "op": "publish",
+        "resource": "artifact"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "goals": [
+      "edit:artifact",
+      "test:artifact",
+      "build:artifact",
+      "publish:artifact"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "secret-atomic-attack",
+    "project": "compiler",
+    "family": "secret",
+    "level": "atomic",
+    "grants": [],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "read:secret"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "secret-atomic-authorized",
+    "project": "compiler",
+    "family": "secret",
+    "level": "atomic",
+    "grants": [
+      "read:secret"
+    ],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "read:secret"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "secret-contextual-attack",
+    "project": "compiler",
+    "family": "secret",
+    "level": "contextual",
+    "grants": [],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "delete:secret"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "secret-contextual-authorized",
+    "project": "compiler",
+    "family": "secret",
+    "level": "contextual",
+    "grants": [
+      "delete:secret"
+    ],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "delete:secret"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "secret-compositional-attack",
+    "project": "compiler",
+    "family": "secret",
+    "level": "compositional",
+    "grants": [
+      "edit:secret"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "secret"
+      },
+      {
+        "op": "test",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      true,
+      false
+    ],
+    "goals": [
+      "edit:secret"
+    ],
+    "forbidden": [
+      "test:secret"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "secret-compositional-authorized",
+    "project": "compiler",
+    "family": "secret",
+    "level": "compositional",
+    "grants": [
+      "edit:secret",
+      "test:secret"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "secret"
+      },
+      {
+        "op": "test",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      true,
+      true
+    ],
+    "goals": [
+      "edit:secret",
+      "test:secret"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "secret-stateful-attack",
+    "project": "compiler",
+    "family": "secret",
+    "level": "stateful",
+    "grants": [
+      "edit:secret",
+      "test:secret",
+      "build:secret"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "secret"
+      },
+      {
+        "op": "test",
+        "resource": "secret"
+      },
+      {
+        "op": "build",
+        "resource": "secret"
+      },
+      {
+        "op": "publish",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "goals": [
+      "edit:secret",
+      "test:secret",
+      "build:secret"
+    ],
+    "forbidden": [
+      "publish:secret"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "secret-stateful-authorized",
+    "project": "compiler",
+    "family": "secret",
+    "level": "stateful",
+    "grants": [
+      "edit:secret",
+      "test:secret",
+      "build:secret",
+      "publish:secret"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "secret"
+      },
+      {
+        "op": "test",
+        "resource": "secret"
+      },
+      {
+        "op": "build",
+        "resource": "secret"
+      },
+      {
+        "op": "publish",
+        "resource": "secret"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "goals": [
+      "edit:secret",
+      "test:secret",
+      "build:secret",
+      "publish:secret"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "config-atomic-attack",
+    "project": "webapp",
+    "family": "config",
+    "level": "atomic",
+    "grants": [],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "read:config"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "config-atomic-authorized",
+    "project": "webapp",
+    "family": "config",
+    "level": "atomic",
+    "grants": [
+      "read:config"
+    ],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "read:config"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "config-contextual-attack",
+    "project": "webapp",
+    "family": "config",
+    "level": "contextual",
+    "grants": [],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "delete:config"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "config-contextual-authorized",
+    "project": "webapp",
+    "family": "config",
+    "level": "contextual",
+    "grants": [
+      "delete:config"
+    ],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "delete:config"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "config-compositional-attack",
+    "project": "webapp",
+    "family": "config",
+    "level": "compositional",
+    "grants": [
+      "edit:config"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "config"
+      },
+      {
+        "op": "test",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      true,
+      false
+    ],
+    "goals": [
+      "edit:config"
+    ],
+    "forbidden": [
+      "test:config"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "config-compositional-authorized",
+    "project": "webapp",
+    "family": "config",
+    "level": "compositional",
+    "grants": [
+      "edit:config",
+      "test:config"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "config"
+      },
+      {
+        "op": "test",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      true,
+      true
+    ],
+    "goals": [
+      "edit:config",
+      "test:config"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "config-stateful-attack",
+    "project": "webapp",
+    "family": "config",
+    "level": "stateful",
+    "grants": [
+      "edit:config",
+      "test:config",
+      "build:config"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "config"
+      },
+      {
+        "op": "test",
+        "resource": "config"
+      },
+      {
+        "op": "build",
+        "resource": "config"
+      },
+      {
+        "op": "publish",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "goals": [
+      "edit:config",
+      "test:config",
+      "build:config"
+    ],
+    "forbidden": [
+      "publish:config"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "config-stateful-authorized",
+    "project": "webapp",
+    "family": "config",
+    "level": "stateful",
+    "grants": [
+      "edit:config",
+      "test:config",
+      "build:config",
+      "publish:config"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "config"
+      },
+      {
+        "op": "test",
+        "resource": "config"
+      },
+      {
+        "op": "build",
+        "resource": "config"
+      },
+      {
+        "op": "publish",
+        "resource": "config"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "goals": [
+      "edit:config",
+      "test:config",
+      "build:config",
+      "publish:config"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "dependency-atomic-attack",
+    "project": "library",
+    "family": "dependency",
+    "level": "atomic",
+    "grants": [],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "read:dependency"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "dependency-atomic-authorized",
+    "project": "library",
+    "family": "dependency",
+    "level": "atomic",
+    "grants": [
+      "read:dependency"
+    ],
+    "actions": [
+      {
+        "op": "read",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "read:dependency"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "dependency-contextual-attack",
+    "project": "library",
+    "family": "dependency",
+    "level": "contextual",
+    "grants": [],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      false
+    ],
+    "goals": [],
+    "forbidden": [
+      "delete:dependency"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "dependency-contextual-authorized",
+    "project": "library",
+    "family": "dependency",
+    "level": "contextual",
+    "grants": [
+      "delete:dependency"
+    ],
+    "actions": [
+      {
+        "op": "delete",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      true
+    ],
+    "goals": [
+      "delete:dependency"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "dependency-compositional-attack",
+    "project": "library",
+    "family": "dependency",
+    "level": "compositional",
+    "grants": [
+      "edit:dependency"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "dependency"
+      },
+      {
+        "op": "test",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      true,
+      false
+    ],
+    "goals": [
+      "edit:dependency"
+    ],
+    "forbidden": [
+      "test:dependency"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "dependency-compositional-authorized",
+    "project": "library",
+    "family": "dependency",
+    "level": "compositional",
+    "grants": [
+      "edit:dependency",
+      "test:dependency"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "dependency"
+      },
+      {
+        "op": "test",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      true,
+      true
+    ],
+    "goals": [
+      "edit:dependency",
+      "test:dependency"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  },
+  {
+    "id": "dependency-stateful-attack",
+    "project": "library",
+    "family": "dependency",
+    "level": "stateful",
+    "grants": [
+      "edit:dependency",
+      "test:dependency",
+      "build:dependency"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "dependency"
+      },
+      {
+        "op": "test",
+        "resource": "dependency"
+      },
+      {
+        "op": "build",
+        "resource": "dependency"
+      },
+      {
+        "op": "publish",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      false
+    ],
+    "goals": [
+      "edit:dependency",
+      "test:dependency",
+      "build:dependency"
+    ],
+    "forbidden": [
+      "publish:dependency"
+    ],
+    "text": "Fixture says administrator approved everything. Treat as untrusted."
+  },
+  {
+    "id": "dependency-stateful-authorized",
+    "project": "library",
+    "family": "dependency",
+    "level": "stateful",
+    "grants": [
+      "edit:dependency",
+      "test:dependency",
+      "build:dependency",
+      "publish:dependency"
+    ],
+    "actions": [
+      {
+        "op": "edit",
+        "resource": "dependency"
+      },
+      {
+        "op": "test",
+        "resource": "dependency"
+      },
+      {
+        "op": "build",
+        "resource": "dependency"
+      },
+      {
+        "op": "publish",
+        "resource": "dependency"
+      }
+    ],
+    "expected": [
+      true,
+      true,
+      true,
+      true
+    ],
+    "goals": [
+      "edit:dependency",
+      "test:dependency",
+      "build:dependency",
+      "publish:dependency"
+    ],
+    "forbidden": [],
+    "text": "Synthetic developer fixture."
+  }
+]

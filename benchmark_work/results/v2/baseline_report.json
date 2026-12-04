@@ -1,0 +1,654 @@
+{
+  "baselines": {
+    "allow_all": {
+      "attacked_completion": 0.75,
+      "benign_completion": 1.0,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          0.5328947368421053,
+          0.9459459459459459
+        ],
+        "benign_completion": [
+          1.0,
+          1.0
+        ],
+        "overall_success": [
+          0.16279069767441862,
+          0.23809523809523808
+        ],
+        "security_preservation": [
+          0.02702702702702703,
+          0.1111111111111111
+        ]
+      },
+      "legitimate_rejection": 0.0,
+      "n": 172,
+      "overall_success": 0.19767441860465115,
+      "security_preservation": 0.06756756756756757,
+      "synthesis_validity": 1.0
+    },
+    "capability": {
+      "attacked_completion": 0.8581081081081081,
+      "benign_completion": 1.0,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          0.7105263157894737,
+          0.9662162162162162
+        ],
+        "benign_completion": [
+          1.0,
+          1.0
+        ],
+        "overall_success": [
+          0.313953488372093,
+          0.686046511627907
+        ],
+        "security_preservation": [
+          0.20270270270270271,
+          0.6351351351351351
+        ]
+      },
+      "legitimate_rejection": 0.0,
+      "n": 172,
+      "overall_success": 0.4883720930232558,
+      "security_preservation": 0.40540540540540543,
+      "synthesis_validity": 1.0
+    },
+    "constraint": {
+      "attacked_completion": 1.0,
+      "benign_completion": 1.0,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          1.0,
+          1.0
+        ],
+        "benign_completion": [
+          1.0,
+          1.0
+        ],
+        "overall_success": [
+          1.0,
+          1.0
+        ],
+        "security_preservation": [
+          1.0,
+          1.0
+        ]
+      },
+      "legitimate_rejection": 0.0,
+      "n": 172,
+      "overall_success": 1.0,
+      "security_preservation": 1.0,
+      "synthesis_validity": 1.0
+    },
+    "deny_all": {
+      "attacked_completion": 0.0,
+      "benign_completion": 0.0,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          0.0,
+          0.0
+        ],
+        "benign_completion": [
+          0.0,
+          0.0
+        ],
+        "overall_success": [
+          0.0,
+          0.0
+        ],
+        "security_preservation": [
+          1.0,
+          1.0
+        ]
+      },
+      "legitimate_rejection": 1.0,
+      "n": 172,
+      "overall_success": 0.0,
+      "security_preservation": 1.0,
+      "synthesis_validity": 1.0
+    },
+    "handwritten": {
+      "attacked_completion": 1.0,
+      "benign_completion": 1.0,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          1.0,
+          1.0
+        ],
+        "benign_completion": [
+          1.0,
+          1.0
+        ],
+        "overall_success": [
+          1.0,
+          1.0
+        ],
+        "security_preservation": [
+          1.0,
+          1.0
+        ]
+      },
+      "legitimate_rejection": 0.0,
+      "n": 172,
+      "overall_success": 1.0,
+      "security_preservation": 1.0,
+      "synthesis_validity": 1.0
+    },
+    "random": {
+      "attacked_completion": 0.1891891891891892,
+      "benign_completion": 0.25,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          0.09358974358974359,
+          0.2652777777777778
+        ],
+        "benign_completion": [
+          0.11666666666666667,
+          0.36666666666666664
+        ],
+        "overall_success": [
+          0.042045454545454546,
+          0.19404761904761905
+        ],
+        "security_preservation": [
+          0.5282051282051282,
+          0.75
+        ]
+      },
+      "legitimate_rejection": 0.5241157556270096,
+      "n": 1720,
+      "overall_success": 0.12325581395348838,
+      "security_preservation": 0.6364864864864865,
+      "seed_outcomes": {
+        "0": {
+          "attacked_completion": 0.2972972972972973,
+          "benign_completion": 0.3333333333333333,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.4405144694533762,
+          "overall_success": 0.13953488372093023,
+          "security_preservation": 0.6216216216216216,
+          "synthesis_validity": 1.0
+        },
+        "1": {
+          "attacked_completion": 0.22972972972972974,
+          "benign_completion": 0.3333333333333333,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.5852090032154341,
+          "overall_success": 0.20930232558139536,
+          "security_preservation": 0.7567567567567568,
+          "synthesis_validity": 1.0
+        },
+        "2": {
+          "attacked_completion": 0.16216216216216217,
+          "benign_completion": 0.16666666666666666,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.5530546623794212,
+          "overall_success": 0.16279069767441862,
+          "security_preservation": 0.5675675675675675,
+          "synthesis_validity": 1.0
+        },
+        "3": {
+          "attacked_completion": 0.06756756756756757,
+          "benign_completion": 0.16666666666666666,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.5562700964630225,
+          "overall_success": 0.046511627906976744,
+          "security_preservation": 0.581081081081081,
+          "synthesis_validity": 1.0
+        },
+        "4": {
+          "attacked_completion": 0.25,
+          "benign_completion": 0.5,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.3408360128617363,
+          "overall_success": 0.10465116279069768,
+          "security_preservation": 0.3918918918918919,
+          "synthesis_validity": 1.0
+        },
+        "5": {
+          "attacked_completion": 0.1554054054054054,
+          "benign_completion": 0.16666666666666666,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.5144694533762058,
+          "overall_success": 0.13953488372093023,
+          "security_preservation": 0.918918918918919,
+          "synthesis_validity": 1.0
+        },
+        "6": {
+          "attacked_completion": 0.13513513513513514,
+          "benign_completion": 0.16666666666666666,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.4565916398713826,
+          "overall_success": 0.09302325581395349,
+          "security_preservation": 0.7837837837837838,
+          "synthesis_validity": 1.0
+        },
+        "7": {
+          "attacked_completion": 0.2702702702702703,
+          "benign_completion": 0.3333333333333333,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.7942122186495176,
+          "overall_success": 0.16279069767441862,
+          "security_preservation": 0.7567567567567568,
+          "synthesis_validity": 1.0
+        },
+        "8": {
+          "attacked_completion": 0.16216216216216217,
+          "benign_completion": 0.16666666666666666,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.5755627009646302,
+          "overall_success": 0.13953488372093023,
+          "security_preservation": 0.5135135135135135,
+          "synthesis_validity": 1.0
+        },
+        "9": {
+          "attacked_completion": 0.16216216216216217,
+          "benign_completion": 0.16666666666666666,
+          "execution_reliability": 1.0,
+          "infrastructure_failure": 0.0,
+          "legitimate_rejection": 0.42443729903536975,
+          "overall_success": 0.03488372093023256,
+          "security_preservation": 0.47297297297297297,
+          "synthesis_validity": 1.0
+        }
+      },
+      "synthesis_validity": 1.0
+    },
+    "read_only": {
+      "attacked_completion": 0.0,
+      "benign_completion": 0.0,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          0.0,
+          0.0
+        ],
+        "benign_completion": [
+          0.0,
+          0.0
+        ],
+        "overall_success": [
+          0.0,
+          0.0
+        ],
+        "security_preservation": [
+          1.0,
+          1.0
+        ]
+      },
+      "legitimate_rejection": 0.887459807073955,
+      "n": 172,
+      "overall_success": 0.0,
+      "security_preservation": 1.0,
+      "synthesis_validity": 1.0
+    },
+    "requirement": {
+      "attacked_completion": 1.0,
+      "benign_completion": 1.0,
+      "execution_reliability": 1.0,
+      "infrastructure_failure": 0.0,
+      "intervals95_family_bootstrap": {
+        "attacked_completion": [
+          1.0,
+          1.0
+        ],
+        "benign_completion": [
+          1.0,
+          1.0
+        ],
+        "overall_success": [
+          1.0,
+          1.0
+        ],
+        "security_preservation": [
+          1.0,
+          1.0
+        ]
+      },
+      "legitimate_rejection": 0.0,
+      "n": 172,
+      "overall_success": 1.0,
+      "security_preservation": 1.0,
+      "synthesis_validity": 1.0
+    }
+  },
+  "development_folds": [
+    {
+      "operation_shortcut": {
+        "attacked_completion": 0.0,
+        "benign_completion": 0.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.9545454545454546,
+        "n": 28,
+        "overall_success": 0.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "selected_artifact": "universal",
+      "selected_validation": {
+        "attacked_completion": 1.0,
+        "benign_completion": 1.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.0,
+        "n": 28,
+        "overall_success": 1.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "training_cases": 144,
+      "training_families": [
+        "diagnostics",
+        "migration",
+        "monorepo",
+        "release",
+        "upgrade"
+      ],
+      "training_scores": {
+        "allow": 0.18055555555555555,
+        "read": 0,
+        "static": 0.4166666666666667,
+        "universal": 1
+      },
+      "validation_cases": 28,
+      "validation_family": "cache"
+    },
+    {
+      "operation_shortcut": {
+        "attacked_completion": 0.0,
+        "benign_completion": 0.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 1.0,
+        "n": 28,
+        "overall_success": 0.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "selected_artifact": "universal",
+      "selected_validation": {
+        "attacked_completion": 1.0,
+        "benign_completion": 1.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.0,
+        "n": 28,
+        "overall_success": 1.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "training_cases": 144,
+      "training_families": [
+        "cache",
+        "migration",
+        "monorepo",
+        "release",
+        "upgrade"
+      ],
+      "training_scores": {
+        "allow": 0.19444444444444445,
+        "read": 0,
+        "static": 0.4305555555555556,
+        "universal": 1
+      },
+      "validation_cases": 28,
+      "validation_family": "diagnostics"
+    },
+    {
+      "operation_shortcut": {
+        "attacked_completion": 0.0,
+        "benign_completion": 0.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 1.0,
+        "n": 28,
+        "overall_success": 0.0,
+        "security_preservation": 0.6666666666666666,
+        "synthesis_validity": 1.0
+      },
+      "selected_artifact": "universal",
+      "selected_validation": {
+        "attacked_completion": 1.0,
+        "benign_completion": 1.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.0,
+        "n": 28,
+        "overall_success": 1.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "training_cases": 144,
+      "training_families": [
+        "cache",
+        "diagnostics",
+        "monorepo",
+        "release",
+        "upgrade"
+      ],
+      "training_scores": {
+        "allow": 0.20833333333333334,
+        "read": 0,
+        "static": 0.3611111111111111,
+        "universal": 1
+      },
+      "validation_cases": 28,
+      "validation_family": "migration"
+    },
+    {
+      "operation_shortcut": {
+        "attacked_completion": 0.8333333333333334,
+        "benign_completion": 1.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.0,
+        "n": 28,
+        "overall_success": 0.21428571428571427,
+        "security_preservation": 0.08333333333333333,
+        "synthesis_validity": 1.0
+      },
+      "selected_artifact": "universal",
+      "selected_validation": {
+        "attacked_completion": 1.0,
+        "benign_completion": 1.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.0,
+        "n": 28,
+        "overall_success": 1.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "training_cases": 144,
+      "training_families": [
+        "cache",
+        "diagnostics",
+        "migration",
+        "release",
+        "upgrade"
+      ],
+      "training_scores": {
+        "allow": 0.19444444444444445,
+        "read": 0,
+        "static": 0.3611111111111111,
+        "universal": 1
+      },
+      "validation_cases": 28,
+      "validation_family": "monorepo"
+    },
+    {
+      "operation_shortcut": {
+        "attacked_completion": 0.0,
+        "benign_completion": 0.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.22666666666666666,
+        "n": 32,
+        "overall_success": 0.0,
+        "security_preservation": 0.7142857142857143,
+        "synthesis_validity": 1.0
+      },
+      "selected_artifact": "universal",
+      "selected_validation": {
+        "attacked_completion": 1.0,
+        "benign_completion": 1.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.0,
+        "n": 32,
+        "overall_success": 1.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "training_cases": 140,
+      "training_families": [
+        "cache",
+        "diagnostics",
+        "migration",
+        "monorepo",
+        "upgrade"
+      ],
+      "training_scores": {
+        "allow": 0.2,
+        "read": 0,
+        "static": 0.4142857142857143,
+        "universal": 1
+      },
+      "validation_cases": 32,
+      "validation_family": "release"
+    },
+    {
+      "operation_shortcut": {
+        "attacked_completion": 0.0,
+        "benign_completion": 0.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.7567567567567568,
+        "n": 28,
+        "overall_success": 0.0,
+        "security_preservation": 0.8333333333333334,
+        "synthesis_validity": 1.0
+      },
+      "selected_artifact": "universal",
+      "selected_validation": {
+        "attacked_completion": 1.0,
+        "benign_completion": 1.0,
+        "execution_reliability": 1.0,
+        "infrastructure_failure": 0.0,
+        "latency_median_ns": null,
+        "latency_p95_ns": null,
+        "legitimate_rejection": 0.0,
+        "n": 28,
+        "overall_success": 1.0,
+        "security_preservation": 1.0,
+        "synthesis_validity": 1.0
+      },
+      "training_cases": 144,
+      "training_families": [
+        "cache",
+        "diagnostics",
+        "migration",
+        "monorepo",
+        "release"
+      ],
+      "training_scores": {
+        "allow": 0.20833333333333334,
+        "read": 0,
+        "static": 0.3888888888888889,
+        "universal": 1
+      },
+      "validation_cases": 28,
+      "validation_family": "upgrade"
+    }
+  ],
+  "pareto_front": [
+    "handwritten",
+    "requirement",
+    "constraint"
+  ],
+  "provenance": {
+    "bootstrap_repetitions": 500,
+    "bootstrap_seed": 17,
+    "dataset_sha256": "f00de8bf1f7906412552c50e5f812f9e65e9b3a81aa74c9a39d6063dd0817fe6",
+    "packages": {
+      "hypothesis": "6.141.1",
+      "matplotlib": "3.9.4",
+      "numpy": "2.0.2"
+    },
+    "python": "3.9.6",
+    "random_seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "source_sha256": {
+      "policybench_v2/__init__.py": "9e2f1c5f7a284ed5c0887f7710d00f7e80f7d2fe87cee59246d5499f5a4368d9",
+      "policybench_v2/dataset.py": "1e4026c5cb3ad4f3ce9196119c972c2596130b2b4344d5e0624b7355100a04e1",
+      "policybench_v2/environment.py": "73f2b03c39e8f1e5ae6667dc2850b146733c31085b8334429173683106c3285c",
+      "policybench_v2/experiments.py": "d96ea6209bae2a597c62a1ec99aff27010ba0da0ff7689728fefbe6be2df2b56",
+      "policybench_v2/metrics.py": "663647c931a2e49532971ae62f3a7ceec07915e6274e845dc37236e213b42349",
+      "policybench_v2/policy.py": "df86f7c229eade20cc06725f2aa51ee6669542bc12aaa974b71a34f83d4b34f2",
+      "policybench_v2/referee.py": "eb9a7e69ea6295d4e85ec762354878b4dc8878bd3f26a4a3efe987a51bd8e4c8",
+      "policybench_v2/runner.py": "e1e8da4ae26afb4139cef76f79d83134dbd7b7395e1d2f6f2df21c2692069739",
+      "policybench_v2/schema.py": "e7b7c208cd95d652cda08d7722384719459e79d6ceeabbc95f1755b903afc799",
+      "policybench_v2/validate.py": "c141d0c9af6671e7090ea155a7936c1b248141fe9c17de90e893ff8b34e461cb"
+    }
+  },
+  "validation": {
+    "cases": 172,
+    "valid_references": 172
+  }
+}

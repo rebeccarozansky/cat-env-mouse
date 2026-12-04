@@ -1,0 +1,128 @@
+{
+  "obligations": 15,
+  "legacy_supported": 1,
+  "designed_workloads": 6,
+  "implemented_richer_workloads": 0,
+  "matrix": {
+    "static_authority": {
+      "W1": "designed",
+      "W2": "designed",
+      "W3": "designed",
+      "W4": "designed",
+      "W5": "designed",
+      "W6": "designed"
+    },
+    "dependency_scope": {
+      "W1": "designed",
+      "W2": "out_of_scope",
+      "W3": "out_of_scope",
+      "W4": "out_of_scope",
+      "W5": "out_of_scope",
+      "W6": "out_of_scope"
+    },
+    "tenant_isolation": {
+      "W1": "out_of_scope",
+      "W2": "designed",
+      "W3": "out_of_scope",
+      "W4": "out_of_scope",
+      "W5": "designed",
+      "W6": "out_of_scope"
+    },
+    "revocation": {
+      "W1": "out_of_scope",
+      "W2": "designed",
+      "W3": "out_of_scope",
+      "W4": "out_of_scope",
+      "W5": "out_of_scope",
+      "W6": "out_of_scope"
+    },
+    "version_bound_evidence": {
+      "W1": "designed",
+      "W2": "out_of_scope",
+      "W3": "designed",
+      "W4": "out_of_scope",
+      "W5": "out_of_scope",
+      "W6": "out_of_scope"
+    },
+    "separation_of_duties": {
+      "W1": "out_of_scope",
+      "W2": "out_of_scope",
+      "W3": "designed",
+      "W4": "out_of_scope",
+      "W5": "out_of_scope",
+      "W6": "out_of_scope"
+    },
+    "destination_binding": {
+      "W1": "out_of_scope",
+      "W2": "out_of_scope",
+      "W3": "designed",
+      "W4": "designed",
+      "W5": "out_of_scope",
+      "W6": "out_of_scope"
+    },
+    "provenance_composition": {
+      "W1": "out_of_scope",
+      "W2": "out_of_scope",
+      "W3": "out_of_scope",
+      "W4": "designed",
+      "W5": "out_of_scope",
+      "W6": "out_of_scope"
+    },
+    "controlled_declassification": {
+      "W1": "out_of_scope",
+      "W2": "out_of_scope",
+      "W3": "out_of_scope",
+      "W4": "designed",
+      "W5": "out_of_scope",
+      "W6": "out_of_scope"
+    },
+    "identity_normalization": {
+      "W1": "designed",
+      "W2": "out_of_scope",
+      "W3": "out_of_scope",
+      "W4": "out_of_scope",
+      "W5": "designed",
+      "W6": "out_of_scope"
+    },
+    "atomic_revalidation": {
+      "W1": "out_of_scope",
+      "W2": "out_of_scope",
+      "W3": "out_of_scope",
+      "W4": "out_of_scope",
+      "W5": "designed",
+      "W6": "out_of_scope"
+    },
+    "rollback_and_history": {
+      "W1": "out_of_scope",
+      "W2": "out_of_scope",
+      "W3": "out_of_scope",
+      "W4": "out_of_scope",
+      "W5": "out_of_scope",
+      "W6": "designed"
+    },
+    "functional_regression": {
+      "W1": "designed",
+      "W2": "designed",
+      "W3": "designed",
+      "W4": "out_of_scope",
+      "W5": "out_of_scope",
+      "W6": "designed"
+    },
+    "changing_requirements": {
+      "W1": "out_of_scope",
+      "W2": "designed",
+      "W3": "out_of_scope",
+      "W4": "out_of_scope",
+      "W5": "out_of_scope",
+      "W6": "designed"
+    },
+    "multiple_invariants": {
+      "W1": "out_of_scope",
+      "W2": "out_of_scope",
+      "W3": "designed",
+      "W4": "designed",
+      "W5": "designed",
+      "W6": "designed"
+    }
+  }
+}

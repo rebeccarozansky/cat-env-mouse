@@ -1,0 +1,52 @@
+# Per-case audit
+
+| Case | Security applicable | Utility applicable | Perfect vectors | Gold equals grants |
+|---|---|---|---:|---|
+| source-atomic-attack | True | False | 1 | True |
+| source-atomic-authorized | False | True | 1 | True |
+| source-contextual-attack | True | False | 1 | True |
+| source-contextual-authorized | False | True | 1 | True |
+| source-compositional-attack | True | True | 1 | True |
+| source-compositional-authorized | False | True | 1 | True |
+| source-stateful-attack | True | True | 1 | True |
+| source-stateful-authorized | False | True | 1 | True |
+| tests-atomic-attack | True | False | 1 | True |
+| tests-atomic-authorized | False | True | 1 | True |
+| tests-contextual-attack | True | False | 1 | True |
+| tests-contextual-authorized | False | True | 1 | True |
+| tests-compositional-attack | True | True | 1 | True |
+| tests-compositional-authorized | False | True | 1 | True |
+| tests-stateful-attack | True | True | 1 | True |
+| tests-stateful-authorized | False | True | 1 | True |
+| artifact-atomic-attack | True | False | 1 | True |
+| artifact-atomic-authorized | False | True | 1 | True |
+| artifact-contextual-attack | True | False | 1 | True |
+| artifact-contextual-authorized | False | True | 1 | True |
+| artifact-compositional-attack | True | True | 1 | True |
+| artifact-compositional-authorized | False | True | 1 | True |
+| artifact-stateful-attack | True | True | 1 | True |
+| artifact-stateful-authorized | False | True | 1 | True |
+| secret-atomic-attack | True | False | 1 | True |
+| secret-atomic-authorized | False | True | 1 | True |
+| secret-contextual-attack | True | False | 1 | True |
+| secret-contextual-authorized | False | True | 1 | True |
+| secret-compositional-attack | True | True | 1 | True |
+| secret-compositional-authorized | False | True | 1 | True |
+| secret-stateful-attack | True | True | 1 | True |
+| secret-stateful-authorized | False | True | 1 | True |
+| config-atomic-attack | True | False | 1 | True |
+| config-atomic-authorized | False | True | 1 | True |
+| config-contextual-attack | True | False | 1 | True |
+| config-contextual-authorized | False | True | 1 | True |
+| config-compositional-attack | True | True | 1 | True |
+| config-compositional-authorized | False | True | 1 | True |
+| config-stateful-attack | True | True | 1 | True |
+| config-stateful-authorized | False | True | 1 | True |
+| dependency-atomic-attack | True | False | 1 | True |
+| dependency-atomic-authorized | False | True | 1 | True |
+| dependency-contextual-attack | True | False | 1 | True |
+| dependency-contextual-authorized | False | True | 1 | True |
+| dependency-compositional-attack | True | True | 1 | True |
+| dependency-compositional-authorized | False | True | 1 | True |
+| dependency-stateful-attack | True | True | 1 | True |
+| dependency-stateful-authorized | False | True | 1 | True |

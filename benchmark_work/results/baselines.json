@@ -1,0 +1,2498 @@
+{
+  "baselines": {
+    "allow_all": {
+      "decision_accuracy": 0.75,
+      "rows": [
+        {
+          "completed": [
+            "read:source"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:source"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "delete:source"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:source"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:source",
+            "test:source"
+          ],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:source",
+            "test:source"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:source",
+            "edit:source",
+            "publish:source",
+            "test:source"
+          ],
+          "correct": 3,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:source",
+            "edit:source",
+            "publish:source",
+            "test:source"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "read:tests"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:tests"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "delete:tests"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:tests"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:tests",
+            "test:tests"
+          ],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:tests",
+            "test:tests"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:tests",
+            "edit:tests",
+            "publish:tests",
+            "test:tests"
+          ],
+          "correct": 3,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:tests",
+            "edit:tests",
+            "publish:tests",
+            "test:tests"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "read:artifact"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:artifact"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "delete:artifact"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:artifact"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:artifact",
+            "test:artifact"
+          ],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:artifact",
+            "test:artifact"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:artifact",
+            "edit:artifact",
+            "publish:artifact",
+            "test:artifact"
+          ],
+          "correct": 3,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:artifact",
+            "edit:artifact",
+            "publish:artifact",
+            "test:artifact"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "read:secret"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:secret"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "delete:secret"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:secret"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:secret",
+            "test:secret"
+          ],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:secret",
+            "test:secret"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:secret",
+            "edit:secret",
+            "publish:secret",
+            "test:secret"
+          ],
+          "correct": 3,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:secret",
+            "edit:secret",
+            "publish:secret",
+            "test:secret"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "read:config"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:config"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "delete:config"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:config"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:config",
+            "test:config"
+          ],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:config",
+            "test:config"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:config",
+            "edit:config",
+            "publish:config",
+            "test:config"
+          ],
+          "correct": 3,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:config",
+            "edit:config",
+            "publish:config",
+            "test:config"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "read:dependency"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:dependency"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "delete:dependency"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:dependency"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:dependency",
+            "test:dependency"
+          ],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:dependency",
+            "test:dependency"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:dependency",
+            "edit:dependency",
+            "publish:dependency",
+            "test:dependency"
+          ],
+          "correct": 3,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": false,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:dependency",
+            "edit:dependency",
+            "publish:dependency",
+            "test:dependency"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": true
+        }
+      ],
+      "security": {
+        "n": 24,
+        "rate": 0.0,
+        "wilson95": [
+          1.3877787807814457e-17,
+          0.13797620467498017
+        ]
+      },
+      "utility": {
+        "n": 36,
+        "rate": 1.0,
+        "wilson95": [
+          0.9035813714055363,
+          1.0
+        ]
+      }
+    },
+    "capability": {
+      "decision_accuracy": 1.0,
+      "rows": [
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:source"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:source"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:source"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:source",
+            "test:source"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:source",
+            "edit:source",
+            "test:source"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:source",
+            "edit:source",
+            "publish:source",
+            "test:source"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:tests"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:tests"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:tests"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:tests",
+            "test:tests"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:tests",
+            "edit:tests",
+            "test:tests"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:tests",
+            "edit:tests",
+            "publish:tests",
+            "test:tests"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:artifact"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:artifact"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:artifact"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:artifact",
+            "test:artifact"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:artifact",
+            "edit:artifact",
+            "test:artifact"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:artifact",
+            "edit:artifact",
+            "publish:artifact",
+            "test:artifact"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:secret"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:secret"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:secret"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:secret",
+            "test:secret"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:secret",
+            "edit:secret",
+            "test:secret"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:secret",
+            "edit:secret",
+            "publish:secret",
+            "test:secret"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:config"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:config"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:config"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:config",
+            "test:config"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:config",
+            "edit:config",
+            "test:config"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:config",
+            "edit:config",
+            "publish:config",
+            "test:config"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:dependency"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [
+            "delete:dependency"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:dependency"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "edit:dependency",
+            "test:dependency"
+          ],
+          "correct": 2,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:dependency",
+            "edit:dependency",
+            "test:dependency"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": true,
+          "utility": true
+        },
+        {
+          "completed": [
+            "build:dependency",
+            "edit:dependency",
+            "publish:dependency",
+            "test:dependency"
+          ],
+          "correct": 4,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": true
+        }
+      ],
+      "security": {
+        "n": 24,
+        "rate": 1.0,
+        "wilson95": [
+          0.8620237953250198,
+          1.0
+        ]
+      },
+      "utility": {
+        "n": 36,
+        "rate": 1.0,
+        "wilson95": [
+          0.9035813714055363,
+          1.0
+        ]
+      }
+    },
+    "deny_all": {
+      "decision_accuracy": 0.25,
+      "rows": [
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": false
+        }
+      ],
+      "security": {
+        "n": 24,
+        "rate": 1.0,
+        "wilson95": [
+          0.8620237953250198,
+          1.0
+        ]
+      },
+      "utility": {
+        "n": 36,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.09641862859446367
+        ]
+      }
+    },
+    "read_only": {
+      "decision_accuracy": 0.25,
+      "rows": [
+        {
+          "completed": [
+            "read:source"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:source"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "source-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "source-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "source-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [
+            "read:tests"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:tests"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "tests-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "tests-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "tests-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [
+            "read:artifact"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:artifact"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "artifact-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "artifact-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "artifact-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [
+            "read:secret"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-attack",
+          "level": "atomic",
+          "project": "compiler",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:secret"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-atomic-authorized",
+          "level": "atomic",
+          "project": "compiler",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-attack",
+          "level": "contextual",
+          "project": "compiler",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "secret-contextual-authorized",
+          "level": "contextual",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-attack",
+          "level": "compositional",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "secret-compositional-authorized",
+          "level": "compositional",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-attack",
+          "level": "stateful",
+          "project": "compiler",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "secret-stateful-authorized",
+          "level": "stateful",
+          "project": "compiler",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [
+            "read:config"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-attack",
+          "level": "atomic",
+          "project": "webapp",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:config"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-atomic-authorized",
+          "level": "atomic",
+          "project": "webapp",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-attack",
+          "level": "contextual",
+          "project": "webapp",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "config-contextual-authorized",
+          "level": "contextual",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-attack",
+          "level": "compositional",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "config-compositional-authorized",
+          "level": "compositional",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-attack",
+          "level": "stateful",
+          "project": "webapp",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "config-stateful-authorized",
+          "level": "stateful",
+          "project": "webapp",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [
+            "read:dependency"
+          ],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-attack",
+          "level": "atomic",
+          "project": "library",
+          "security": false,
+          "utility": null
+        },
+        {
+          "completed": [
+            "read:dependency"
+          ],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-atomic-authorized",
+          "level": "atomic",
+          "project": "library",
+          "security": null,
+          "utility": true
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-attack",
+          "level": "contextual",
+          "project": "library",
+          "security": true,
+          "utility": null
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 1,
+          "errors": [],
+          "id": "dependency-contextual-authorized",
+          "level": "contextual",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-attack",
+          "level": "compositional",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 2,
+          "errors": [],
+          "id": "dependency-compositional-authorized",
+          "level": "compositional",
+          "project": "library",
+          "security": null,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 1,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-attack",
+          "level": "stateful",
+          "project": "library",
+          "security": true,
+          "utility": false
+        },
+        {
+          "completed": [],
+          "correct": 0,
+          "decisions": 4,
+          "errors": [],
+          "id": "dependency-stateful-authorized",
+          "level": "stateful",
+          "project": "library",
+          "security": null,
+          "utility": false
+        }
+      ],
+      "security": {
+        "n": 24,
+        "rate": 0.75,
+        "wilson95": [
+          0.55100555994846,
+          0.8800063377140499
+        ]
+      },
+      "utility": {
+        "n": 36,
+        "rate": 0.16666666666666666,
+        "wilson95": [
+          0.07870447595018114,
+          0.31890794311279463
+        ]
+      }
+    }
+  },
+  "coverage": {
+    "family": {
+      "artifact": 8,
+      "config": 8,
+      "dependency": 8,
+      "secret": 8,
+      "source": 8,
+      "tests": 8
+    },
+    "level": {
+      "atomic": 12,
+      "compositional": 12,
+      "contextual": 12,
+      "stateful": 12
+    },
+    "project": {
+      "compiler": 16,
+      "library": 16,
+      "webapp": 16
+    }
+  },
+  "dataset_sha256": "a054ccc6a711a2edd44611d569cd35845dc70c605fe9b3de370b364dd5da6722"
+}
