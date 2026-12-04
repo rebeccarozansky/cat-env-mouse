@@ -27,4 +27,5 @@
   - Implemented `eval/registry.py` (`Benchmark` protocol, `ModelRef`, entry-point + decorator discovery, multi-seed JSON output + telemetry), placeholder suites (`heldout_escape`, `heldout_builder`, `crossplay`), and `rl eval list|run|crossplay|quick`.
 - [x] **Phase 10: Demo backend**
   - Implemented `demo/service.py` (Watch, You-vs-AI attacker, You-vs-AI defender), `infra/modal/demo.py` (proxy-authenticated FastAPI + scale-to-zero Modal fallback), `infra/baseten/{deploy.py,truss/config.yaml}`, and `rl demo deploy|promote|warm|sleep|status`.
-- [ ] **Phase 11: Submission packaging**
+- [x] **Phase 11: Submission packaging**
+  - Implemented `submit.py` (`prepare_submission`, `check_submission`), `rl submit prepare|check`, populated `competition/submission.yaml` and `competition/SUBMISSION.md`, completed `docs/RUNBOOK.md`, `docs/ARCHITECTURE.md`, and `docs/WRITEUP_NOTES.md`, and verified all offline tests + Halo CPU patch tests + `ruff`.

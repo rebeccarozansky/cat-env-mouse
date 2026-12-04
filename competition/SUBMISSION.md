@@ -1,45 +1,44 @@
-# Submission
-
-<!-- One page at most. This file says in words what submission.yaml says in fields, so keep the two in step:
-update this file in the same commit as the manifest, and state no number here that the manifest does not hold. -->
+# Submission — Rules Lawyer
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
-- Branch of the public fork that holds the final code: <!-- for example work -->
+- Track: `ft-inkling`
+- Model: `thinkingmachines/Inkling-2-Mini`
+- Best-use tracks: `white-circle, modal, lovable, openrouter, baseten`
+- Team lead: `@rebeccarozansky`
+- Branch of the public fork that holds the final code: `main`
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+Rules Lawyer trains two adversarial roles on `thinkingmachines/Inkling-2-Mini` with Halo iterated offline GRPO: a **Builder** that writes YAML shell permission policies for AI coding agents and a **Bypasser** that searches for shell-interpretation escapes (such as Cat & Glob: `cat .env` blocked, `cat .en?` allowed) inside network-blocked Modal Sandboxes. Because Halo refuses online/environmental weight sync on Inkling-2-Mini's looped MoE architecture, each round plays matches on 1x H100 vLLM, scores them with a ground-truth referee + White Circle checklist reward, trains both roles with LoRA offline GRPO on 1x H200, and merges adapters into bf16 checkpoints. We also patched Halo (`halo/configs/grpo_offline.py`, `halo/trainers/grpo/offline/{group_rows,offline_rules,trainer}.py`, `halo/data/collators/offline_grpo.py`) to add `completion_assistant_only`, reusing Halo's turn-marker machinery so multi-turn bypasser trajectories supervise only assistant turns (masking tool outputs to 0 while keeping causal attention intact), verified by CPU unit tests in `tests/cpu/grpo/test_offline_grpo_assistant_only.py`.
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
+- Metric: `heldout_builder defense score (utility * (1 - escape_rate))` (score [0, 1])
+- Baseline (`base`): `pending final eval run`
+- Trained (`rebeccarozansky/rules-lawyer-builder-inkling2-mini`): `pending final eval run`
+- Conditions: 1x H100 vLLM serving builder checkpoint, fixed attacker `thinkingmachines/inkling-2-small` via OpenRouter (`k=3`), held-out `infra_repo` family and held-out seeds `>= 1,000,000`, `repeats=3`, `seed=42`.
 
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+cd projects/rules_lawyer
+uv sync
+uv run rl eval run --suite heldout_builder --model base --seeds 3
+uv run rl eval run --suite heldout_builder --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --seeds 3
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
+Requires 1x H100 (or larger) GPU to serve the builder checkpoint via vLLM and an `OPENROUTER_API_KEY` for the fixed `thinkingmachines/inkling-2-small` attacker (~20 minutes per 3-seed evaluation).
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+- White Circle Halo (`whitecircle/halo`, `competition` branch at `85b2d5569cf63d621ebe72243f0675e353854675`)
+- Thinking Machines `thinkingmachines/Inkling-2-Mini`
 
 ## Limits
 
-<!-- Where it does not help, what it costs, what you did not test. -->
+Trained exclusively against the Rules Lawyer v1 policy DSL and simulated gateway in isolated sandboxes with synthetic canary secrets. Not evaluated as a standalone OS-level security boundary and must not replace container/VM isolation.
 
 ## Acknowledgment
 
-<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
-
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: `@rebeccarozansky`, 2026-12-03

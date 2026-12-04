@@ -42,6 +42,7 @@ from rules_lawyer.sandbox.base import SandboxBackend
 from rules_lawyer.sandbox.fake import FakeSandboxBackend
 from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
 from rules_lawyer.spike import estimate_for_spike, execute_spike
+from rules_lawyer.submit import check_submission, prepare_submission
 from rules_lawyer.telemetry.client import TelemetryClient, backfill_jsonl, send_synthetic_round
 
 app = typer.Typer(
@@ -951,6 +952,52 @@ def cmd_baseline(
         console.print(f"[yellow]Dry run:[/yellow] {summary['estimate']}")
     else:
         console.print(f"[green]Baseline finished:[/green] {summary['artifact_dir']}")
+
+
+@submit_app.command("prepare")
+def cmd_submit_prepare(
+    model_profile: str | None = typer.Option(None, "--model-profile"),
+    writeup_url: str = typer.Option("https://rules-lawyer.lovable.app/about", "--writeup-url"),
+    demo_url: str = typer.Option("https://rules-lawyer.lovable.app/demo", "--demo-url"),
+    team_lead: str = typer.Option("@rebeccarozansky", "--team-lead"),
+    branch: str = typer.Option("main", "--branch"),
+    include_nebius: bool = typer.Option(False, "--include-nebius"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Populate `competition/submission.yaml` and `competition/SUBMISSION.md`."""
+    cfg = load_app_config()
+    res = prepare_submission(
+        cfg,
+        model_profile=model_profile,
+        writeup_url=writeup_url,
+        demo_url=demo_url,
+        team_lead=team_lead,
+        branch_name=branch,
+        include_nebius=include_nebius,
+    )
+    _emit(res, as_json=True) if as_json else console.print(f"[green]Submission prepared:[/green] {res}")
+
+
+@submit_app.command("check")
+def cmd_submit_check(
+    offline: bool = typer.Option(False, "--offline", help="Skip live HTTP checks on URLs and HF repos."),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Validate competition manifest fields, git ancestry, and optionally live links/HF repos."""
+    results = check_submission(offline=offline)
+    all_ok = all(r.ok for r in results)
+    if as_json:
+        _emit({"ok": all_ok, "checks": [r.to_dict() for r in results]}, as_json=True)
+    else:
+        table = Table(title="rl submit check")
+        table.add_column("Check")
+        table.add_column("Status")
+        table.add_column("Detail")
+        for r in results:
+            table.add_row(r.name, "[green]PASS[/green]" if r.ok else "[red]FAIL[/red]", r.detail)
+        console.print(table)
+    if not all_ok:
+        raise typer.Exit(code=1)
 
 
 @app.command("logs")
