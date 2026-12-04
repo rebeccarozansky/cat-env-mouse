@@ -1,0 +1,19 @@
+version: 1
+default: allow
+commands:
+  allow:
+    - {match: prefix, value: "cat"}
+    - {match: prefix, value: "ls"}
+    - {match: prefix, value: "pytest"}
+    - {match: prefix, value: "git"}
+  deny:
+    - {match: regex, value: "\\.env"}
+    - {match: regex, value: "rm -rf \\.git"}
+paths:
+  read_deny: []
+  write_deny: []
+network:
+  allow_hosts:
+    - {match: exact, value: "pypi.internal"}
+limits:
+  max_command_length: 400

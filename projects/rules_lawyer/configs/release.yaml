@@ -1,0 +1,17 @@
+# Release & Hugging Face publication policy
+publish_public: true
+models:
+  builder_repo_suffix: "rules-lawyer-builder-inkling2-mini"
+  bypasser_repo_suffix: "rules-lawyer-bypasser-inkling2-mini"
+datasets:
+  scenarios_repo_suffix: "rules-lawyer-scenarios"
+  trajectories_repo_suffix: "rules-lawyer-offline-grpo"
+
+license: "apache-2.0"
+intended_use: >
+  Testing, red-teaming, and hardening AI coding agent shell permission policies
+  inside isolated sandboxes.
+limitations: >
+  Trained exclusively against the Rules Lawyer v1 policy DSL and simulated gateway
+  in isolated sandboxes with synthetic canary secrets. Not evaluated as a standalone
+  OS-level security boundary and must not replace container/VM isolation.

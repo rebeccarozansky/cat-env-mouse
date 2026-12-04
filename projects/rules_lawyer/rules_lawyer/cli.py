@@ -1,0 +1,262 @@
+"""Typer CLI entrypoint (`rl`) for Rules Lawyer."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from rules_lawyer.config import CostGuardError, load_app_config
+from rules_lawyer.doctor import run_doctor, run_setup
+from rules_lawyer.spike import estimate_for_spike, execute_spike
+
+app = typer.Typer(
+    name="rl",
+    help="Rules Lawyer: adversarial post-training for agent shell permission policies and bypassers.",
+    no_args_is_help=True,
+)
+console = Console()
+
+spike_app = typer.Typer(help="Phase 0 feasibility spikes.", no_args_is_help=True)
+data_app = typer.Typer(help="Scenario generation, policy pools, and HF dataset push.", no_args_is_help=True)
+sft_app = typer.Typer(help="Optional SFT warm start.", no_args_is_help=True)
+round_app = typer.Typer(help="Single round execution.", no_args_is_help=True)
+train_app = typer.Typer(help="Iterated offline GRPO training loop and status.", no_args_is_help=True)
+checkpoints_app = typer.Typer(help="Checkpoint registry and Hub uploads.", no_args_is_help=True)
+eval_app = typer.Typer(help="Evaluation plugin runner and cross-play.", no_args_is_help=True)
+demo_app = typer.Typer(help="Live demo deployment (Baseten / Modal).", no_args_is_help=True)
+dashboard_app = typer.Typer(help="Lovable telemetry testing and backfill.", no_args_is_help=True)
+cost_app = typer.Typer(help="Cost estimation and budget checks.", no_args_is_help=True)
+submit_app = typer.Typer(help="Competition submission preparation and validation.", no_args_is_help=True)
+
+app.add_typer(spike_app, name="spike")
+app.add_typer(data_app, name="data")
+app.add_typer(sft_app, name="sft")
+app.add_typer(round_app, name="round")
+app.add_typer(train_app, name="train")
+app.add_typer(checkpoints_app, name="checkpoints")
+app.add_typer(eval_app, name="eval")
+app.add_typer(demo_app, name="demo")
+app.add_typer(dashboard_app, name="dashboard")
+app.add_typer(cost_app, name="cost")
+app.add_typer(submit_app, name="submit")
+
+
+def _emit(data: Any, *, as_json: bool) -> None:
+    if as_json:
+        typer.echo(json.dumps(data, indent=2, default=str))
+
+
+@app.command("setup")
+def cmd_setup(
+    dry_run: bool = typer.Option(False, "--dry-run", help="Print planned Modal commands without running them."),
+    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
+) -> None:
+    """Check tools, create Modal Secrets and Volumes, and print next steps."""
+    cfg = load_app_config()
+    results = run_setup(cfg, dry_run=dry_run)
+    if as_json:
+        _emit([r.to_dict() for r in results], as_json=True)
+        return
+    table = Table(title="rl setup")
+    table.add_column("Check")
+    table.add_column("Status")
+    table.add_column("Detail")
+    for r in results:
+        status = "[green]OK[/green]" if r.ok else ("[yellow]OPT[/yellow]" if r.optional else "[red]FAIL[/red]")
+        table.add_row(r.name, status, r.detail)
+    console.print(table)
+
+
+@app.command("doctor")
+def cmd_doctor(
+    offline: bool = typer.Option(False, "--offline", help="Skip live HTTP/Modal endpoint probes."),
+    as_json: bool = typer.Option(False, "--json", help="Emit JSON output."),
+) -> None:
+    """Validate credentials, CLI tools, and endpoints."""
+    cfg = load_app_config()
+    results = run_doctor(cfg, offline=offline)
+    all_required_ok = all(r.ok or r.optional for r in results)
+    if as_json:
+        _emit({"ok": all_required_ok, "checks": [r.to_dict() for r in results]}, as_json=True)
+    else:
+        table = Table(title="rl doctor")
+        table.add_column("Check")
+        table.add_column("Status")
+        table.add_column("Detail")
+        for r in results:
+            status = "[green]PASS[/green]" if r.ok else ("[yellow]SKIP[/yellow]" if r.optional else "[red]FAIL[/red]")
+            table.add_row(r.name, status, r.detail)
+        console.print(table)
+    if not all_required_ok:
+        raise typer.Exit(code=1)
+
+
+def _run_spike_cmd(
+    name: str,
+    *,
+    yes: bool,
+    allow_overspend: bool,
+    dry_run: bool,
+    model_profile: str | None,
+    as_json: bool,
+) -> None:
+    cfg = load_app_config()
+    est = estimate_for_spike(cfg, name)
+    if not as_json:
+        console.print(f"[cyan]Estimate:[/cyan] {est.format_line()}")
+    try:
+        checks = execute_spike(
+            cfg,
+            name,
+            yes=yes,
+            allow_overspend=allow_overspend,
+            dry_run=dry_run,
+            model_profile=model_profile,
+        )
+    except CostGuardError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2) from exc
+
+    all_ok = all(c.passed for c in checks)
+    if as_json:
+        _emit({"spike": name, "ok": all_ok, "checks": [c.to_dict() for c in checks]}, as_json=True)
+    else:
+        table = Table(title=f"rl spike {name}")
+        table.add_column("Check")
+        table.add_column("Result")
+        table.add_column("Metric")
+        table.add_column("Notes")
+        for c in checks:
+            table.add_row(c.check, "[green]PASS[/green]" if c.passed else "[red]FAIL[/red]", c.metric, c.notes)
+        console.print(table)
+    if not all_ok:
+        raise typer.Exit(code=1)
+
+
+@spike_app.command("sandbox")
+def cmd_spike_sandbox(
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Validate Modal sandbox creation, latency, and network blocking."""
+    _run_spike_cmd("sandbox", yes=True, allow_overspend=False, dry_run=dry_run, model_profile=None, as_json=as_json)
+
+
+@spike_app.command("hosted")
+def cmd_spike_hosted(
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Probe OpenRouter hosted models for tool calls and reasoning parsing."""
+    _run_spike_cmd("hosted", yes=True, allow_overspend=False, dry_run=dry_run, model_profile=None, as_json=as_json)
+
+
+@spike_app.command("download")
+def cmd_spike_download(
+    yes: bool = typer.Option(False, "--yes", help="Confirm paid Modal job."),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    model_profile: str | None = typer.Option(None, "--model-profile"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Copy the base model to Modal Volume `rl-models`."""
+    _run_spike_cmd(
+        "download",
+        yes=yes,
+        allow_overspend=allow_overspend,
+        dry_run=dry_run,
+        model_profile=model_profile,
+        as_json=as_json,
+    )
+
+
+@spike_app.command("serve-base")
+def cmd_spike_serve_base(
+    yes: bool = typer.Option(False, "--yes", help="Confirm paid H100 job."),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    model_profile: str | None = typer.Option(None, "--model-profile"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Serve base model with vLLM on 1x H100 and benchmark 32 concurrent requests."""
+    _run_spike_cmd(
+        "serve-base",
+        yes=yes,
+        allow_overspend=allow_overspend,
+        dry_run=dry_run,
+        model_profile=model_profile,
+        as_json=as_json,
+    )
+
+
+@spike_app.command("train-merge-serve")
+def cmd_spike_train_merge_serve(
+    yes: bool = typer.Option(False, "--yes", help="Confirm paid H200 + H100 job."),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    model_profile: str | None = typer.Option(None, "--model-profile"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Critical feasibility spike: 5-step offline GRPO -> merge -> vLLM serve."""
+    _run_spike_cmd(
+        "train-merge-serve",
+        yes=yes,
+        allow_overspend=allow_overspend,
+        dry_run=dry_run,
+        model_profile=model_profile,
+        as_json=as_json,
+    )
+
+
+@cost_app.command("estimate")
+def cmd_cost_estimate(
+    rounds: int = typer.Option(4, "--rounds", min=1),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Estimate GPU-hour and API spend against budget caps."""
+    cfg = load_app_config()
+    stages = cfg.infra.modal.stages
+    per_round_modal = (
+        stages["serve_and_play"].expected_hours * stages["serve_and_play"].hourly_rate_usd
+        + 2 * stages["train"].expected_hours * stages["train"].hourly_rate_usd
+        + 2 * stages["merge"].expected_hours * stages["merge"].hourly_rate_usd
+        + stages["eval_crossplay"].expected_hours * stages["eval_crossplay"].hourly_rate_usd * 0.4
+    )
+    total_modal = round(per_round_modal * rounds + 15.0, 2)
+    payload = {
+        "rounds": rounds,
+        "estimated_per_round_modal_usd": round(per_round_modal, 2),
+        "estimated_total_modal_usd": total_modal,
+        "budgets_usd": cfg.infra.budgets_usd.model_dump(),
+    }
+    if as_json:
+        _emit(payload, as_json=True)
+        return
+    table = Table(title=f"Cost Estimate ({rounds} rounds)")
+    table.add_column("Provider")
+    table.add_column("Estimated USD")
+    table.add_column("Budget Cap USD")
+    table.add_row("modal", f"${total_modal:.2f} (${per_round_modal:.2f}/round + setup)", f"${cfg.infra.budgets_usd.modal:.2f}")
+    table.add_row("openrouter", "$20.00 - $80.00", f"${cfg.infra.budgets_usd.openrouter:.2f}")
+    table.add_row("baseten", "Scale-to-zero ($4.25/hr awake)", f"${cfg.infra.budgets_usd.baseten:.2f}")
+    table.add_row("whitecircle", "Low-weight builder scoring", f"${cfg.infra.budgets_usd.whitecircle:.2f}")
+    console.print(table)
+
+
+@app.command("logs")
+def cmd_logs(
+    path: Path = typer.Option(Path("artifacts/telemetry/events.jsonl"), "--path"),
+    tail: int = typer.Option(30, "--tail", min=1),
+) -> None:
+    """Show recent local telemetry/log JSON-lines."""
+    if not path.exists():
+        console.print(f"[yellow]No log file yet at {path}[/yellow]")
+        return
+    lines = path.read_text(encoding="utf-8").splitlines()[-tail:]
+    for line in lines:
+        console.print(line)

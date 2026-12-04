@@ -1,0 +1,96 @@
+# Infrastructure configuration, GPU sizing, Modal volumes, timeouts, and budget caps
+train_provider: modal               # modal | hf_jobs
+demo_inference: baseten             # baseten | modal
+
+modal:
+  app_name: "rules-lawyer"
+  demo_app_name: "rules-lawyer-demo"
+  volumes:
+    models:
+      name: "rl-models"
+      mount: "/mnt/models"
+      version: 2
+    runs:
+      name: "rl-runs"
+      mount: "/mnt/runs"
+      version: 2
+    hf_cache:
+      name: "rl-hf-cache"
+      mount: "/mnt/hf"
+      version: 2
+  secrets:
+    required:
+      - "rl-hf"
+      - "rl-openrouter"
+      - "rl-baseten"
+      - "rl-whitecircle"
+      - "rl-ingest"
+    optional:
+      - "rl-nebius"
+      - "rl-wandb"
+  sandbox:
+    max_concurrency: 64
+    block_network: true
+    timeout_s: 300
+    command_timeout_s: 15
+  stages:
+    download_base:
+      gpu: null
+      timeout_s: 3600
+      cpu: 4.0
+      memory_mb: 16384
+    serve_and_play:
+      gpu: "H100"
+      timeout_s: 7200
+      expected_hours: 0.6
+      hourly_rate_usd: 3.95
+    score_wc:
+      gpu: null
+      timeout_s: 3600
+      cpu: 4.0
+      memory_mb: 16384
+    train:
+      gpu: "H200"
+      timeout_s: 7200
+      expected_hours: 0.9
+      hourly_rate_usd: 4.54
+    merge:
+      gpu: null
+      cpu: 8.0
+      memory_mb: 131072
+      timeout_s: 3600
+      expected_hours: 0.2
+      hourly_rate_usd: 0.60
+    sft:
+      gpu: "H200"
+      timeout_s: 7200
+      expected_hours: 0.8
+      hourly_rate_usd: 4.54
+    eval_crossplay:
+      gpu: "H100"
+      timeout_s: 3600
+      expected_hours: 0.5
+      hourly_rate_usd: 3.95
+
+hf_jobs:
+  flavor: "h200"
+  bucket_name: "rules-lawyer-runs"
+  timeout: "2h"
+  hourly_rate_usd: 4.50
+
+baseten:
+  gpu: "H100"
+  min_replicas: 0
+  max_replicas: 1
+  scaledown_window_s: 300
+  hourly_rate_usd: 4.25
+  builder_model_name: "rules-lawyer-builder"
+  bypasser_model_name: "rules-lawyer-bypasser"
+
+budgets_usd:
+  modal: 400.0
+  hf_jobs: 300.0
+  baseten: 400.0
+  openrouter: 100.0
+  whitecircle: 1000.0
+  warn_fraction: 0.75

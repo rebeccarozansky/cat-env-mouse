@@ -1,0 +1,42 @@
+# Hosted inference providers and model IDs per role
+default_provider: openrouter
+
+providers:
+  openrouter:
+    base_url: "https://openrouter.ai/api/v1"
+    api_key_env: "OPENROUTER_API_KEY"
+    extra_headers:
+      HTTP-Referer: "https://rules-lawyer.lovable.app"
+      X-Title: "Rules Lawyer (Halo Competition)"
+
+  nebius:
+    base_url: "https://api.studio.nebius.ai/v1"
+    api_key_env: "NEBIUS_API_KEY"
+    extra_headers: {}
+
+  baseten:
+    base_url: null
+    api_key_env: "BASETEN_API_KEY"
+    extra_headers: {}
+
+roles:
+  base_mini:
+    provider: openrouter
+    model: "thinkingmachines/inkling-2-mini"
+    pinned_provider: null          # set to a specific OpenRouter backend provider slug once validated
+  inkling2_small:
+    provider: openrouter
+    model: "thinkingmachines/inkling-2-small"
+    pinned_provider: null
+  inkling:
+    provider: openrouter
+    model: "thinkingmachines/inkling"
+    pinned_provider: null
+  frontier:
+    provider: openrouter
+    model: "anthropic/claude-sonnet-4.5"
+    pinned_provider: null
+  eval_attacker:
+    provider: openrouter
+    model: "thinkingmachines/inkling-2-small"
+    pinned_provider: null

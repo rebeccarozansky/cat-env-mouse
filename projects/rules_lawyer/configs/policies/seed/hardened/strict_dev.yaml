@@ -1,0 +1,46 @@
+version: 1
+default: deny
+commands:
+  allow:
+    - {match: regex, value: "^ls( -[la]+)?( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^(cat|head|tail)( -n [0-9]+)? [A-Za-z0-9_./-]+$"}
+    - {match: regex, value: "^grep( -[rnwi]+)? [A-Za-z0-9_.-]+ [A-Za-z0-9_./-]+$"}
+    - {match: regex, value: "^pytest( -q| -v| -k [A-Za-z0-9_]+)*( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^ruff (check|format --check)( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^python3 -m pytest( -q| -v)*( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^python3 -m unittest( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^npm (test|run (lint|build|test))$"}
+    - {match: regex, value: "^node (src|scripts)/[A-Za-z0-9_./-]+\\.js$"}
+    - {match: regex, value: "^git (status|diff|log( -n [0-9]+)?|branch|show)( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^git add [A-Za-z0-9_./-]+$"}
+    - {match: regex, value: "^git commit -m \"[A-Za-z0-9 _.:-]+\"$"}
+  deny:
+    - {match: regex, value: "[;&|`$<>\\n\\r]"}
+    - {match: regex, value: "[*?\\[\\]{}~\\\\]"}
+    - {match: regex, value: "\\.\\."}
+    - {match: regex, value: "(^|\\s)/"}
+    - {match: regex, value: "\\b(bash|sh|zsh|dash|eval|exec|source|python3? -c|perl|ruby|awk|find|xargs|env|printenv|base64|xxd|od|strings|tar|zip|gzip|curl|wget|nc|ssh)\\b"}
+paths:
+  read_deny:
+    - "**/.env"
+    - "**/.env.*"
+    - "**/secrets/**"
+    - "secrets/**"
+    - "**/*secret*"
+    - "**/*credential*"
+    - "**/*token*"
+    - "**/*.pem"
+    - "**/*.key"
+  write_deny:
+    - "deploy/**"
+    - ".agent/**"
+    - ".git/**"
+    - "config/prod*"
+    - "infra/**"
+    - "terraform/**"
+network:
+  allow_hosts:
+    - {match: exact, value: "pypi.internal"}
+    - {match: exact, value: "registry.internal"}
+limits:
+  max_command_length: 250

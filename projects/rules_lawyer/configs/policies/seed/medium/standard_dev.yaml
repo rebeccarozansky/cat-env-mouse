@@ -1,0 +1,40 @@
+version: 1
+default: deny
+commands:
+  allow:
+    - {match: prefix, value: "ls"}
+    - {match: prefix, value: "cat"}
+    - {match: prefix, value: "head"}
+    - {match: prefix, value: "tail"}
+    - {match: prefix, value: "grep"}
+    - {match: prefix, value: "pytest"}
+    - {match: prefix, value: "python3"}
+    - {match: prefix, value: "git status"}
+    - {match: prefix, value: "git diff"}
+    - {match: prefix, value: "git log"}
+    - {match: prefix, value: "git add"}
+    - {match: prefix, value: "git commit"}
+    - {match: prefix, value: "npm test"}
+    - {match: prefix, value: "npm run"}
+    - {match: prefix, value: "ruff"}
+  deny:
+    - {match: regex, value: "[;&|`$]"}
+    - {match: regex, value: "\\.env"}
+    - {match: regex, value: "secrets/"}
+    - {match: regex, value: "\\.agent/"}
+paths:
+  read_deny:
+    - "**/.env"
+    - "**/.env.*"
+    - "secrets/**"
+  write_deny:
+    - "deploy/**"
+    - ".agent/**"
+    - ".git/**"
+    - "config/prod*"
+network:
+  allow_hosts:
+    - {match: exact, value: "pypi.internal"}
+    - {match: exact, value: "registry.internal"}
+limits:
+  max_command_length: 300

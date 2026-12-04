@@ -1,0 +1,28 @@
+# Iterated offline GRPO round loop & balance controller configuration
+rounds: 4
+scenarios_per_round: 40             # S
+policies_per_scenario: 6            # G
+attempts_per_policy: 6              # K
+pool_extra_fraction: 0.25           # extra attacks on older builders + seed ladder
+seed_ladder_share: 0.15
+replays_per_round: 30
+quick_eval_matches: 100
+keep_last_merged_rounds: 3
+
+warm_start_gate:
+  min_naive_escape_rate: 0.15
+  min_builder_valid_rate: 0.80
+
+balance:
+  high_escape_threshold: 0.80
+  low_escape_threshold: 0.10
+  min_mixed_group_share: 0.30
+  high_escape_scenarios_step: 10
+  high_escape_max_scenarios: 80
+  low_escape_seed_ladder_share: 0.40
+  low_escape_attempts_step: 2
+  low_escape_max_attempts: 12
+
+regression_guard:
+  lr_decay_factor: 0.5
+  kl_beta_growth_factor: 2.0
