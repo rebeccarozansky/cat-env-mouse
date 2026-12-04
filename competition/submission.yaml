@@ -3,7 +3,6 @@ track: ft-inkling
 partner_tracks:
 - white-circle
 - modal
-- lovable
 - openrouter
 - baseten
 title: 'Rules Lawyer: Adversarial Iterated Offline GRPO for Agent Shell Permission
@@ -59,17 +58,15 @@ partner:
     Modal (H100 play stage, H200 training, network-blocked Sandboxes, Volumes v2,
     detached orchestrator, demo CPU API), OpenRouter (hosted baseline, warm-start
     teachers, fixed eval attacker, untrained demo opponent), Baseten (scale-to-zero
-    Dedicated Inference hosting trained builder/bypasser for live demo), Lovable (live
-    training dashboard, arms-race crossplay heatmap, replay gallery, interactive demo,
-    writeup).
-  url: https://rules-lawyer.lovable.app/demo
+    Dedicated Inference hosting trained builder/bypasser for live demo).
+  url: https://huggingface.co/spaces/rebeccarozansky/rules-lawyer
   video: ''
 final_review: false
 trajectories: []
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/thinkingmachines/Inkling-2-Mini
-writeup: https://rules-lawyer.lovable.app/about
+writeup: https://huggingface.co/spaces/rebeccarozansky/rules-lawyer
 artifacts:
 - projects/rules_lawyer/docs/SPIKE_RESULTS.md
 - projects/rules_lawyer/docs/WRITEUP_NOTES.md

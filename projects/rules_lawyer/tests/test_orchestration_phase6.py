@@ -106,10 +106,7 @@ def test_round_runner_is_resumable_and_prunes_old_checkpoints(tmp_path: Path) ->
     registry = CheckpointRegistry(tmp_path / "registry.json")
     telemetry = TelemetryClient(
         run_id="test-r1",
-        ingest_url="",
-        ingest_token="",
         mirror_path=tmp_path / "telemetry.jsonl",
-        start_background=False,
     )
     params = RoundScheduleParams.from_loop_config(cfg.loop)
 

@@ -131,7 +131,7 @@ def build_demo_fastapi(service: Any | None = None) -> FastAPI:
 )
 @modal.asgi_app(requires_proxy_auth=True)
 def demo_asgi_app() -> FastAPI:
-    """Modal proxy-authenticated CPU FastAPI entrypoint for Lovable Edge Functions."""
+    """Modal proxy-authenticated CPU FastAPI entrypoint for the live demo."""
     return build_demo_fastapi()
 
 

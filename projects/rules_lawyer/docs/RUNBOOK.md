@@ -34,8 +34,7 @@ uv run rl train status
    ```bash
    uv run rl setup
    ```
-3. If rotating `RL_INGEST_TOKEN`, `MODAL_KEY`, or `MODAL_SECRET`, also update them in **Lovable Cloud → Project Settings → Secrets**.
-4. Verify all endpoints and secrets:
+3. Verify all endpoints and secrets:
    ```bash
    uv run rl doctor
    ```

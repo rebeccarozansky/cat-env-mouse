@@ -1,10 +1,10 @@
 # Writeup Notes — Rules Lawyer (White Circle Halo Competition)
 
-*(Draft content ready to paste onto Lovable `/about` once Phase 0/2/8 measured numbers are filled in.)*
+*(Draft content ready to publish on your Hugging Face Space writeup once Phase 0/2/8 measured numbers are filled in.)*
 
 - **Base Halo commit:** `85b2d5569cf63d621ebe72243f0675e353854675`
 - **Track:** `ft-inkling` (`thinkingmachines/Inkling-2-Mini`)
-- **Partner tracks:** `white-circle`, `modal`, `lovable`, `openrouter`, `baseten`
+- **Partner tracks:** `white-circle`, `modal`, `openrouter`, `baseten`
 
 ## 1. The Problem: Cat & Glob
 
@@ -50,8 +50,7 @@ Unpatched Halo offline GRPO supervises every completion token, which in multi-tu
 - **Modal:** H100 play stage, H200 training, CPU merge, network-blocked Sandboxes for every match, Volumes v2, detached round orchestrator, and proxy-authenticated demo API.
 - **OpenRouter:** hosted baseline matrix, optional warm-start teachers, fixed eval attacker, and untrained demo opponent.
 - **Baseten:** Dedicated Inference (1x H100, scale-to-zero) hosting trained builder and bypasser checkpoints for the live demo.
-- **Lovable:** Lovable Cloud live training dashboard (`/train`), arms-race cross-play heatmap (`/arms-race`), replay viewer (`/replays`), interactive demo (`/demo`), and public writeup (`/about`).
-- **Hugging Face:** public model and dataset repositories with competition cards (+ HF Jobs H200 backup).
+- **Hugging Face:** public model and dataset repositories with competition cards, HF Space writeup, and HF Jobs H200 backup.
 
 ## 7. Limitations & Safety
 

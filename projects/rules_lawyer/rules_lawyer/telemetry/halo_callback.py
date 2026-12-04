@@ -13,7 +13,7 @@ def _is_global_rank_zero() -> bool:
 
 
 class RulesLawyerTelemetryCallback:
-    """Forwards Halo `on_log` numeric entries to Lovable telemetry on global rank 0 only.
+    """Forwards Halo `on_log` numeric entries to local JSONL telemetry on global rank 0 only.
 
     Compatible with `transformers.TrainerCallback` duck-typing without requiring `transformers`
     to be installed in lightweight local environments.

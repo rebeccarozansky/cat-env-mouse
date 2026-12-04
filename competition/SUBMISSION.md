@@ -4,7 +4,7 @@
 
 - Track: `ft-inkling`
 - Model: `thinkingmachines/Inkling-2-Mini`
-- Best-use tracks: `white-circle, modal, lovable, openrouter, baseten`
+- Best-use tracks: `white-circle, modal, openrouter, baseten`
 - Team lead: `@rebeccarozansky`
 - Branch of the public fork that holds the final code: `main`
 

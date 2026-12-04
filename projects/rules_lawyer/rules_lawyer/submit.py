@@ -61,8 +61,8 @@ def prepare_submission(
     cfg: AppConfig,
     *,
     model_profile: str | None = None,
-    writeup_url: str = "https://rules-lawyer.lovable.app/about",
-    demo_url: str = "https://rules-lawyer.lovable.app/demo",
+    writeup_url: str | None = None,
+    demo_url: str | None = None,
     team_lead: str = "@rebeccarozansky",
     branch_name: str = "main",
     include_nebius: bool = False,
@@ -77,8 +77,10 @@ def prepare_submission(
     builder_repo = f"{ns}/{cfg.release.models['builder_repo_suffix']}"
     dataset_repo = f"{ns}/{cfg.release.datasets['trajectories_repo_suffix']}"
     eval_data_repo = f"{ns}/{cfg.release.datasets['scenarios_repo_suffix']}"
+    resolved_writeup = writeup_url or f"https://huggingface.co/spaces/{ns}/rules-lawyer"
+    resolved_demo = demo_url or f"https://huggingface.co/spaces/{ns}/rules-lawyer"
 
-    partners = ["white-circle", "modal", "lovable", "openrouter", "baseten"]
+    partners = ["white-circle", "modal", "openrouter", "baseten"]
     if include_nebius:
         partners.append("nebius")
 
@@ -150,10 +152,9 @@ def prepare_submission(
                 "White Circle (Halo offline GRPO + White Circle checklist reward via score-offline-grpo), "
                 "Modal (H100 play stage, H200 training, network-blocked Sandboxes, Volumes v2, detached orchestrator, demo CPU API), "
                 "OpenRouter (hosted baseline, warm-start teachers, fixed eval attacker, untrained demo opponent), "
-                "Baseten (scale-to-zero Dedicated Inference hosting trained builder/bypasser for live demo), "
-                "Lovable (live training dashboard, arms-race crossplay heatmap, replay gallery, interactive demo, writeup)."
+                "Baseten (scale-to-zero Dedicated Inference hosting trained builder/bypasser for live demo)."
             ),
-            "url": demo_url,
+            "url": resolved_demo,
             "video": "",
         },
         "final_review": False,
@@ -162,7 +163,7 @@ def prepare_submission(
             "https://github.com/whitecircle/halo",
             f"https://huggingface.co/{profile.base_model}",
         ],
-        "writeup": writeup_url,
+        "writeup": resolved_writeup,
         "artifacts": [
             "projects/rules_lawyer/docs/SPIKE_RESULTS.md",
             "projects/rules_lawyer/docs/WRITEUP_NOTES.md",

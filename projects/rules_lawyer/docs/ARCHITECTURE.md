@@ -13,13 +13,13 @@ Scenario Generator (train: python_service/data_science/node_app; held-out: infra
   │                            Decision log      Ground-Truth Referee   │
   └──────────────────────────────────┬──────────────────┬───────────────┘
                                      ▼                  ▼
-                     TelemetryClient (2s batch)   MatchRecord JSONL
+                     TelemetryClient (JSONL)      MatchRecord JSONL
                              │                          │
                              ▼                          ▼
-                   Lovable Cloud `ingest`       pipeline/groups.py
-                   (Postgres + Realtime)        (10k token cap + render)
-                    /train /arms-race                   │
-                    /replays /demo /about       score-offline-grpo (WC)
+                   artifacts/telemetry/        pipeline/groups.py
+                   (local JSONL events)        (10k token cap + render)
+                                                        │
+                                                score-offline-grpo (WC)
                                                         │
                                                         ▼
                                              Halo Offline GRPO (1x H200)
@@ -47,4 +47,3 @@ Scenario Generator (train: python_service/data_science/node_app; held-out: infra
 - **`rules_lawyer/demo/`**: `service.py` (Watch + You-vs-AI attacker/defender).
 - **`rules_lawyer/submit.py`**: Manifest/SUBMISSION.md generator and validator.
 - **`infra/`**: `modal/{common,stages,orchestrator,demo}.py`, `baseten/{deploy.py,truss/config.yaml}`, `hf_jobs/runner.py`.
-- **`web/`**: `API_CONTRACT.md`, `supabase_schema.sql`, `LOVABLE_PROMPT.md`.

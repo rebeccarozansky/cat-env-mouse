@@ -6,7 +6,6 @@ import shutil
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -18,7 +17,6 @@ REQUIRED_ENV_GROUPS: dict[str, list[str]] = {
     "rl-openrouter": ["OPENROUTER_API_KEY"],
     "rl-baseten": ["BASETEN_API_KEY"],
     "rl-whitecircle": ["WHITECIRCLE_API_KEY", "WHITECIRCLE_ENVIRONMENT_ID"],
-    "rl-ingest": ["RL_INGEST_URL", "RL_INGEST_TOKEN"],
 }
 
 OPTIONAL_ENV_GROUPS: dict[str, list[str]] = {
@@ -167,32 +165,6 @@ def run_doctor(
         results.append(CheckResult("endpoint:whitecircle", ok, detail))
     else:
         results.append(CheckResult("endpoint:whitecircle", False, "WHITECIRCLE_API_KEY unset"))
-
-    # Lovable ingest ping
-    ingest_url = env_value("RL_INGEST_URL")
-    ingest_token = env_value("RL_INGEST_TOKEN")
-    if ingest_url and ingest_token:
-        ping_payload = {
-            "events": [
-                {
-                    "type": "log",
-                    "run_id": "doctor-ping",
-                    "ts": datetime.now(UTC).isoformat(),
-                    "payload": {"level": "info", "message": "rl doctor ping"},
-                }
-            ]
-        }
-        ok, detail = http_probe(
-            "POST",
-            ingest_url,
-            headers={"x-ingest-token": ingest_token, "content-type": "application/json"},
-            json_body=ping_payload,
-        )
-        results.append(CheckResult("endpoint:lovable-ingest", ok, detail))
-    else:
-        results.append(
-            CheckResult("endpoint:lovable-ingest", False, "RL_INGEST_URL or RL_INGEST_TOKEN unset")
-        )
 
     # Modal CLI auth check
     if shutil.which("modal"):

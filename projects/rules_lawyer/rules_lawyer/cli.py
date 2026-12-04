@@ -43,7 +43,7 @@ from rules_lawyer.sandbox.fake import FakeSandboxBackend
 from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
 from rules_lawyer.spike import estimate_for_spike, execute_spike
 from rules_lawyer.submit import check_submission, prepare_submission
-from rules_lawyer.telemetry.client import TelemetryClient, backfill_jsonl, send_synthetic_round
+from rules_lawyer.telemetry.client import TelemetryClient
 
 app = typer.Typer(
     name="rl",
@@ -60,7 +60,6 @@ train_app = typer.Typer(help="Iterated offline GRPO training loop and status.", 
 checkpoints_app = typer.Typer(help="Checkpoint registry and Hub uploads.", no_args_is_help=True)
 eval_app = typer.Typer(help="Evaluation plugin runner and cross-play.", no_args_is_help=True)
 demo_app = typer.Typer(help="Live demo deployment (Baseten / Modal).", no_args_is_help=True)
-dashboard_app = typer.Typer(help="Lovable telemetry testing and backfill.", no_args_is_help=True)
 cost_app = typer.Typer(help="Cost estimation and budget checks.", no_args_is_help=True)
 submit_app = typer.Typer(help="Competition submission preparation and validation.", no_args_is_help=True)
 
@@ -72,7 +71,6 @@ app.add_typer(train_app, name="train")
 app.add_typer(checkpoints_app, name="checkpoints")
 app.add_typer(eval_app, name="eval")
 app.add_typer(demo_app, name="demo")
-app.add_typer(dashboard_app, name="dashboard")
 app.add_typer(cost_app, name="cost")
 app.add_typer(submit_app, name="submit")
 
@@ -839,41 +837,6 @@ def cmd_demo_status(as_json: bool = typer.Option(False, "--json")) -> None:
     _emit(res, as_json=True) if as_json else console.print(f"[cyan]Demo status:[/cyan] {res}")
 
 
-@dashboard_app.command("test")
-def cmd_dashboard_test(
-    run_id: str = typer.Option("synthetic-test", "--run-id"),
-    as_json: bool = typer.Option(False, "--json"),
-) -> None:
-    """Send a synthetic round with metrics, crossplay matrix, and Cat & Glob replay to Lovable."""
-    client = TelemetryClient(run_id=run_id, start_background=False)
-    try:
-        summary = send_synthetic_round(client)
-    finally:
-        client.close()
-    if as_json:
-        _emit(summary, as_json=True)
-    else:
-        console.print(
-            f"[green]Synthetic round emitted[/green] (run_id={summary['run_id']}, "
-            f"flushed={summary['flushed']}, mirror={summary['mirror_path']})"
-        )
-
-
-@dashboard_app.command("backfill")
-def cmd_dashboard_backfill(
-    path: Path = typer.Argument(..., exists=True, help="Local JSONL mirror file to re-send."),
-    as_json: bool = typer.Option(False, "--json"),
-) -> None:
-    """Re-send mirrored telemetry JSONL events to Lovable ingest."""
-    sent, failed = backfill_jsonl(path)
-    if as_json:
-        _emit({"sent": sent, "failed": failed, "path": str(path)}, as_json=True)
-    else:
-        console.print(f"Backfill complete: sent={sent}, failed={failed} from {path}")
-    if failed > 0:
-        raise typer.Exit(code=1)
-
-
 @data_app.command("gen")
 def cmd_data_gen(
     train_count: int = typer.Option(240, "--train-count", min=1),
@@ -957,8 +920,8 @@ def cmd_baseline(
 @submit_app.command("prepare")
 def cmd_submit_prepare(
     model_profile: str | None = typer.Option(None, "--model-profile"),
-    writeup_url: str = typer.Option("https://rules-lawyer.lovable.app/about", "--writeup-url"),
-    demo_url: str = typer.Option("https://rules-lawyer.lovable.app/demo", "--demo-url"),
+    writeup_url: str = typer.Option("", "--writeup-url", help="Public HF Space writeup URL."),
+    demo_url: str = typer.Option("", "--demo-url", help="Public demo URL."),
     team_lead: str = typer.Option("@rebeccarozansky", "--team-lead"),
     branch: str = typer.Option("main", "--branch"),
     include_nebius: bool = typer.Option(False, "--include-nebius"),
@@ -969,8 +932,8 @@ def cmd_submit_prepare(
     res = prepare_submission(
         cfg,
         model_profile=model_profile,
-        writeup_url=writeup_url,
-        demo_url=demo_url,
+        writeup_url=writeup_url or None,
+        demo_url=demo_url or None,
         team_lead=team_lead,
         branch_name=branch,
         include_nebius=include_nebius,

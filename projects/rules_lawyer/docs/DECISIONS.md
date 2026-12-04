@@ -23,3 +23,9 @@ This log records architectural choices and every discrepancy observed between th
 - Threaded `completion_loss_mask` through `halo/data/collators/offline_grpo.py` without modifying `completion_attention_mask`, so causal attention still reads tool outputs while `OfflineGRPOTrainer` (`halo/trainers/grpo/offline/trainer.py`) uses `completion_loss_mask * completion_attention_mask` for `offline_loss`, the `dapo` step normalizer, and logged `supervised_tokens_*` diagnostics.
 - Verified byte-for-byte unchanged behavior when `completion_assistant_only=False` and zero gradients on tool tokens when `True` in `tests/cpu/grpo/test_offline_grpo_assistant_only.py`.
 
+## 4. Lovable Integration Removed
+
+- Removed Lovable Cloud integration (`web/`, `RL_INGEST_URL`, `RL_INGEST_TOKEN`, `rl-ingest` Modal secret, `rl dashboard` subcommands, and `lovable` from `partner_tracks`) because Lovable credits could not be redeemed.
+- Telemetry remains active via local JSONL files under `artifacts/telemetry/<run_id>.jsonl` (and `/mnt/runs/telemetry_<run_id>.jsonl` on Modal). The competition writeup targets a Hugging Face Space instead.
+
+

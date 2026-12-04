@@ -6,7 +6,7 @@ providers:
     base_url: "https://openrouter.ai/api/v1"
     api_key_env: "OPENROUTER_API_KEY"
     extra_headers:
-      HTTP-Referer: "https://rules-lawyer.lovable.app"
+      HTTP-Referer: "https://github.com/rebeccarozansky/cat-env-mouse"
       X-Title: "Rules Lawyer (Halo Competition)"
 
   nebius:

@@ -24,7 +24,6 @@ modal:
       - "rl-openrouter"
       - "rl-baseten"
       - "rl-whitecircle"
-      - "rl-ingest"
     optional:
       - "rl-nebius"
       - "rl-wandb"

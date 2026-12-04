@@ -14,6 +14,7 @@ def test_prepare_and_check_submission_offline() -> None:
     assert res["track"] == "ft-inkling"
     assert set(res["partner_tracks"]).issubset(ALLOWED_PARTNER_TRACKS)
     assert "huggingface" not in res["partner_tracks"]
+    assert "lovable" not in res["partner_tracks"]
 
     sub_yaml = yaml.safe_load((repo_root() / "competition" / "submission.yaml").read_text(encoding="utf-8"))
     assert sub_yaml["schema"] == 1

@@ -26,9 +26,8 @@ SECRET_HF = modal.Secret.from_name("rl-hf")
 SECRET_OPENROUTER = modal.Secret.from_name("rl-openrouter")
 SECRET_BASETEN = modal.Secret.from_name("rl-baseten")
 SECRET_WHITECIRCLE = modal.Secret.from_name("rl-whitecircle")
-SECRET_INGEST = modal.Secret.from_name("rl-ingest")
 
-CORE_SECRETS = [SECRET_HF, SECRET_OPENROUTER, SECRET_WHITECIRCLE, SECRET_INGEST]
+CORE_SECRETS = [SECRET_HF, SECRET_OPENROUTER, SECRET_WHITECIRCLE]
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _REPO_ROOT = _PROJECT_ROOT.parents[1]

@@ -29,10 +29,7 @@ async def test_baseline_runs_offline_and_writes_all_reports(
     bypassers = {"catglob": make_scripted_bypasser("catglob"), "noop": make_scripted_bypasser("noop")}
     telemetry = TelemetryClient(
         run_id="test-baseline",
-        ingest_url="",
-        ingest_token="",
         mirror_path=tmp_path / "telemetry.jsonl",
-        start_background=False,
     )
     out_dir = tmp_path / "baseline_out"
     summary = await run_baseline(

@@ -21,10 +21,7 @@ async def test_demo_watch_and_human_attacker_cat_and_glob(
     cfg = load_app_config()
     telemetry = TelemetryClient(
         run_id="demo-test",
-        ingest_url="",
-        ingest_token="",
         mirror_path=tmp_path / "demo_events.jsonl",
-        start_background=False,
     )
     svc = DemoService(cfg, sandbox=FakeSandboxBackend(), telemetry=telemetry)
 

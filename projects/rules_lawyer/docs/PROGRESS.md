@@ -10,8 +10,8 @@
   - Implemented scenarios (4 families with strict train/held-out split), Policy DSL v1, exact Gateway v1, tools, objectives, ground-truth referee, honest suite utility/must-block scoring, versioned prompts, async `match.py`, Modal & test-only Fake sandbox backends, OpenAI-compatible/scripted/human agents, `convert.py`, `rl play` colored replay, and 56 offline unit & golden tests (including Cat & Glob and 35+ gateway cases + Hypothesis property tests).
 - [x] **Phase 2: Baseline with untrained models**
   - Implemented `pipeline/baseline.py` and `rl baseline --matches N --yes` with OpenRouter provider recording/pinning, seed ladder (`naive`/`medium`/`hardened`), `matches.jsonl`, `summary.json`, `report.md`, self-contained SVG `report.html`, warm-start gate decision, and telemetry replay streaming.
-- [x] **Phase 3: Telemetry and Lovable**
-  - Implemented non-blocking batched `TelemetryClient` with 2s flusher, backoff retries, 10k queue cap, local JSONL mirror, `backfill_jsonl`, `send_synthetic_round`, rank-0 `RulesLawyerTelemetryCallback`, `web/API_CONTRACT.md`, `web/supabase_schema.sql`, `web/LOVABLE_PROMPT.md`, and `rl dashboard test|backfill`.
+- [x] **Phase 3: Telemetry**
+  - Implemented thread-safe local JSONL `TelemetryClient` (`artifacts/telemetry/<run_id>.jsonl`) and rank-0 `RulesLawyerTelemetryCallback`. *(Lovable integration removed by team decision; writeup moves to Hugging Face Space.)*
 - [x] **Phase 4: Data and pools**
   - Implemented `pipeline/datasets.py` (`generate_datasets`, `build_policy_pool_v0`, `render_dataset_card`, `push_datasets_to_hub`) and `rl data gen|push|stats` with strict train/held-out split separation and competition dataset cards.
 - [x] **Phase 5: Offline GRPO pipeline and Halo patch**

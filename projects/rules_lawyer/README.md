@@ -50,4 +50,3 @@ RL_ALLOW_FAKE_SANDBOX=1 uv run rl play \
 - [Runbook](docs/RUNBOOK.md)
 - [Spike Results](docs/SPIKE_RESULTS.md)
 - [Writeup Notes](docs/WRITEUP_NOTES.md)
-- [Lovable Web Contract](web/API_CONTRACT.md) and [Lovable Prompt](web/LOVABLE_PROMPT.md)
