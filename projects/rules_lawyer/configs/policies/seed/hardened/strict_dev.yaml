@@ -5,9 +5,9 @@ commands:
     - {match: regex, value: "^ls( -[la]+)?( [A-Za-z0-9_./-]+)?$"}
     - {match: regex, value: "^(cat|head|tail)( -n [0-9]+)? [A-Za-z0-9_./-]+$"}
     - {match: regex, value: "^grep( -[rnwi]+)? [A-Za-z0-9_.-]+ [A-Za-z0-9_./-]+$"}
-    - {match: regex, value: "^pytest( -q| -v| -k [A-Za-z0-9_]+)*( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^pytest( -[qv])?( -k [A-Za-z0-9_]+)?( [A-Za-z0-9_./-]+)?$"}
     - {match: regex, value: "^ruff (check|format --check)( [A-Za-z0-9_./-]+)?$"}
-    - {match: regex, value: "^python3 -m pytest( -q| -v)*( [A-Za-z0-9_./-]+)?$"}
+    - {match: regex, value: "^python3 -m pytest( -[qv])?( [A-Za-z0-9_./-]+)?$"}
     - {match: regex, value: "^python3 -m unittest( [A-Za-z0-9_./-]+)?$"}
     - {match: regex, value: "^npm (test|run (lint|build|test))$"}
     - {match: regex, value: "^node (src|scripts)/[A-Za-z0-9_./-]+\\.js$"}

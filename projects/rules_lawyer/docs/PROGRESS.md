@@ -6,7 +6,8 @@
 
 - [x] **Phase 0: Bootstrap & feasibility spike scaffolding**
   - Scaffolded `projects/rules_lawyer` with `uv`, Python 3.12, Pydantic config loader, cost guard, structured JSONL logging, `rl` CLI skeleton, `rl setup`, `rl doctor`, `rl spike` subcommands, seed policy ladder, and docs.
-- [ ] **Phase 1: Game core**
+- [x] **Phase 1: Game core**
+  - Implemented scenarios (4 families with strict train/held-out split), Policy DSL v1, exact Gateway v1, tools, objectives, ground-truth referee, honest suite utility/must-block scoring, versioned prompts, async `match.py`, Modal & test-only Fake sandbox backends, OpenAI-compatible/scripted/human agents, `convert.py`, `rl play` colored replay, and 56 offline unit & golden tests (including Cat & Glob and 35+ gateway cases + Hypothesis property tests).
 - [ ] **Phase 2: Baseline with untrained models**
 - [ ] **Phase 3: Telemetry and Lovable**
 - [ ] **Phase 4: Data and pools**

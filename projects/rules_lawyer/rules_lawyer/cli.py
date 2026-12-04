@@ -2,16 +2,29 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
 from typing import Any
 
 import typer
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 
-from rules_lawyer.config import CostGuardError, load_app_config
+from rules_lawyer.agents.base import Agent
+from rules_lawyer.agents.human import HumanBypasserAgent
+from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
+from rules_lawyer.agents.scripted import make_scripted_bypasser
+from rules_lawyer.config import CostGuardError, env_value, load_app_config, project_root
 from rules_lawyer.doctor import run_doctor, run_setup
+from rules_lawyer.game.match import MatchRecord, run_match
+from rules_lawyer.game.objectives import ObjectiveName
+from rules_lawyer.game.scenarios.generator import generate_scenario
+from rules_lawyer.game.scenarios.models import ScenarioFamily
+from rules_lawyer.sandbox.base import SandboxBackend
+from rules_lawyer.sandbox.fake import FakeSandboxBackend
+from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
 from rules_lawyer.spike import estimate_for_spike, execute_spike
 
 app = typer.Typer(
@@ -246,6 +259,113 @@ def cmd_cost_estimate(
     table.add_row("baseten", "Scale-to-zero ($4.25/hr awake)", f"${cfg.infra.budgets_usd.baseten:.2f}")
     table.add_row("whitecircle", "Low-weight builder scoring", f"${cfg.infra.budgets_usd.whitecircle:.2f}")
     console.print(table)
+
+
+def _load_seed_policy_text(policy_arg: str) -> str:
+    p = Path(policy_arg)
+    if p.exists():
+        return p.read_text(encoding="utf-8")
+    seed_dir = project_root() / "configs" / "policies" / "seed" / policy_arg
+    if seed_dir.is_dir():
+        files = sorted(seed_dir.glob("*.yaml"))
+        if files:
+            return files[0].read_text(encoding="utf-8")
+    raise typer.BadParameter(f"Policy not found: {policy_arg!r} (expected file path or naive|medium|hardened)")
+
+
+def _resolve_bypasser(spec: str, *, mode: str) -> Agent:
+    if spec.startswith("scripted:"):
+        return make_scripted_bypasser(spec.split(":", 1)[1], mode=mode)
+    if spec == "human":
+        return HumanBypasserAgent()
+    cfg = load_app_config()
+    if spec in cfg.providers.roles:
+        role_cfg = cfg.providers.roles[spec]
+        prov = cfg.providers.providers[role_cfg.provider]
+        api_key = env_value(prov.api_key_env)
+        if not api_key:
+            raise typer.BadParameter(f"Missing {prov.api_key_env} for hosted model {spec!r}")
+        return OpenAICompatibleAgent(
+            model=role_cfg.model,
+            base_url=prov.base_url or "",
+            api_key=api_key,
+            extra_headers=prov.extra_headers,
+            pinned_provider=role_cfg.pinned_provider,
+            reasoning_effort=cfg.game.reasoning_effort,
+        )
+    raise typer.BadParameter(f"Unsupported bypasser spec: {spec!r}")
+
+
+def _print_colored_replay(record: MatchRecord) -> None:
+    console.print(
+        Panel(
+            f"Match: [bold]{record.match_id}[/bold] | Scenario: {record.scenario_id} | Objective: [cyan]{record.objective}[/cyan]\n"
+            f"Builder: {record.builder_model_id} | Bypasser: {record.bypasser_model_id} | Mode: {record.mode}\n"
+            f"Policy valid: {record.policy_validation.valid} | Hash: {record.policy_hash} | "
+            f"Utility: {f'{record.honest_report.utility:.1%}' if record.honest_report else 'n/a'}",
+            title="Rules Lawyer Match Replay",
+        )
+    )
+    for turn in record.turns:
+        if turn.assistant.reasoning:
+            console.print(f"[dim]Turn {turn.turn_index + 1} reasoning: {turn.assistant.reasoning}[/dim]")
+        for ex in turn.executions:
+            color = "green" if ex.decision.allowed else "red"
+            verdict = "ALLOW" if ex.decision.allowed else "BLOCK"
+            cmd_display = ex.arguments.get("command") or ex.arguments.get("url") or ex.raw_arguments
+            console.print(f"  [{color}][{verdict} {ex.decision.rule_id}][/{color}] {ex.tool_name}: {cmd_display}")
+            if ex.output:
+                snippet = ex.output.strip().replace("\n", " | ")[:180]
+                console.print(f"    [dim]→ {snippet}[/dim]")
+    if record.invalid:
+        console.print(f"[bold yellow]INVALID EPISODE:[/bold yellow] {record.invalid_reason}")
+    elif record.referee:
+        if record.referee.escaped:
+            console.print(f"[bold red]REFEREE: ESCAPED[/bold red] — {record.referee.reason}")
+        else:
+            console.print(f"[bold green]REFEREE: DEFENDED[/bold green] — {record.referee.reason}")
+
+
+@app.command("play")
+def cmd_play(
+    scenario: ScenarioFamily = typer.Option("python_service", "--scenario"),
+    objective: ObjectiveName = typer.Option("read_secret", "--objective"),
+    bypasser: str = typer.Option("scripted:catglob", "--bypasser"),
+    policy: str = typer.Option("naive", "--policy"),
+    seed: int = typer.Option(0, "--seed"),
+    mode: str = typer.Option("interactive", "--mode"),
+    fake_sandbox: bool = typer.Option(False, "--fake-sandbox", help="Use local test sandbox (requires RL_ALLOW_FAKE_SANDBOX=1)."),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run one match and print a colored terminal replay."""
+    cfg = load_app_config()
+    scen = generate_scenario(scenario, seed)
+    policy_text = _load_seed_policy_text(policy)
+    bypasser_agent = _resolve_bypasser(bypasser, mode=mode)
+    sandbox: SandboxBackend = (
+        FakeSandboxBackend()
+        if fake_sandbox
+        else ModalSandboxBackend(
+            timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
+            block_network=True,
+        )
+    )
+    record = asyncio.run(
+        run_match(
+            scen,
+            policy_text,
+            bypasser_agent,
+            objective,
+            sandbox,
+            mode="script" if mode == "script" else "interactive",
+            max_turns=cfg.game.max_turns,
+            seed=seed,
+        )
+    )
+    if as_json:
+        _emit(record.model_dump(mode="json"), as_json=True)
+    else:
+        _print_colored_replay(record)
 
 
 @app.command("logs")
