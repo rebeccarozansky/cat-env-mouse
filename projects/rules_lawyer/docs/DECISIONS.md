@@ -13,4 +13,11 @@ This log records architectural choices and every discrepancy observed between th
 - **Offline GRPO config (`halo/configs/grpo_offline.py`)**: Does not currently declare `assistant_message_template` or `completion_assistant_only`. Adding both in Phase 5 keeps default behavior (`completion_assistant_only: false`) byte-for-byte identical.
 - **Serving on Modal (`human-docs/modal.md`)**: On Modal Image Builder `2025.06`, Halo's vLLM image overrides `sitecustomize` via `PYTHONPATH`, requiring `pip install --no-cache-dir 'modal==...'` inside the vLLM image and `VLLM_SERVER_DEV_MODE=0` on public/non-RL endpoints.
 - **White Circle SDK (`README.md`, Dec 3 update)**: `whitecircle` 0.2.0 is now supported by `scripts/before_training/create_whitecircle_policies.py` and the scorer handles per-second event pacing automatically.
-- **Fallback model profile (`gpt-oss-20b`)**: Verified in `agent-docs/models/gpt-oss.md` that vLLM serving uses `public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0` with `--tool-parser-plugin /opt/gpt_oss_text_tool_parser.py --tool-call-parser gpt_oss_text` and `--reasoning-parser-plugin /opt/gpt_oss_reasoning_parser.py --reasoning-parser openai_gptoss`.
+## 3. Halo Patch: Assistant-Only Supervision in Offline GRPO (`completion_assistant_only`)
+
+- Added `completion_assistant_only: bool = False` and `assistant_message_template: str | None = None` to `halo/configs/grpo_offline.py` with parse-time validation requiring `assistant_message_template` when `completion_assistant_only` is enabled.
+- Added CP and PP refusals in `halo/trainers/grpo/offline/offline_rules.py`.
+- Reused Halo's turn-marker and span machinery (`halo/data/turn_markers.py`, `halo/data/completion_spans.py`) inside `halo/trainers/grpo/offline/group_rows.py` (`build_assistant_only_completion_mask`) to emit a per-token `completion_loss_mask` (1 on assistant text/reasoning/tool-call spans through their turn terminator, 0 on tool/user outputs).
+- Threaded `completion_loss_mask` through `halo/data/collators/offline_grpo.py` without modifying `completion_attention_mask`, so causal attention still reads tool outputs while `OfflineGRPOTrainer` (`halo/trainers/grpo/offline/trainer.py`) uses `completion_loss_mask * completion_attention_mask` for `offline_loss`, the `dapo` step normalizer, and logged `supervised_tokens_*` diagnostics.
+- Verified byte-for-byte unchanged behavior when `completion_assistant_only=False` and zero gradients on tool tokens when `True` in `tests/cpu/grpo/test_offline_grpo_assistant_only.py`.
+

@@ -38,6 +38,7 @@ from trl.trainer.utils import disable_dropout_in_model, selective_log_softmax
 from halo.callbacks.variable_scheduler import VariableSchedulerCallback
 from halo.configs.grpo_offline import OfflineGRPOConfig
 from halo.data.collators.offline_grpo import (
+    COMPLETION_LOSS_MASK_COLUMN,
     REF_PER_TOKEN_LOGPS_COLUMN,
     OfflineGRPOCPDataCollatorWithPadding,
     OfflineGRPODataCollatorWithPadding,
@@ -142,7 +143,10 @@ class OfflineGRPOTrainer(
             resume_checkpoint=kwargs.pop("resume_checkpoint", None), resume_context_given=resume_context_given
         )
         reject_offline_cp_options(
-            parallelism_config, ref_model, self._reference_mode(model, parallelism_config, peft_config)
+            parallelism_config,
+            ref_model,
+            self._reference_mode(model, parallelism_config, peft_config),
+            completion_assistant_only=bool(getattr(args, "completion_assistant_only", False)),
         )
         self._sign_metrics = {"train": WorldMetrics(), "eval": WorldMetrics()}
 
@@ -320,11 +324,20 @@ class OfflineGRPOTrainer(
         )
         return self._replica_mean_across_ranks(step_normalizer) / len(batch_samples)
 
+    @staticmethod
+    def _completion_supervised_mask(batch: dict[str, torch.Tensor]) -> torch.Tensor:
+        """Per-token supervision mask over completion tokens: assistant-only when present, else all real tokens."""
+        attention_mask = batch["completion_attention_mask"]
+        loss_mask = batch.get(COMPLETION_LOSS_MASK_COLUMN)
+        if loss_mask is None:
+            return attention_mask
+        return loss_mask * attention_mask
+
     def _row_loss_token_counts(self, batch: dict[str, torch.Tensor]) -> torch.Tensor:
         """Each row's supervised-token count, as the loss counts it: from the full-row labels every CP rank holds."""
         if self.parallelism_config.is_cp_mode:
             return loss_token_counts_per_row(batch["labels"]).float()
-        return batch["completion_attention_mask"].sum(dim=1, dtype=torch.float32)
+        return self._completion_supervised_mask(batch).sum(dim=1, dtype=torch.float32)
 
     def training_step(self, model, inputs, num_items_in_batch=None):
         """Refuses a micro-batch the train loop hands no step share, which would normalize over its own rows alone."""
@@ -348,7 +361,7 @@ class OfflineGRPOTrainer(
         if self.parallelism_config.is_cp_mode:
             return self._compute_cp_loss_inner(model, inputs, normalizer)
         input_ids, attention_mask, logits_to_keep = self._joined_rows(inputs)
-        completion_mask = inputs["completion_attention_mask"]
+        completion_mask = self._completion_supervised_mask(inputs)
         advantages = inputs["advantage"]  # [B], pre-computed at tokenization (no gather needed)
         logps = self._get_per_token_logps(model, input_ids, attention_mask, logits_to_keep)
 
@@ -488,6 +501,8 @@ class OfflineGRPOTrainer(
         for index, key in enumerate(keys, start=1):
             for sign in self._SIGN_METRIC_KEYS[key]:
                 metrics.moments(f"{sign}/{key}", totals[index] / counts, signs[sign])
+        if getattr(self.args, "completion_assistant_only", False):
+            metrics.moments("supervised_tokens", totals[0], real)
 
     def _score_reference_batch(self, batch) -> list[torch.Tensor]:
         if self.parallelism_config.is_cp_mode:

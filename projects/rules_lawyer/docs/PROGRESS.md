@@ -14,7 +14,9 @@
   - Implemented non-blocking batched `TelemetryClient` with 2s flusher, backoff retries, 10k queue cap, local JSONL mirror, `backfill_jsonl`, `send_synthetic_round`, rank-0 `RulesLawyerTelemetryCallback`, `web/API_CONTRACT.md`, `web/supabase_schema.sql`, `web/LOVABLE_PROMPT.md`, and `rl dashboard test|backfill`.
 - [x] **Phase 4: Data and pools**
   - Implemented `pipeline/datasets.py` (`generate_datasets`, `build_policy_pool_v0`, `render_dataset_card`, `push_datasets_to_hub`) and `rl data gen|push|stats` with strict train/held-out split separation and competition dataset cards.
-- [ ] **Phase 5: Offline GRPO pipeline and Halo patch**
+- [x] **Phase 5: Offline GRPO pipeline and Halo patch**
+  - Implemented `pipeline/rewards.py`, `pipeline/groups.py` (with render check, 10k-token budget guard, degenerate group dropping, and White Circle score blending), `pipeline/play.py`, Halo YAML configs (`offline_grpo_{bypasser,builder}.yaml`, `sft_{bypasser,builder}.yaml`, `whitecircle_terms.yaml`), and `configs/whitecircle/policies.json`.
+  - Implemented and verified Halo's `completion_assistant_only` patch across `halo/configs/grpo_offline.py`, `halo/trainers/grpo/offline/{offline_rules,group_rows,trainer}.py`, and `halo/data/collators/offline_grpo.py` with CPU tests in `tests/cpu/grpo/test_offline_grpo_assistant_only.py` (12/12 tests passing).
 - [ ] **Phase 6: Round runner on Modal**
 - [ ] **Phase 7: Warm start (optional)**
 - [ ] **Phase 8: Training loop and balance controller**

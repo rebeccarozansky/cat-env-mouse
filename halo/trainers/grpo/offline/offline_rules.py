@@ -29,6 +29,12 @@ def reject_offline_pp_options(args, parallelism_config, peft_config, compute_met
     and ``compute_metrics``, explicit constructor parameters."""
     if parallelism_config is None or not parallelism_config.is_pp_mode:
         return
+    if args.completion_assistant_only:
+        raise ValueError(
+            "completion_assistant_only is not supported under pipeline parallelism (PP): the PP loss "
+            "path does not carry per-token completion loss masks across stages. Disable "
+            "completion_assistant_only or drop pipeline_parallel_size."
+        )
     if args.use_chunked_grpo_logprobs:
         raise ValueError(
             "use_chunked_grpo_logprobs does nothing under pipeline parallelism: the pipeline drives "
@@ -83,9 +89,21 @@ def resolve_pp_max_length(args, parallelism_config) -> int | None:
     return args.max_prompt_length + args.max_completion_length
 
 
-def reject_offline_cp_options(parallelism_config, ref_model, reference_mode: ReferenceMode) -> None:
+def reject_offline_cp_options(
+    parallelism_config,
+    ref_model,
+    reference_mode: ReferenceMode,
+    *,
+    completion_assistant_only: bool = False,
+) -> None:
     if parallelism_config is None or not parallelism_config.is_cp_mode:
         return
+    if completion_assistant_only:
+        raise ValueError(
+            "completion_assistant_only is not supported under context parallelism (CP): the CP "
+            "collator and sharded loss path supervise every completion token. Disable "
+            "completion_assistant_only or drop context_parallel_size."
+        )
     if reference_mode is not ReferenceMode.RUN_START:
         raise ValueError(
             "Offline GRPO with CP requires a full policy fine-tune: PEFT and native expert LoRA are "

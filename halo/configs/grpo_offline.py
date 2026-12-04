@@ -102,10 +102,33 @@ class OfflineGRPOConfig(
             "or 'reinforce' (L = -log π·A, unscaled, more aggressive and less stable offline)."
         },
     )
+    completion_assistant_only: bool = field(
+        default=False,
+        metadata={
+            "help": "Supervise only assistant-turn spans inside multi-turn completions, masking tool and user "
+            "messages out of the offline GRPO loss and normalizer. Requires assistant_message_template; refused "
+            "under CP and PP."
+        },
+    )
+    assistant_message_template: str | None = field(
+        default=None,
+        metadata={
+            "help": "Rendered assistant-turn opener of the model's chat template (e.g. '<|message_model|>'), "
+            "used by completion_assistant_only to identify assistant-turn spans inside completions."
+        },
+    )
 
     def _validate_fields(self) -> None:
         super()._validate_fields()
         owner = type(self).__name__
+        if self.completion_assistant_only and (
+            self.assistant_message_template is None or not self.assistant_message_template.strip()
+        ):
+            raise ValueError(
+                f"{owner}: completion_assistant_only=True requires assistant_message_template (the "
+                f"response marker the model's chat template renders, e.g. '<|message_model|>') so "
+                f"assistant-only completion masks can be built."
+            )
         # The ``float | str`` union bypasses the Literal gate: a misspelled sentinel fails only in ``datasets.map``.
         emphasis = self.best_completion_emphasis
         if isinstance(emphasis, str):

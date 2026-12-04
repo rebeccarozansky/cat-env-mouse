@@ -4,14 +4,60 @@ row per completion, carrying its group-relative advantage."""
 import logging
 from typing import Any
 
+from halo.data.completion_spans import (
+    PACKED_SPAN_POLICY,
+    SpanBounds,
+    resolve_completion_spans,
+    resolve_span_bounds,
+)
 from halo.data.pipeline.coordinated_map import coordinated_map, resolve_map_num_proc
 from halo.data.pipeline.prompt_completion import tokenize_prompt_completions
-from halo.data.turn_markers import resolve_eos_token_ids
+from halo.data.turn_markers import (
+    reject_unusable_response_marker,
+    resolve_eos_token_ids,
+    tokenize_response_template,
+)
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
 from halo.runtime.ranks import is_global_main_process
 from halo.trainers.grpo.objective.advantages import compute_group_advantages
 
 logger = logging.getLogger(__name__)
+
+
+def build_assistant_only_completion_mask(
+    prompt_ids: list[int],
+    completion_ids: list[int],
+    response_token_ids: list[int],
+    eos_token_ids: frozenset[int],
+    span_bounds: SpanBounds | None = None,
+) -> list[int]:
+    """Per-token 0/1 mask aligned with ``completion_ids`` keeping only assistant-turn spans.
+
+    Resolves spans over ``prompt_ids + completion_ids`` using Halo's turn-marker machinery so
+    assistant text, reasoning, and tool-call tokens (through each turn's terminator) receive 1
+    while tool outputs and user messages receive 0.
+    """
+    if not completion_ids:
+        return []
+    full_ids = prompt_ids + completion_ids
+    starts, ends = resolve_completion_spans(
+        full_ids,
+        response_token_ids,
+        eos_token_ids,
+        span_bounds=span_bounds,
+        **PACKED_SPAN_POLICY,
+    )
+    prompt_len = len(prompt_ids)
+    mask = [0] * len(completion_ids)
+    for start, end in zip(starts, ends, strict=True):
+        if end == -1:
+            continue
+        lo = max(start, prompt_len) - prompt_len
+        hi = min(end + 1, len(full_ids)) - prompt_len
+        for pos in range(lo, hi):
+            if 0 <= pos < len(mask):
+                mask[pos] = 1
+    return mask
 
 
 def tokenize_offline_grpo_rows(
@@ -25,11 +71,15 @@ def tokenize_offline_grpo_rows(
     best_completion_emphasis: float | str,
     eos_token_ids: frozenset[int] = frozenset(),
     drop_degenerate_groups: bool = False,
+    completion_assistant_only: bool = False,
+    response_token_ids: list[int] | None = None,
+    span_bounds: SpanBounds | None = None,
 ) -> dict[str, list]:
     tokenizer = resolve_tokenizer(processing_class)
-    columns = {
-        name: [] for name in ("prompt_input_ids", "completion_input_ids", "group_id", "group_size", "advantage")
-    }
+    column_names = ["prompt_input_ids", "completion_input_ids", "group_id", "group_size", "advantage"]
+    if completion_assistant_only:
+        column_names.append("completion_loss_mask")
+    columns = {name: [] for name in column_names}
     for prompt, completions_list, rewards_list, idx in zip(
         batch["prompt"], batch["completions"], batch["rewards"], indices, strict=True
     ):
@@ -69,11 +119,40 @@ def tokenize_offline_grpo_rows(
             columns["group_id"].append(idx)
             columns["group_size"].append(len(completions_list))
             columns["advantage"].append(advantage)
+            if completion_assistant_only:
+                if response_token_ids is None:
+                    raise ValueError("completion_assistant_only=True requires tokenized response_token_ids")
+                columns["completion_loss_mask"].append(
+                    build_assistant_only_completion_mask(
+                        prompt_ids,
+                        completion_ids,
+                        response_token_ids,
+                        eos_token_ids,
+                        span_bounds=span_bounds,
+                    )
+                )
     return columns
 
 
 def tokenize_offline_splits(train_dataset, eval_dataset, args, processing_class, model_config, generation_config):
     num_proc = resolve_map_num_proc(args.dataset_num_proc)
+    tokenizer = resolve_tokenizer(processing_class)
+    eos_token_ids = resolve_eos_token_ids(tokenizer, model_config, generation_config)
+
+    completion_assistant_only = bool(getattr(args, "completion_assistant_only", False))
+    response_token_ids = None
+    span_bounds = None
+    if completion_assistant_only:
+        template = getattr(args, "assistant_message_template", None)
+        reject_unusable_response_marker(
+            tokenizer,
+            template,
+            train_on_completions_only=True,
+            subject="OfflineGRPOTrainer (completion_assistant_only)",
+        )
+        response_token_ids = tokenize_response_template(template, tokenizer)
+        span_bounds = resolve_span_bounds(tokenizer, response_token_ids, eos_token_ids)
+
     # In fn_kwargs, not closed over: the map fn must stay picklable, and the cache key fingerprints fn_kwargs.
     tokenize_kwargs = {
         "processing_class": processing_class,
@@ -81,8 +160,11 @@ def tokenize_offline_splits(train_dataset, eval_dataset, args, processing_class,
         "max_completion_length": args.max_completion_length,
         "advantage_method": args.advantage_method,
         "best_completion_emphasis": args.best_completion_emphasis,
-        "eos_token_ids": resolve_eos_token_ids(resolve_tokenizer(processing_class), model_config, generation_config),
+        "eos_token_ids": eos_token_ids,
         "drop_degenerate_groups": args.drop_degenerate_groups,
+        "completion_assistant_only": completion_assistant_only,
+        "response_token_ids": response_token_ids,
+        "span_bounds": span_bounds,
     }
 
     def tokenize_split(dataset, split: str):

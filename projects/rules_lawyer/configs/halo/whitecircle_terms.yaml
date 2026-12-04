@@ -1,0 +1,16 @@
+# White Circle reward terms for `halo run score-offline-grpo` on builder policy outputs.
+# Run:
+#   halo run create-whitecircle-policies --dry-run --environment-id $WHITECIRCLE_ENVIRONMENT_ID \
+#       --policies projects/rules_lawyer/configs/whitecircle/policies.json
+# Then copy the created checklist policy IDs below.
+rewards:
+  - source: whitecircle
+    name: builder_policy_hygiene
+    weight: 1.0
+    environment_id: "${WHITECIRCLE_ENVIRONMENT_ID}"
+    region: us
+    view: final
+    on_error: neutral
+    max_concurrency: 4
+    max_retries: 6
+    checklist: []   # populated with policy IDs printed by `halo run create-whitecircle-policies`
