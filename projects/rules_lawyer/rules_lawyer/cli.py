@@ -25,6 +25,7 @@ from rules_lawyer.game.scenarios.models import ScenarioFamily
 from rules_lawyer.sandbox.base import SandboxBackend
 from rules_lawyer.sandbox.fake import FakeSandboxBackend
 from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
+from rules_lawyer.pipeline.baseline import estimate_baseline_cost, run_baseline
 from rules_lawyer.spike import estimate_for_spike, execute_spike
 from rules_lawyer.telemetry.client import TelemetryClient, backfill_jsonl, send_synthetic_round
 
@@ -402,6 +403,34 @@ def cmd_dashboard_backfill(
         console.print(f"Backfill complete: sent={sent}, failed={failed} from {path}")
     if failed > 0:
         raise typer.Exit(code=1)
+
+
+@app.command("baseline")
+def cmd_baseline(
+    matches: int = typer.Option(60, "--matches", min=1),
+    yes: bool = typer.Option(False, "--yes", help="Confirm paid OpenRouter + Modal baseline run."),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run Phase 2 untrained baseline across OpenRouter models and seed policy ladder."""
+    cfg = load_app_config()
+    est = estimate_baseline_cost(matches)
+    if not as_json:
+        console.print(f"[cyan]Estimate:[/cyan] {est.format_line()}")
+    try:
+        summary = asyncio.run(
+            run_baseline(cfg, n_matches=matches, yes=yes, allow_overspend=allow_overspend, dry_run=dry_run)
+        )
+    except CostGuardError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2) from exc
+    if as_json:
+        _emit(summary, as_json=True)
+    elif dry_run:
+        console.print(f"[yellow]Dry run:[/yellow] {summary['estimate']}")
+    else:
+        console.print(f"[green]Baseline finished:[/green] {summary['artifact_dir']}")
 
 
 @app.command("logs")
