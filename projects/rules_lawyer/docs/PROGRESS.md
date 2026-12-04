@@ -19,8 +19,10 @@
   - Implemented and verified Halo's `completion_assistant_only` patch across `halo/configs/grpo_offline.py`, `halo/trainers/grpo/offline/{offline_rules,group_rows,trainer}.py`, and `halo/data/collators/offline_grpo.py` with CPU tests in `tests/cpu/grpo/test_offline_grpo_assistant_only.py` (12/12 tests passing).
 - [x] **Phase 6: Round runner on Modal**
   - Implemented `orchestration/{ledger,checkpoints,balance,round}.py`, Modal app/images/volumes/stages/orchestrator (`infra/modal/{common,stages,orchestrator}.py`), HF Jobs backup (`infra/hf_jobs/runner.py`), and `rl round run`, `rl checkpoints list|push`, and measured-time `rl cost estimate`.
-- [ ] **Phase 7: Warm start (optional)**
-- [ ] **Phase 8: Training loop and balance controller**
+- [x] **Phase 7: Warm start (optional)**
+  - Implemented `pipeline/sft.py` (`collect_sft_dataset`, `filter_sft_rows`) and `rl sft collect|train` with `configs/halo/sft_{bypasser,builder}.yaml`.
+- [x] **Phase 8: Training loop and balance controller**
+  - Implemented `orchestration/loop.py` (`run_training_loop` with ledger resumption, balance-controller schedule carry-over, and budget cap stop) and `rl train loop|status`.
 - [ ] **Phase 9: Evaluation hooks**
 - [ ] **Phase 10: Demo backend**
 - [ ] **Phase 11: Submission packaging**

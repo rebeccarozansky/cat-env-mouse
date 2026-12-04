@@ -5,7 +5,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from infra.modal.common import CORE_SECRETS, VOLUME_MOUNTS, app, commit_all_volumes, halo_image, reload_all_volumes
+from infra.modal.common import (
+    CORE_SECRETS,
+    VOLUME_MOUNTS,
+    app,
+    commit_all_volumes,
+    halo_image,
+    reload_all_volumes,
+)
 from infra.modal.stages import eval_crossplay, merge, score_wc, serve_and_play, train
 
 

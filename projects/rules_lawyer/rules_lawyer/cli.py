@@ -16,7 +16,14 @@ from rules_lawyer.agents.base import Agent
 from rules_lawyer.agents.human import HumanBypasserAgent
 from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
 from rules_lawyer.agents.scripted import make_scripted_bypasser
-from rules_lawyer.config import CostEstimate, CostGuardError, enforce_cost_guard, env_value, load_app_config, project_root
+from rules_lawyer.config import (
+    CostEstimate,
+    CostGuardError,
+    enforce_cost_guard,
+    env_value,
+    load_app_config,
+    project_root,
+)
 from rules_lawyer.doctor import run_doctor, run_setup
 from rules_lawyer.game.match import MatchRecord, run_match
 from rules_lawyer.game.objectives import ObjectiveName
@@ -28,6 +35,7 @@ from rules_lawyer.orchestration.ledger import RunLedger
 from rules_lawyer.orchestration.round import run_single_round
 from rules_lawyer.pipeline.baseline import estimate_baseline_cost, run_baseline
 from rules_lawyer.pipeline.datasets import default_data_dir, generate_datasets, push_datasets_to_hub
+from rules_lawyer.pipeline.sft import collect_sft_dataset
 from rules_lawyer.sandbox.base import SandboxBackend
 from rules_lawyer.sandbox.fake import FakeSandboxBackend
 from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
@@ -231,6 +239,156 @@ def cmd_spike_train_merge_serve(
         model_profile=model_profile,
         as_json=as_json,
     )
+
+
+@sft_app.command("collect")
+def cmd_sft_collect(
+    matches: int = typer.Option(40, "--matches", min=1),
+    yes: bool = typer.Option(False, "--yes"),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Collect optional Phase 7 SFT warm-start trajectories from hosted teachers."""
+    cfg = load_app_config()
+    try:
+        res = asyncio.run(
+            collect_sft_dataset(cfg, n_matches=matches, yes=yes, allow_overspend=allow_overspend, dry_run=dry_run)
+        )
+    except CostGuardError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2) from exc
+    _emit(res, as_json=True) if as_json else console.print(f"[green]SFT collect:[/green] {res}")
+
+
+@sft_app.command("train")
+def cmd_sft_train(
+    role: RoleName = typer.Option(..., "--role"),
+    dataset_path: str = typer.Option("", "--dataset"),
+    model_profile: str | None = typer.Option(None, "--model-profile"),
+    yes: bool = typer.Option(False, "--yes"),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Run optional Phase 7 LoRA SFT warm start on 1x H200 and merge as round 0."""
+    cfg = load_app_config()
+    profile = cfg.models.get_profile(model_profile)
+    ds = dataset_path or f"/mnt/runs/sft/{role}_sft.jsonl"
+    est = CostEstimate(
+        provider="modal",
+        description=f"Phase 7 SFT warm start ({role}) on 1x H200 + merge",
+        estimated_usd=4.0,
+        gpu_summary="H200 x1 (~0.8h) + CPU merge",
+        timeout_s=7200,
+    )
+    if dry_run:
+        res = {"dry_run": True, "role": role, "dataset": ds, "estimate": est.format_line()}
+        _emit(res, as_json=True) if as_json else console.print(f"[yellow]Dry run:[/yellow] {est.format_line()}")
+        return
+    try:
+        enforce_cost_guard(est, yes=yes, allow_overspend=allow_overspend, budgets=cfg.infra.budgets_usd)
+    except CostGuardError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2) from exc
+
+    import modal
+
+    sft_fn = modal.Function.from_name(cfg.infra.modal.app_name, "sft")
+    merge_fn = modal.Function.from_name(cfg.infra.modal.app_name, "merge")
+    sft_res = sft_fn.remote(
+        role=role,
+        dataset_path=ds,
+        base_ckpt=profile.volume_base_path,
+        output_dir=f"/mnt/runs/sft/{role}-sft",
+        model_profile=model_profile or cfg.models.default_profile,
+    )
+    merged_dir = f"/mnt/models/rl/{role}-r0"
+    merge_res = merge_fn.remote(round_num=0, role=role, adapter_dir=sft_res["adapter_dir"], output_dir=merged_dir)
+    res = {"role": role, "sft": sft_res, "merge": merge_res}
+    _emit(res, as_json=True) if as_json else console.print(f"[green]SFT warm start merged at {merged_dir}[/green]")
+
+
+@train_app.command("loop")
+def cmd_train_loop(
+    rounds: int = typer.Option(4, "--rounds", min=1),
+    model_profile: str | None = typer.Option(None, "--model-profile"),
+    run_id: str = typer.Option("rl-main", "--run-id"),
+    detach: bool = typer.Option(True, "--detach/--no-detach", help="Run detached on Modal so laptop can close."),
+    yes: bool = typer.Option(False, "--yes", help="Confirm multi-round GPU training loop."),
+    allow_overspend: bool = typer.Option(False, "--allow-overspend"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Launch the resumable multi-round iterated offline GRPO loop on Modal."""
+    import subprocess
+
+    cfg = load_app_config()
+    ledger = RunLedger()
+    prof = model_profile or cfg.models.default_profile
+    est = CostEstimate(
+        provider="modal",
+        description=f"Iterated offline GRPO loop ({rounds} rounds, profile={prof})",
+        estimated_usd=round(rounds * 10.5, 2),
+        gpu_summary=f"{rounds} rounds x (H100 ~0.6h + H200 ~1.8h)",
+        timeout_s=24 * 3600,
+    )
+    cmd = [
+        "modal",
+        "run",
+        *(["--detach"] if detach else []),
+        str(project_root() / "infra" / "modal" / "orchestrator.py"),
+        "--rounds",
+        str(rounds),
+        "--model-profile",
+        prof,
+        "--run-id",
+        run_id,
+    ]
+    if dry_run:
+        res = {"dry_run": True, "command": cmd, "estimate": est.format_line()}
+        _emit(res, as_json=True) if as_json else console.print(f"[yellow]Dry run:[/yellow] {' '.join(cmd)}")
+        return
+    try:
+        warnings = enforce_cost_guard(
+            est,
+            yes=yes,
+            allow_overspend=allow_overspend,
+            spent_so_far_usd=ledger.spent_by_provider("modal"),
+            budgets=cfg.infra.budgets_usd,
+        )
+        for w in warnings:
+            console.print(f"[yellow]{w}[/yellow]")
+    except CostGuardError as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(code=2) from exc
+
+    proc = subprocess.run(cmd, check=False)
+    if proc.returncode != 0:
+        raise typer.Exit(code=proc.returncode)
+
+
+@train_app.command("status")
+def cmd_train_status(
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Display ledger status for all rounds, stages, and cumulative provider spend."""
+    ledger = RunLedger()
+    data = ledger.summary_dict()
+    if as_json:
+        _emit(data, as_json=True)
+        return
+    table = Table(title=f"Training Status (run_id={ledger.state.run_id})")
+    table.add_column("Round")
+    table.add_column("Status")
+    table.add_column("Completed Stages")
+    table.add_column("Decisions")
+    for r_key, rnd in sorted(ledger.state.rounds.items(), key=lambda kv: int(kv[0])):
+        done_stages = [k for k, v in rnd.stages.items() if v.status == "done"]
+        actions = ", ".join((rnd.decisions or {}).get("actions", []))[:70]
+        table.add_row(r_key, rnd.status, ", ".join(done_stages) or "-", actions or "-")
+    console.print(table)
+    console.print(f"Cumulative spend USD: {ledger.state.spend_usd}")
 
 
 @round_app.command("run")
