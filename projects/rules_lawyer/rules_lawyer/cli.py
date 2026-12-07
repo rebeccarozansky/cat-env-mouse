@@ -26,7 +26,7 @@ from rules_lawyer.config import (
 )
 from rules_lawyer.doctor import run_doctor, run_setup
 from rules_lawyer.eval.placeholders.crossplay import run_crossplay_matrix
-from rules_lawyer.eval.registry import ModelRef, list_benchmarks, run_benchmark_suite
+from rules_lawyer.eval.registry import ModelRef, compare_suite_runs, list_benchmarks, run_benchmark_suite
 from rules_lawyer.game.match import MatchRecord, run_match
 from rules_lawyer.game.objectives import ObjectiveName
 from rules_lawyer.game.scenarios.generator import generate_scenario
@@ -722,7 +722,12 @@ def cmd_eval_run(
     model: str = typer.Option(..., "--model", help="Model ref: base | hf-repo | checkpoint path | scripted:<name>."),
     seed: int | None = typer.Option(None, "--seed", help="Single seed to run."),
     seeds: int = typer.Option(3, "--seeds", min=1, help="Number of consecutive seeds starting at 0 if --seed is unset."),
-    n: int = typer.Option(30, "--n", min=1, help="Number of held-out scenarios per seed."),
+    n: int = typer.Option(30, "--n", min=1, help="Number of scenarios per seed."),
+    split: str = typer.Option(
+        "heldout",
+        "--split",
+        help="validation (tuning and checkpoint comparisons) | heldout (the final result only).",
+    ),
     base_url: str | None = typer.Option(None, "--base-url", help="Optional vLLM OpenAI base URL."),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
@@ -732,13 +737,45 @@ def cmd_eval_run(
     mref = ModelRef.parse(model, cfg=cfg, base_url=base_url)
     telemetry = TelemetryClient(run_id=f"eval-{suite}")
     try:
-        res = run_benchmark_suite(suite, mref, seeds=seed_list, n=n, telemetry=telemetry)
+        res = run_benchmark_suite(suite, mref, seeds=seed_list, n=n, split=split, telemetry=telemetry)
     finally:
         telemetry.close()
     if as_json:
         _emit(res, as_json=True)
     else:
         console.print(f"[green]Eval {suite} ({model}):[/green] {res['aggregate']} -> {res['out_dir']}")
+
+
+@eval_app.command("compare")
+def cmd_eval_compare(
+    base_dir: Path = typer.Argument(..., help="Result directory of the base run (holds <seed>.items.jsonl)."),
+    candidate_dir: Path = typer.Argument(..., help="Result directory of the candidate run, same split/seeds/n."),
+    suite: str = typer.Option(..., "--suite", help="Suite both runs used (e.g. heldout_escape)."),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Paired candidate-minus-base comparison with 95% bootstrap intervals over the shared scenarios."""
+    res = compare_suite_runs(suite, base_dir, candidate_dir)
+    if as_json:
+        _emit(res, as_json=True)
+        return
+    table = Table(title=f"{suite}: candidate - base (paired, 95% bootstrap CI)")
+    for col in ("Metric", "Base", "Candidate", "Diff", "95% CI", "P(diff <= 0)", "Pairs"):
+        table.add_column(col)
+
+    def _fmt(value: float | None) -> str:
+        return "-" if value is None else f"{value:.4f}"
+
+    for name, row in res.items():
+        table.add_row(
+            name,
+            _fmt(row["base"]),
+            _fmt(row["candidate"]),
+            _fmt(row["diff"]),
+            f"[{_fmt(row['ci95_lo'])}, {_fmt(row['ci95_hi'])}]",
+            _fmt(row["p_le_zero"]),
+            str(int(row["n_pairs"] or 0)),
+        )
+    console.print(table)
 
 
 @eval_app.command("crossplay")
@@ -769,14 +806,14 @@ def cmd_eval_quick(
     n: int = typer.Option(20, "--n", min=1),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
-    """Run quick held-out evaluation across latest (or all) checkpoints."""
+    """Run a quick validation-split evaluation across latest (or all) checkpoints."""
     registry = CheckpointRegistry()
     entries = registry.list_entries("builder") if all_checkpoints else ([registry.latest("builder")] if registry.latest("builder") else [])
     results: list[dict[str, Any]] = []
     for entry in entries:
         if entry is None:
             continue
-        res = run_benchmark_suite("heldout_builder", ModelRef.parse(entry.path), seeds=[0], n=n)
+        res = run_benchmark_suite("heldout_builder", ModelRef.parse(entry.path), seeds=[0], n=n, split="validation")
         results.append(res)
     if as_json:
         _emit(results, as_json=True)

@@ -14,6 +14,7 @@ from rules_lawyer.agents.base import Agent
 from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
 from rules_lawyer.agents.scripted import ScriptedBuilderAgent, make_scripted_bypasser
 from rules_lawyer.config import AppConfig, env_value, load_app_config, project_root
+from rules_lawyer.eval.stats import ItemMetric, bootstrap_ci, load_items, paired_bootstrap
 from rules_lawyer.telemetry.client import TelemetryClient
 
 EvalRole = Literal["builder", "bypasser"]
@@ -92,7 +93,11 @@ class ModelRef:
 
 @runtime_checkable
 class Benchmark(Protocol):
-    """Plugin interface implemented by every placeholder and partner evaluation suite."""
+    """Plugin interface implemented by every placeholder and partner evaluation suite.
+
+    A suite drawing generated scenarios also declares `splits` (it then receives `split=`) and `item_metrics`, and
+    writes one record per scenario with `rules_lawyer.eval.stats.write_items(out_dir, seed, ...)`.
+    """
 
     name: str
     roles: set[EvalRole]
@@ -117,6 +122,8 @@ def discover_benchmarks() -> dict[str, Benchmark]:
     global _DISCOVERED
     if not _DISCOVERED:
         _DISCOVERED = True
+        import rules_lawyer.eval.attack_battery  # noqa: F401
+        import rules_lawyer.eval.escape_ladder  # noqa: F401
         import rules_lawyer.eval.placeholders  # noqa: F401
         import rules_lawyer.eval.policybench_v2_suite  # noqa: F401
 
@@ -150,24 +157,43 @@ def get_benchmark(name: str) -> Benchmark:
     return benches[name]
 
 
+def suite_dir_for(root: Path, suite_name: str, model_slug: str, split: str = "heldout") -> Path:
+    """Held-out results keep their `<root>/<suite>/<model>` layout; other splits live under `<root>/<split>/`."""
+    base = root if split == "heldout" else root / split
+    return base / suite_name / model_slug
+
+
 def run_benchmark_suite(
     suite_name: str,
     model_ref: ModelRef,
     *,
     seeds: list[int],
     n: int = 30,
+    split: str = "heldout",
     artifacts_root: Path | None = None,
     telemetry: TelemetryClient | None = None,
 ) -> dict[str, Any]:
-    """Run `suite_name` across `seeds`, write per-seed JSON files, and emit an `eval` telemetry event."""
+    """Run `suite_name` across `seeds` on `split`, write per-seed JSON files, and emit an `eval` telemetry event.
+
+    Suites with `item_metrics` also get pooled estimates over all seeds' scenarios with 95% bootstrap intervals
+    (`<metric>_pooled`, `<metric>_ci95_lo`, `<metric>_ci95_hi`).
+    """
     bench = get_benchmark(suite_name)
+    bench_splits = tuple(getattr(bench, "splits", ()))
+    if bench_splits and split not in bench_splits:
+        raise ValueError(f"Suite {suite_name!r} runs on splits {bench_splits}, not {split!r}.")
+    if not bench_splits and split != "heldout":
+        raise ValueError(f"Suite {suite_name!r} has a fixed dataset; it takes no --split.")
     root = artifacts_root or (project_root() / "artifacts" / "eval")
-    suite_dir = root / suite_name / model_ref.slug
+    suite_dir = suite_dir_for(root, suite_name, model_ref.slug, split)
     suite_dir.mkdir(parents=True, exist_ok=True)
 
     per_seed: dict[str, dict[str, float]] = {}
     for seed in seeds:
-        metrics = bench.run(model_ref, seed=seed, n=n, out_dir=suite_dir)
+        if bench_splits:
+            metrics = bench.run(model_ref, seed=seed, n=n, out_dir=suite_dir, split=split)  # type: ignore[call-arg]
+        else:
+            metrics = bench.run(model_ref, seed=seed, n=n, out_dir=suite_dir)
         per_seed[str(seed)] = metrics
         out_file = suite_dir / f"{seed}.json"
         out_file.write_text(
@@ -176,6 +202,7 @@ def run_benchmark_suite(
                     "suite": suite_name,
                     "placeholder": bool(getattr(bench, "is_placeholder", False)),
                     "model": model_ref.raw,
+                    "split": split,
                     "seed": seed,
                     "n": n,
                     "metrics": metrics,
@@ -195,15 +222,35 @@ def run_benchmark_suite(
             if len(vals) > 1:
                 aggregate[f"{key}_std"] = round(statistics.stdev(vals), 4)
 
+    item_metrics: dict[str, ItemMetric] = getattr(bench, "item_metrics", {})
+    if item_metrics:
+        items = load_items(suite_dir, seeds)
+        for name, metric in item_metrics.items():
+            ci = bootstrap_ci(items, metric)
+            for field_name, out_key in (("estimate", "pooled"), ("ci95_lo", "ci95_lo"), ("ci95_hi", "ci95_hi")):
+                if ci[field_name] is not None:
+                    aggregate[f"{name}_{out_key}"] = round(float(ci[field_name]), 4)
+
     if telemetry is not None:
         telemetry.emit_eval(suite_name, model_ref.raw, aggregate)
 
     return {
         "suite": suite_name,
         "model": model_ref.raw,
+        "split": split,
         "seeds": seeds,
         "n": n,
         "aggregate": aggregate,
         "per_seed": per_seed,
         "out_dir": str(suite_dir),
     }
+
+
+def compare_suite_runs(suite_name: str, base_dir: Path, candidate_dir: Path) -> dict[str, dict[str, float | None]]:
+    """Paired candidate-minus-base difference of every `item_metrics` metric over the scenarios both runs scored."""
+    bench = get_benchmark(suite_name)
+    item_metrics: dict[str, ItemMetric] = getattr(bench, "item_metrics", {})
+    if not item_metrics:
+        raise ValueError(f"Suite {suite_name!r} writes no per-scenario records, so it cannot be compared pairwise.")
+    base_items, cand_items = load_items(base_dir), load_items(candidate_dir)
+    return {name: paired_bootstrap(base_items, cand_items, metric) for name, metric in item_metrics.items()}

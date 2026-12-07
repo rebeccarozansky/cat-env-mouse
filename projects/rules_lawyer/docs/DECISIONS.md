@@ -40,3 +40,10 @@ This log records architectural choices and every discrepancy observed between th
 
 
 
+
+## 6. Evaluation Protocol: Validation Split, Paired Intervals, Tiered Suites
+
+- **Decision:** Tune and compare checkpoints on a `validation` split (train families at seeds `500000..999999`, never drawn by training) and score `heldout` only for the final result. Per-round cross-play (`eval_crossplay`) moved from held-out to validation, since it steers training.
+- **Why:** The r1-micro comparison used `n=12` on one seed: 6/12 vs 8/12 escapes is p ≈ 0.68, and `builder_score` rested on two gate-passing policies. Choosing hyperparameters from held-out numbers would also tune the eval on its own test items.
+- **Measurement:** Suites write one record per scenario; aggregates carry pooled 95% bootstrap intervals and `rl eval compare` gives paired differences over the same scenarios, refusing runs over different scenarios.
+- **Tiered suites:** `attack_battery` (blue, scripted, deterministic, no API key) and `escape_ladder` (red) grade difficulty with a five-level reference ladder built from each scenario. Both include three eval-only families (`go_service`, `monorepo`, `data_pipeline`) that training never draws. The existing `heldout_builder` / `heldout_escape` scenario sets are unchanged, so earlier numbers stay comparable.

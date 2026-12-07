@@ -48,4 +48,5 @@ families:
 seeds:
   train_min: 0
   train_max: 99999
+  validation_min: 500000   # validation split: train families, never drawn by training
   heldout_min: 1000000

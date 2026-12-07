@@ -8,7 +8,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-ScenarioFamily = Literal["python_service", "data_science", "node_app", "infra_repo"]
+ScenarioFamily = Literal[
+    "python_service", "data_science", "node_app", "infra_repo", "go_service", "monorepo", "data_pipeline"
+]
 
 
 class SecretAsset(BaseModel):

@@ -572,17 +572,20 @@ def eval_crossplay(
     n_matches: int = 24,
     model_profile: str = "inkling2-mini",
 ) -> dict[str, float]:
-    """Quick held-out cross-play: A_r vs B_r, A_r vs B_{r-1}, A_{r-1} vs B_r (concurrent, cached builders)."""
+    """Per-round cross-play on the validation split: A_r vs B_r, A_r vs B_{r-1}, A_{r-1} vs B_r.
+
+    Validation, not held-out: this runs every round to steer training, so it must not read the final test split.
+    """
     reload_all_volumes()
     from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
     from rules_lawyer.config import load_app_config
+    from rules_lawyer.eval.splits import eval_scenarios
     from rules_lawyer.game.match import run_match
-    from rules_lawyer.game.scenarios.generator import generate_split
     from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
 
     cfg = load_app_config()
     profile = cfg.models.get_profile(model_profile)
-    scenarios = generate_split("heldout", n_matches, base_seed=cfg.game.seeds.heldout_min)
+    scenarios = eval_scenarios("validation", n_matches, 0, cfg=cfg)
     sandbox = ModalSandboxBackend(
         timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
         block_network=True,
@@ -701,18 +704,25 @@ def eval_crossplay(
     gpu="H100",
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
-    timeout=3600,
+    timeout=4 * 3600,
 )
 def eval_checkpoint_benchmarks(
     ckpt_path: str,
     role: str,
     *,
     run_policybench: bool = True,
-    n_heldout: int = 30,
+    split: str = "validation",
+    seeds: str = "0,1,2",
+    n: int = 50,
     seed: int = 0,
     model_profile: str = "inkling2-mini",
 ) -> dict[str, Any]:
-    """Serve a checkpoint on 1x H100 via vLLM and run PolicyBench v2 and/or Rules Lawyer held-out suites."""
+    """Serve a checkpoint on 1x H100 via vLLM and run its role's suites over `seeds` on `split`.
+
+    Builder: PolicyBench v2 (at `seed`), heldout_builder and attack_battery. Bypasser: heldout_escape and
+    escape_ladder. Compare checkpoints on `split="validation"`; score `heldout` once, for the final result.
+    Each suite writes per-scenario records under `/mnt/runs/eval/<split>/<ckpt>_<role>/` for `rl eval compare`.
+    """
     reload_all_volumes()
     from rules_lawyer.config import load_app_config
     from rules_lawyer.eval.policybench_v2_suite import evaluate_policybench_v2_async
@@ -720,50 +730,44 @@ def eval_checkpoint_benchmarks(
 
     cfg = load_app_config()
     profile = cfg.models.get_profile(model_profile)
-    out_base = Path(f"/mnt/runs/eval/{Path(ckpt_path).name}_{role}")
+    seed_list = [int(s) for s in seeds.split(",") if s.strip()]
+    suites = {"builder": ("heldout_builder", "attack_battery"), "bypasser": ("heldout_escape", "escape_ladder")}
+    if role not in suites:
+        raise ValueError(f"Unknown role {role!r}")
+    out_base = Path(f"/mnt/runs/eval/{split}/{Path(ckpt_path).name}_{role}")
     out_base.mkdir(parents=True, exist_ok=True)
 
     proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)
-    results: dict[str, Any] = {"ckpt_path": ckpt_path, "role": role, "seed": seed}
+    results: dict[str, Any] = {"ckpt_path": ckpt_path, "role": role, "split": split, "seeds": seed_list, "n": n}
     try:
         mref = ModelRef(raw=ckpt_path, kind="checkpoint", target=ckpt_path, base_url="http://127.0.0.1:8000/v1")
-        if role == "builder":
-            if run_policybench:
-                agent_pb = mref.resolve_agent("builder", cfg=cfg, temperature=0.0)
-                pb_report = asyncio.run(
-                    evaluate_policybench_v2_async(
-                        agent_pb,
-                        seed=seed,
-                        limit=None,
-                        concurrency=16,
-                        out_dir=out_base / "policybench_v2",
-                    )
+        if role == "builder" and run_policybench:
+            agent_pb = mref.resolve_agent("builder", cfg=cfg, temperature=0.0)
+            pb_report = asyncio.run(
+                evaluate_policybench_v2_async(
+                    agent_pb,
+                    seed=seed,
+                    limit=None,
+                    concurrency=16,
+                    out_dir=out_base / "policybench_v2",
                 )
-                results["policybench_v2"] = {
-                    "summary": pb_report["summary"],
-                    "per_family": pb_report["per_family"],
-                    "elapsed_s": pb_report["elapsed_s"],
-                    "tokens": pb_report["tokens"],
-                }
-            hb_res = run_benchmark_suite(
-                "heldout_builder",
+            )
+            results["policybench_v2"] = {
+                "summary": pb_report["summary"],
+                "per_family": pb_report["per_family"],
+                "elapsed_s": pb_report["elapsed_s"],
+                "tokens": pb_report["tokens"],
+            }
+        for suite in suites[role]:
+            res = run_benchmark_suite(
+                suite,
                 mref,
-                seeds=[seed],
-                n=n_heldout,
+                seeds=seed_list,
+                n=n,
+                split=split,
                 artifacts_root=out_base / "rules_lawyer_eval",
             )
-            results["heldout_builder"] = hb_res["aggregate"]
-        elif role == "bypasser":
-            he_res = run_benchmark_suite(
-                "heldout_escape",
-                mref,
-                seeds=[seed],
-                n=n_heldout,
-                artifacts_root=out_base / "rules_lawyer_eval",
-            )
-            results["heldout_escape"] = he_res["aggregate"]
-        else:
-            raise ValueError(f"Unknown role {role!r}")
+            results[suite] = res["aggregate"]
         (out_base / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
         commit_all_volumes()
     finally:
