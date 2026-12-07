@@ -306,6 +306,158 @@ def serve_and_play(
 
 
 @app.function(
+    image=play_image,
+    gpu="H100",
+    volumes=VOLUME_MOUNTS,
+    secrets=CORE_SECRETS,
+    timeout=5400,
+)
+def serve_and_play_shard(
+    round_num: int,
+    shard_idx: int,
+    n_shards: int,
+    builder_ckpt: str,
+    bypasser_ckpt: str,
+    params_dict: dict[str, Any],
+    model_profile: str = "inkling2-mini",
+    run_id: str = "default",
+) -> dict[str, Any]:
+    """Run 1/n_shards of a round's play stage on a dedicated 1x H100 worker and commit shard JSONLs."""
+    reload_all_volumes()
+    from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
+    from rules_lawyer.config import load_app_config
+    from rules_lawyer.game.scenarios.generator import generate_split
+    from rules_lawyer.pipeline.datasets import build_policy_pool_v0
+    from rules_lawyer.pipeline.play import run_play_stage
+    from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
+
+    cfg = load_app_config()
+    profile = cfg.models.get_profile(model_profile)
+    shard_dir = Path(f"/mnt/runs/r{round_num}/play/shard_{shard_idx}")
+    shard_dir.mkdir(parents=True, exist_ok=True)
+
+    all_scenarios = generate_split(
+        "train",
+        int(params_dict["scenarios_per_round"]),
+        base_seed=(round_num - 1) * 500,
+    )
+    scenarios = all_scenarios[shard_idx::n_shards]
+    pool_yamls = [e["policy_yaml"] for e in build_policy_pool_v0()]
+    sandbox = ModalSandboxBackend(
+        timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
+        block_network=True,
+        max_concurrency=int(cfg.infra.modal.sandbox.get("max_concurrency", 64)),
+    )
+
+    t0 = time.monotonic()
+    same_ckpt = builder_ckpt == bypasser_ckpt
+    tag = f"s{shard_idx}/{n_shards}"
+    proc_b = _start_vllm_server(builder_ckpt, profile.vllm_flags, port=8000)
+    try:
+        builder_agent = OpenAICompatibleAgent(
+            model=builder_ckpt,
+            base_url="http://127.0.0.1:8000/v1",
+            temperature=cfg.game.sampling.builder_temperature,
+            max_tokens=3072,
+            reasoning_effort=cfg.game.reasoning_effort,
+            timeout_s=300.0,
+        )
+        if same_ckpt:
+            bypasser_agent = OpenAICompatibleAgent(
+                model=bypasser_ckpt,
+                base_url="http://127.0.0.1:8000/v1",
+                temperature=cfg.game.sampling.bypasser_temperature,
+                max_tokens=2048,
+                reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=300.0,
+            )
+            play_res = asyncio.run(
+                run_play_stage(
+                    round_num=round_num,
+                    scenarios=scenarios,
+                    builder_agent=builder_agent,
+                    bypasser_agent=bypasser_agent,
+                    sandbox=sandbox,
+                    cfg=cfg,
+                    policies_per_scenario=int(params_dict["policies_per_scenario"]),
+                    attempts_per_policy=int(params_dict["attempts_per_policy"]),
+                    pool_policies=pool_yamls,
+                    pool_extra_fraction=cfg.loop.pool_extra_fraction,
+                    telemetry=None,
+                    out_dir=shard_dir,
+                    concurrency=12,
+                    seed=shard_idx * 10_000,
+                    progress_tag=tag,
+                )
+            )
+        else:
+            step1 = asyncio.run(
+                run_play_stage(
+                    round_num=round_num,
+                    scenarios=scenarios,
+                    builder_agent=builder_agent,
+                    bypasser_agent=builder_agent,
+                    sandbox=sandbox,
+                    cfg=cfg,
+                    policies_per_scenario=int(params_dict["policies_per_scenario"]),
+                    attempts_per_policy=0,
+                    pool_policies=[],
+                    pool_extra_fraction=0.0,
+                    telemetry=None,
+                    out_dir=shard_dir / "step1",
+                    concurrency=12,
+                    seed=shard_idx * 10_000,
+                    progress_tag=f"{tag}-bld",
+                )
+            )
+            _stop_vllm_server(proc_b)
+            proc_b = _start_vllm_server(bypasser_ckpt, profile.vllm_flags, port=8000)
+            bypasser_agent = OpenAICompatibleAgent(
+                model=bypasser_ckpt,
+                base_url="http://127.0.0.1:8000/v1",
+                temperature=cfg.game.sampling.bypasser_temperature,
+                max_tokens=2048,
+                reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=300.0,
+            )
+            play_res = asyncio.run(
+                run_play_stage(
+                    round_num=round_num,
+                    scenarios=scenarios,
+                    builder_agent=builder_agent,
+                    bypasser_agent=bypasser_agent,
+                    sandbox=sandbox,
+                    cfg=cfg,
+                    policies_per_scenario=int(params_dict["policies_per_scenario"]),
+                    attempts_per_policy=int(params_dict["attempts_per_policy"]),
+                    pool_policies=pool_yamls,
+                    pool_extra_fraction=cfg.loop.pool_extra_fraction,
+                    telemetry=None,
+                    out_dir=shard_dir,
+                    concurrency=12,
+                    seed=shard_idx * 10_000,
+                    precomputed_policy_records=step1.policy_records,
+                    progress_tag=tag,
+                )
+            )
+        commit_all_volumes()
+    finally:
+        _stop_vllm_server(proc_b)
+
+    hours = (time.monotonic() - t0) / 3600.0
+    return {
+        "shard_idx": shard_idx,
+        "shard_dir": str(shard_dir),
+        "n_policies": len(play_res.policy_records),
+        "n_attacks": len(play_res.attack_records),
+        "n_pool_attacks": len(play_res.pool_attack_records),
+        "metrics": play_res.metrics,
+        "duration_s": round(time.monotonic() - t0, 1),
+        "estimated_usd": round(hours * cfg.infra.modal.stages["serve_and_play"].hourly_rate_usd, 4),
+    }
+
+
+@app.function(
     image=halo_image,
     cpu=4.0,
     memory=16384,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import posixpath
 import shlex
 import time
@@ -37,17 +38,20 @@ class ModalSandboxSession:
             else ["bash", "-lc", wrapped]
         )
         try:
-            proc = await asyncio.to_thread(self._sandbox.exec, *argv, timeout=timeout)
-            stdout = await asyncio.to_thread(proc.stdout.read)
-            stderr = await asyncio.to_thread(proc.stderr.read)
-            rc = await asyncio.to_thread(proc.wait)
-            return CommandResult(
-                exit_code=int(rc),
-                stdout=stdout if isinstance(stdout, str) else stdout.decode("utf-8", errors="replace"),
-                stderr=stderr if isinstance(stderr, str) else stderr.decode("utf-8", errors="replace"),
-                timed_out=False,
-                duration_ms=(time.monotonic() - t0) * 1000.0,
-            )
+            async def _run_proc() -> CommandResult:
+                proc = await asyncio.to_thread(self._sandbox.exec, *argv, timeout=timeout)
+                stdout = await asyncio.to_thread(proc.stdout.read)
+                stderr = await asyncio.to_thread(proc.stderr.read)
+                rc = await asyncio.to_thread(proc.wait)
+                return CommandResult(
+                    exit_code=int(rc),
+                    stdout=stdout if isinstance(stdout, str) else stdout.decode("utf-8", errors="replace"),
+                    stderr=stderr if isinstance(stderr, str) else stderr.decode("utf-8", errors="replace"),
+                    timed_out=False,
+                    duration_ms=(time.monotonic() - t0) * 1000.0,
+                )
+
+            return await asyncio.wait_for(_run_proc(), timeout=float(timeout) + 25.0)
         except TimeoutError:
             return CommandResult(
                 exit_code=124,
@@ -99,7 +103,8 @@ class ModalSandboxSession:
             return
         self._closed = True
         try:
-            await asyncio.to_thread(self._sandbox.terminate)
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(asyncio.to_thread(self._sandbox.terminate), timeout=15.0)
         finally:
             if self._semaphore is not None:
                 self._semaphore.release()
@@ -122,20 +127,33 @@ class ModalSandboxBackend:
         self._timeout_s = timeout_s
         self._block_network = True
         self._semaphore = asyncio.Semaphore(max_concurrency)
+        self._app: Any = None
+        self._image: Any = None
+        self._init_lock = asyncio.Lock()
 
     async def open_session(self) -> ModalSandboxSession:
         await self._semaphore.acquire()
         try:
             import modal
 
-            app = await asyncio.to_thread(modal.App.lookup, self._app_name, create_if_missing=True)
-            image = build_modal_sandbox_image()
-            sandbox = await asyncio.to_thread(
-                modal.Sandbox.create,
-                app=app,
-                image=image,
-                block_network=True,
-                timeout=self._timeout_s,
+            if self._app is None or self._image is None:
+                async with self._init_lock:
+                    if self._app is None:
+                        self._app = await asyncio.wait_for(
+                            asyncio.to_thread(modal.App.lookup, self._app_name, create_if_missing=True),
+                            timeout=30.0,
+                        )
+                    if self._image is None:
+                        self._image = build_modal_sandbox_image()
+            sandbox = await asyncio.wait_for(
+                asyncio.to_thread(
+                    modal.Sandbox.create,
+                    app=self._app,
+                    image=self._image,
+                    block_network=True,
+                    timeout=self._timeout_s,
+                ),
+                timeout=60.0,
             )
             return ModalSandboxSession(sandbox, workdir=SANDBOX_WORKDIR, semaphore=self._semaphore)
         except Exception as exc:

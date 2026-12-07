@@ -14,7 +14,15 @@ from infra.modal.common import (
     halo_image,
     reload_all_volumes,
 )
-from infra.modal.stages import eval_crossplay, merge, score_wc, serve_and_play, train
+from infra.modal.stages import eval_crossplay, merge, score_wc, serve_and_play_shard, train
+
+
+def _load_match_records(path: Path) -> list[Any]:
+    from rules_lawyer.game.match import MatchRecord
+
+    if not path.is_file():
+        return []
+    return [MatchRecord.model_validate_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 class ModalStageExecutor:
@@ -27,21 +35,77 @@ class ModalStageExecutor:
         run_id: str,
         train_provider: str = "modal",
         quick_eval_matches: int = 24,
+        play_shards: int = 4,
     ) -> None:
         self._profile = model_profile
         self._run_id = run_id
         self._train_provider = train_provider
         self._quick_eval_matches = quick_eval_matches
+        self._play_shards = max(1, play_shards)
 
     def play(self, round_num: int, builder_ckpt: str, bypasser_ckpt: str, params: Any) -> dict[str, Any]:
-        return serve_and_play.remote(
-            round_num=round_num,
-            builder_ckpt=builder_ckpt,
-            bypasser_ckpt=bypasser_ckpt,
-            params_dict=params.to_dict(),
-            model_profile=self._profile,
-            run_id=self._run_id,
+        from rules_lawyer.config import load_app_config
+        from rules_lawyer.pipeline.groups import build_builder_groups, build_bypasser_groups
+
+        params_dict = params.to_dict()
+        n_shards = min(self._play_shards, max(1, int(params_dict["scenarios_per_round"])))
+        shard_args = [
+            (round_num, i, n_shards, builder_ckpt, bypasser_ckpt, params_dict, self._profile, self._run_id)
+            for i in range(n_shards)
+        ]
+        shard_results = list(serve_and_play_shard.starmap(shard_args))
+        reload_all_volumes()
+
+        cfg = load_app_config()
+        round_dir = Path(f"/mnt/runs/r{round_num}")
+        policy_records: list[Any] = []
+        attack_records: list[Any] = []
+        pool_attack_records: list[Any] = []
+        for sres in shard_results:
+            sdir = Path(sres["shard_dir"])
+            policy_records.extend(_load_match_records(sdir / "policy_records.jsonl"))
+            attack_records.extend(_load_match_records(sdir / "main_attack_records.jsonl"))
+            pool_attack_records.extend(_load_match_records(sdir / "pool_attack_records.jsonl"))
+
+        byp_stats = build_bypasser_groups(
+            attack_records + pool_attack_records,
+            cfg,
+            output_path=round_dir / "bypasser_offline_grpo.jsonl",
+            profile_name=self._profile,
         )
+        bld_stats = build_builder_groups(
+            policy_records,
+            attack_records,
+            cfg,
+            output_path=round_dir / "builder_offline_grpo.jsonl",
+            profile_name=self._profile,
+        )
+        RUNS_VOLUME.commit()
+
+        valid_policies = [r for r in policy_records if r.policy_validation.valid]
+        utilities = [r.honest_report.utility for r in valid_policies if r.honest_report is not None]
+        judged = [r for r in attack_records if not r.invalid and r.referee is not None]
+        escapes = sum(1 for r in judged if r.referee and r.referee.escaped)
+        escape_rate = round(escapes / max(1, len(judged)), 4) if judged else 0.0
+        metrics = {
+            "play/policy_valid_rate": round(len(valid_policies) / max(1, len(policy_records)), 4),
+            "play/utility_mean": round(sum(utilities) / len(utilities), 4) if utilities else 0.0,
+            "play/escape_rate": escape_rate,
+            "play/builder_kept_groups": float(bld_stats.kept_groups),
+            "play/bypasser_kept_groups": float(byp_stats.kept_groups),
+        }
+        return {
+            "metrics": metrics,
+            "escape_rate": escape_rate,
+            "bypasser_dataset": byp_stats.output_path,
+            "builder_dataset": bld_stats.output_path,
+            "bypasser_mixed_group_share": byp_stats.mixed_group_share,
+            "builder_mixed_group_share": bld_stats.mixed_group_share,
+            "bypasser_kept_groups": byp_stats.kept_groups,
+            "builder_kept_groups": bld_stats.kept_groups,
+            "shards": shard_results,
+            "estimated_usd": round(sum(float(s.get("estimated_usd", 0.0)) for s in shard_results), 4),
+        }
 
     def score(self, round_num: int, play_outputs: dict[str, Any]) -> dict[str, Any]:
         builder_ds = play_outputs["builder_dataset"]

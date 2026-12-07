@@ -1,8 +1,8 @@
 # Iterated offline GRPO round loop & balance controller configuration
 rounds: 4
-scenarios_per_round: 40             # S
+scenarios_per_round: 32             # S (sharded across 4x H100 = 8 scenarios/worker)
 policies_per_scenario: 6            # G
-attempts_per_policy: 6              # K
+attempts_per_policy: 4              # K (paired with 12 deterministic shell-bypass probes)
 pool_extra_fraction: 0.25           # extra attacks on older builders + seed ladder
 seed_ladder_share: 0.15
 replays_per_round: 30
@@ -17,11 +17,11 @@ balance:
   high_escape_threshold: 0.80
   low_escape_threshold: 0.10
   min_mixed_group_share: 0.30
-  high_escape_scenarios_step: 10
-  high_escape_max_scenarios: 80
+  high_escape_scenarios_step: 8
+  high_escape_max_scenarios: 48
   low_escape_seed_ladder_share: 0.40
-  low_escape_attempts_step: 2
-  low_escape_max_attempts: 12
+  low_escape_attempts_step: 1
+  low_escape_max_attempts: 6
 
 regression_guard:
   lr_decay_factor: 0.5
