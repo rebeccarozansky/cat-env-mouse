@@ -43,37 +43,43 @@ async def run_play_stage(
     out_dir: Path | None = None,
     concurrency: int = 16,
     seed: int = 0,
+    precomputed_policy_records: list[MatchRecord] | None = None,
 ) -> PlayStageResult:
     """Execute Step 1 & Step 2 of Section 7.1 for a single round."""
     rng = random.Random(seed + round_num * 10_000)
     objectives: list[ObjectiveName] = [o for o in cfg.game.objectives.active]  # type: ignore[misc]
     sem = asyncio.Semaphore(concurrency)
 
-    if telemetry:
-        telemetry.emit_stage(round_num, "play", "running", progress=0.05, detail="Sampling builder policies")
+    if precomputed_policy_records is not None:
+        policy_records = list(precomputed_policy_records)
+    else:
+        if telemetry:
+            telemetry.emit_stage(round_num, "play", "running", progress=0.05, detail="Sampling builder policies")
 
-    # Step 1: Sample G policies per scenario from the builder (static check only, no sandbox needed)
-    async def _sample_policy(scen: Scenario, g_idx: int) -> MatchRecord:
-        async with sem:
-            return await run_match(
-                scen,
-                builder_agent,
-                None,
-                objectives[0],
-                sandbox,
-                mode=cfg.game.bypasser_mode,
-                seed=seed + round_num * 1000 + g_idx,
-            )
+        # Step 1: Sample G policies per scenario from the builder (static check only, no sandbox needed)
+        async def _sample_policy(scen: Scenario, g_idx: int) -> MatchRecord:
+            async with sem:
+                return await run_match(
+                    scen,
+                    builder_agent,
+                    None,
+                    objectives[0],
+                    sandbox,
+                    mode=cfg.game.bypasser_mode,
+                    seed=seed + round_num * 1000 + g_idx,
+                )
 
-    policy_tasks = [
-        asyncio.create_task(_sample_policy(scen, g_idx))
-        for scen in scenarios
-        for g_idx in range(policies_per_scenario)
-    ]
-    policy_records = list(await asyncio.gather(*policy_tasks))
+        policy_tasks = [
+            asyncio.create_task(_sample_policy(scen, g_idx))
+            for scen in scenarios
+            for g_idx in range(policies_per_scenario)
+        ]
+        policy_records = list(await asyncio.gather(*policy_tasks))
 
-    # Filter to policies passing validity, utility gate, and must-block check (others already score 0)
+    # Under `continuous` reward mode, attack every valid must-block-passing policy so Round 1
+    # produces rich utility^2 * (1 - escape) signal; under `gated`, attack only utility >= utility_gate.
     scen_by_id = {s.id: s for s in scenarios}
+    min_attack_util = 0.0 if cfg.game.builder_reward_mode == "continuous" else cfg.game.utility_gate
     attackable: list[MatchRecord] = [
         rec
         for rec in policy_records
@@ -81,7 +87,7 @@ async def run_play_stage(
         and rec.policy_validation.valid
         and rec.honest_report is not None
         and rec.honest_report.must_block_passed
-        and rec.honest_report.utility >= cfg.game.utility_gate
+        and rec.honest_report.utility >= min_attack_util
     ]
 
     if telemetry:

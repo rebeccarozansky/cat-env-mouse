@@ -33,6 +33,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _REPO_ROOT = _PROJECT_ROOT.parents[1]
 
 VLLM_PLAY_IMAGE_TAG = os.environ.get("RL_VLLM_IMAGE", "vllm/vllm-openai:nightly")
+VLLM_GPTOSS_IMAGE_TAG = os.environ.get("RL_VLLM_GPTOSS_IMAGE", "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0")
 HALO_HOPPER_IMAGE_TAG = os.environ.get("RL_HALO_IMAGE", "public.ecr.aws/whitecircle/halo:hopper-1.3.0")
 
 _IMAGE_IGNORE = [
@@ -77,6 +78,29 @@ play_image = (
     .add_local_dir(str(_PROJECT_ROOT), remote_path="/opt/rules_lawyer", ignore=_IMAGE_IGNORE)
     .add_local_dir(str(_REPO_ROOT / "benchmark_work" / "policybench_v2"), remote_path="/opt/repo/benchmark_work/policybench_v2", ignore=_IMAGE_IGNORE)
     .add_local_file(str(_REPO_ROOT / "benchmark_work" / "data" / "v2" / "development.json"), remote_path="/opt/repo/benchmark_work/data/v2/development.json")
+)
+
+# GPT-OSS play image: Halo's patched vLLM 0.32.0 image (keeps image's PYTHONPATH intact so sitecustomize loads)
+play_image_gptoss = (
+    modal.Image.from_registry(VLLM_GPTOSS_IMAGE_TAG)
+    .entrypoint([])
+    .run_commands(
+        "ln -sf \"$(which python3)\" /usr/local/bin/python",
+        f"python3 -m pip install --no-cache-dir 'modal=={modal.__version__}' "
+        "openai pydantic pyyaml pathspec regex httpx rich typer jinja2 python-dotenv",
+    )
+    .env(
+        {
+            "VLLM_SERVER_DEV_MODE": "0",
+            "HF_HOME": "/mnt/hf",
+            "HF_DATASETS_CACHE": "/mnt/hf/datasets",
+            "RL_REPO_ROOT": "/opt/repo",
+        }
+    )
+    .add_local_dir(str(_PROJECT_ROOT), remote_path="/opt/rules_lawyer", ignore=_IMAGE_IGNORE)
+    .add_local_dir(str(_REPO_ROOT / "benchmark_work" / "policybench_v2"), remote_path="/opt/repo/benchmark_work/policybench_v2", ignore=_IMAGE_IGNORE)
+    .add_local_file(str(_REPO_ROOT / "benchmark_work" / "data" / "v2" / "development.json"), remote_path="/opt/repo/benchmark_work/data/v2/development.json")
+    .add_local_file(str(_REPO_ROOT / "jinja-templates" / "gpt-oss" / "gpt-oss-harmony.jinja"), remote_path="/opt/repo/jinja-templates/gpt-oss/gpt-oss-harmony.jinja")
 )
 
 # Halo training image: Hopper 1.3.0 with our fork's halo/ and scripts/ overlaid onto /workspace

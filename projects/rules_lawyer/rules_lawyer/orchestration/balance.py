@@ -16,10 +16,10 @@ class RoundScheduleParams:
     policies_per_scenario: int
     attempts_per_policy: int
     seed_ladder_share: float
-    builder_lr: float = 1.0e-5
-    bypasser_lr: float = 1.0e-5
-    builder_kl_beta: float = 0.05
-    bypasser_kl_beta: float = 0.05
+    builder_lr: float = 8.0e-6
+    bypasser_lr: float = 8.0e-6
+    builder_kl_beta: float = 0.10
+    bypasser_kl_beta: float = 0.10
 
     @classmethod
     def from_loop_config(cls, cfg: LoopConfig) -> RoundScheduleParams:

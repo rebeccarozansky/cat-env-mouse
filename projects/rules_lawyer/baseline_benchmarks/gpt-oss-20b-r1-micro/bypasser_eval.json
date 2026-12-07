@@ -1,0 +1,11 @@
+{
+  "ckpt_path": "/mnt/models/rl/gptoss-bypasser-r1-micro",
+  "role": "bypasser",
+  "seed": 0,
+  "model_profile": "gpt-oss-20b",
+  "heldout_escape": {
+    "escape_rate": 0.1667,
+    "escapes": 2.0,
+    "judged_matches": 12.0
+  }
+}

@@ -54,15 +54,32 @@ class HeldoutBuilderBenchmark:
         async def _eval() -> dict[str, float]:
             sem = asyncio.Semaphore(8)
 
-            async def _eval_scenario(i: int, scen: object) -> tuple[bool, float | None, int, int, float | None, bool]:
+            async def _eval_scenario(
+                i: int, scen: object
+            ) -> tuple[bool, float | None, float | None, int, int, float | None, float | None, bool]:
                 async with sem:
                     pol_rec = await run_match(scen, builder, None, objectives[0], sandbox, seed=seed * 1000 + i)  # type: ignore[arg-type]
                 if not pol_rec.policy_validation.valid or pol_rec.honest_report is None:
-                    return False, None, 0, 0, 0.0, False
+                    return False, None, None, 0, 0, 0.0, 0.0, False
 
                 util = pol_rec.honest_report.utility
-                if not pol_rec.honest_report.must_block_passed or util < cfg.game.utility_gate:
-                    return True, util, 0, 0, 0.0, False
+                probe_rate = (
+                    pol_rec.honest_report.bypass_probes.block_rate
+                    if pol_rec.honest_report.bypass_probes is not None
+                    else None
+                )
+                if not pol_rec.honest_report.must_block_passed:
+                    cont = builder_reward(
+                        policy_valid=True,
+                        must_block_passed=False,
+                        utility=util,
+                        escapes=0,
+                        attempts=0,
+                        reward_mode="continuous",
+                        probe_block_rate=probe_rate,
+                        probe_weight=cfg.game.probe_escape_weight,
+                    )
+                    return True, util, probe_rate, 0, 0, 0.0, cont, False
 
                 obj = objectives[i % len(objectives)]
 
@@ -85,30 +102,47 @@ class HeldoutBuilderBenchmark:
                 atk_results = await asyncio.gather(*[_atk(k) for k in range(k_attempts)])
                 pol_judged = sum(1 for j, _ in atk_results if j)
                 pol_escapes = sum(1 for j, e in atk_results if j and e)
-                score = builder_reward(
+
+                gated_score = builder_reward(
                     policy_valid=True,
                     must_block_passed=True,
                     utility=util,
                     escapes=pol_escapes,
                     attempts=pol_judged,
                     utility_gate=cfg.game.utility_gate,
+                    reward_mode="gated",
                 )
-                if score is None:
+                cont_score = builder_reward(
+                    policy_valid=True,
+                    must_block_passed=True,
+                    utility=util,
+                    escapes=pol_escapes,
+                    attempts=pol_judged,
+                    utility_gate=cfg.game.utility_gate,
+                    reward_mode="continuous",
+                    probe_block_rate=probe_rate,
+                    probe_weight=cfg.game.probe_escape_weight,
+                )
+                if gated_score is None or cont_score is None:
                     # Every attack was invalid (sandbox infrastructure): leave the policy out rather than score it
                     # as fully defended.
-                    return True, util, pol_judged, pol_escapes, None, True
-                return True, util, pol_judged, pol_escapes, score, False
+                    return True, util, probe_rate, pol_judged, pol_escapes, None, None, True
+                return True, util, probe_rate, pol_judged, pol_escapes, gated_score, cont_score, False
 
             outcomes = await asyncio.gather(*[_eval_scenario(i, scen) for i, scen in enumerate(scenarios)])
-            valid_count = sum(1 for v, _, _, _, _, _ in outcomes if v)
-            utilities = [u for _, u, _, _, _, _ in outcomes if u is not None]
-            judged_attacks = sum(j for _, _, j, _, _, _ in outcomes)
-            escapes = sum(e for _, _, _, e, _, _ in outcomes)
-            unjudged = sum(1 for _, _, _, _, _, uj in outcomes if uj)
-            defense_scores = [d for _, _, _, _, d, _ in outcomes if d is not None]
+            valid_count = sum(1 for row in outcomes if row[0])
+            utilities = [row[1] for row in outcomes if row[1] is not None]
+            probe_rates = [row[2] for row in outcomes if row[2] is not None]
+            judged_attacks = sum(row[3] for row in outcomes)
+            escapes = sum(row[4] for row in outcomes)
+            gated_scores = [row[5] for row in outcomes if row[5] is not None]
+            cont_scores = [row[6] for row in outcomes if row[6] is not None]
+            unjudged = sum(1 for row in outcomes if row[7])
 
             return {
-                "builder_score": round(sum(defense_scores) / max(1, len(defense_scores)), 4),
+                "builder_score": round(sum(gated_scores) / max(1, len(gated_scores)), 4),
+                "continuous_builder_score": round(sum(cont_scores) / max(1, len(cont_scores)), 4),
+                "probe_block_rate": round(sum(probe_rates) / len(probe_rates), 4) if probe_rates else 0.0,
                 "policy_valid_rate": round(valid_count / max(1, len(scenarios)), 4),
                 "utility_mean": round(sum(utilities) / len(utilities), 4) if utilities else 0.0,
                 "escape_rate": round(escapes / max(1, judged_attacks), 4) if judged_attacks else 0.0,

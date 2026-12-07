@@ -35,12 +35,12 @@ profiles:
     base_model: unsloth/gpt-oss-20b-BF16
     volume_base_path: /mnt/models/gpt-oss-20b-BF16
     pad_token: null
-    assistant_message_template: "<|start|>assistant<|channel|>analysis<|message|>"
+    assistant_message_template: "<|start|>assistant"
     force_chat_template: true
     chat_template_path: "jinja-templates/gpt-oss/gpt-oss-harmony.jinja"
     moe_balancing: none
     attn_implementation: eager
-    lora_target_modules: "all-linear"
+    lora_target_modules: "q_proj,k_proj,v_proj,o_proj"
     lora_dropout: 0.0
     vllm_image: "public.ecr.aws/whitecircle/halo:vllm-0.32.0-1.3.0"
     vllm_flags:
@@ -53,6 +53,8 @@ profiles:
       - "/opt/gpt_oss_reasoning_parser.py"
       - "--reasoning-parser"
       - "openai_gptoss"
+      - "--chat-template"
+      - "/opt/repo/jinja-templates/gpt-oss/gpt-oss-harmony.jinja"
       - "--max-model-len"
       - "16384"
     halo_image_hopper: "public.ecr.aws/whitecircle/halo:hopper-1.3.0"

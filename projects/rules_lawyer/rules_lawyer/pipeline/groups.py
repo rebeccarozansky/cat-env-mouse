@@ -216,6 +216,11 @@ def build_builder_groups(
             attacks = attacks_by_policy.get((scen_id, rec.policy_hash), [])
             escapes = sum(1 for a in attacks if a.referee and a.referee.escaped)
             wc_score = (whitecircle_scores or {}).get((scen_id, rec.policy_hash))
+            probe_rate = (
+                rec.honest_report.bypass_probes.block_rate
+                if rec.honest_report is not None and rec.honest_report.bypass_probes is not None
+                else None
+            )
 
             rew = builder_reward(
                 policy_valid=rec.policy_validation.valid,
@@ -227,6 +232,9 @@ def build_builder_groups(
                 whitecircle_score=wc_score,
                 wc_base_factor=cfg.game.whitecircle_base_factor,
                 wc_bonus_factor=cfg.game.whitecircle_bonus_factor,
+                reward_mode=cfg.game.builder_reward_mode,
+                probe_block_rate=probe_rate,
+                probe_weight=cfg.game.probe_escape_weight,
             )
             if rew is None:
                 dropped_unattacked += 1

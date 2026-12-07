@@ -131,6 +131,7 @@ def test_round_runner_is_resumable_and_prunes_old_checkpoints(tmp_path: Path) ->
     assert ledger.spent_by_provider("modal") > 0
 
     # Checkpoint card & retention pruning (keep_last=3 across 4 rounds)
+    cfg.loop.keep_last_merged_rounds = 3
     for r in range(2, 5):
         run_single_round(round_num=r, cfg=cfg, executor=executor, ledger=ledger, registry=registry, params=params, telemetry=telemetry)
     assert not (tmp_path / "ckpts" / "builder-r1").exists()

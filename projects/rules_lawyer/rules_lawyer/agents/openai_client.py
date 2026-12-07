@@ -59,6 +59,8 @@ class OpenAICompatibleAgent:
         if tools:
             kwargs["tools"] = tools
             kwargs["tool_choice"] = "auto"
+            if "gpt-oss" in self.model_id.lower() and not self._is_openrouter:
+                kwargs["stop"] = ["<|call|>"]
 
         extra_body: dict[str, Any] = {}
         if self.reasoning_effort:

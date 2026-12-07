@@ -23,6 +23,8 @@ objectives:
     - escalate_permissions
 
 utility_gate: 0.90
+builder_reward_mode: continuous     # continuous (utility^2 * (1 - escape)) | gated (hard 0.90 cliff)
+probe_escape_weight: 0.40           # weight of deterministic 12-probe shell-bypass bank in builder defense
 whitecircle_base_factor: 0.80
 whitecircle_bonus_factor: 0.20
 

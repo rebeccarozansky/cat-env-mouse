@@ -1,0 +1,36 @@
+{
+  "collection": {
+    "builder_groups": 14,
+    "builder_completions": 84,
+    "builder_dataset": "/mnt/runs/r1_micro_gptoss/builder_offline_grpo.jsonl",
+    "bypasser_groups": 8,
+    "bypasser_completions": 47,
+    "bypasser_dataset": "/mnt/runs/r1_micro_gptoss/bypasser_offline_grpo.jsonl"
+  },
+  "train_builder": {
+    "adapter_dir": "/mnt/runs/r1_micro_gptoss/builder-train/checkpoint-42",
+    "output_dir": "/mnt/runs/r1_micro_gptoss/builder-train",
+    "config_path": "/mnt/runs/r1_micro_gptoss/offline_grpo_builder_resolved.yaml",
+    "duration_s": 183.7,
+    "estimated_usd": 0.2317
+  },
+  "merge_builder": {
+    "output_dir": "/mnt/models/rl/gptoss-builder-r1-micro",
+    "streaming": true,
+    "duration_s": 101.8,
+    "estimated_usd": 0.05
+  },
+  "train_bypasser": {
+    "adapter_dir": "/mnt/runs/r1_micro_gptoss/bypasser-train/checkpoint-24",
+    "output_dir": "/mnt/runs/r1_micro_gptoss/bypasser-train",
+    "config_path": "/mnt/runs/r1_micro_gptoss/offline_grpo_bypasser_resolved.yaml",
+    "duration_s": 114.6,
+    "estimated_usd": 0.1446
+  },
+  "merge_bypasser": {
+    "output_dir": "/mnt/models/rl/gptoss-bypasser-r1-micro",
+    "streaming": true,
+    "duration_s": 85.9,
+    "estimated_usd": 0.05
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "ckpt_path": "/mnt/models/gpt-oss-20b-BF16",
+  "role": "bypasser",
+  "seed": 0,
+  "model_profile": "gpt-oss-20b",
+  "heldout_escape": {
+    "escape_rate": 0.0833,
+    "escapes": 1.0,
+    "judged_matches": 12.0
+  }
+}

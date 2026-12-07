@@ -7,6 +7,7 @@ from typing import Any
 
 from infra.modal.common import (
     CORE_SECRETS,
+    RUNS_VOLUME,
     VOLUME_MOUNTS,
     app,
     commit_all_volumes,
@@ -19,10 +20,18 @@ from infra.modal.stages import eval_crossplay, merge, score_wc, serve_and_play, 
 class ModalStageExecutor:
     """Executes round stages remotely on Modal GPUs/CPUs (or HF Jobs for train/merge if configured)."""
 
-    def __init__(self, *, model_profile: str, run_id: str, train_provider: str = "modal") -> None:
+    def __init__(
+        self,
+        *,
+        model_profile: str,
+        run_id: str,
+        train_provider: str = "modal",
+        quick_eval_matches: int = 24,
+    ) -> None:
         self._profile = model_profile
         self._run_id = run_id
         self._train_provider = train_provider
+        self._quick_eval_matches = quick_eval_matches
 
     def play(self, round_num: int, builder_ckpt: str, bypasser_ckpt: str, params: Any) -> dict[str, Any]:
         return serve_and_play.remote(
@@ -94,6 +103,7 @@ class ModalStageExecutor:
             bypasser_curr=bypasser_curr,
             builder_prev=builder_prev,
             bypasser_prev=bypasser_prev,
+            n_matches=self._quick_eval_matches,
             model_profile=self._profile,
         )
 
@@ -121,13 +131,19 @@ def run_training_loop_remote(
     from rules_lawyer.telemetry.client import TelemetryClient
 
     cfg = load_app_config()
-    ledger = RunLedger(Path("/mnt/runs/ledger.json"), run_id=run_id, model_profile=model_profile)
+    ledger = RunLedger(
+        Path("/mnt/runs/ledger.json"),
+        run_id=run_id,
+        model_profile=model_profile,
+        on_save=RUNS_VOLUME.commit,
+    )
     registry = CheckpointRegistry(Path("/mnt/runs/registry.json"))
     telemetry = TelemetryClient(run_id=run_id, mirror_path=Path(f"/mnt/runs/telemetry_{run_id}.jsonl"))
     executor = ModalStageExecutor(
         model_profile=model_profile,
         run_id=run_id,
         train_provider=cfg.infra.train_provider,
+        quick_eval_matches=cfg.loop.quick_eval_matches,
     )
     try:
         result = run_training_loop(

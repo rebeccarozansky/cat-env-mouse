@@ -565,7 +565,7 @@ function renderMasthead(data) {
 
 function renderKPIs(data) {
   const baseV = data.runs.find(r => r.id === 'base_vllm');
-  const rl = [...data.runs].reverse().find(r => r.kind === 'rl');
+  const rl = [...data.runs].reverse().find(r => r.id.startsWith('rl_'));
   const d = data.deltas_vllm || {};
 
   const cards = [
@@ -629,13 +629,15 @@ function renderOverviewTable(data) {
   const thead = `<thead><tr>
     <th>Benchmark &amp; Metric</th>
     ${cols.map(c => `<th class="num">${c.short_label}</th>`).join('')}
-    <th class="num">RL Δ (vs H100 vLLM)</th>
+    <th class="num">Mini RL Δ</th>
+    <th class="num">gpt-oss RL Δ</th>
   </tr></thead>`;
 
   const tbody = `<tbody>${rows.map(row => `<tr>
     <td>${row.label}</td>
     ${cols.map(c => `<td class="num">${pct(row.get(c))}</td>`).join('')}
     <td class="num">${row.deltaKey ? fmtDelta(data.deltas_vllm?.[row.deltaKey]) : '<span class="delta flat">—</span>'}</td>
+    <td class="num">${row.deltaKey ? fmtDelta(data.deltas_gptoss?.[row.deltaKey]) : '<span class="delta flat">—</span>'}</td>
   </tr>`).join('')}</tbody>`;
 
   document.getElementById('overview-table').innerHTML = thead + tbody;
@@ -643,7 +645,7 @@ function renderOverviewTable(data) {
 
 function renderSlopeChart(data) {
   const baseV = data.runs.find(r => r.id === 'base_vllm');
-  const rl = [...data.runs].reverse().find(r => r.kind === 'rl');
+  const rl = [...data.runs].reverse().find(r => r.id.startsWith('rl_'));
   if (!baseV || !rl) return;
 
   const items = [
@@ -727,16 +729,22 @@ function renderParetoChart(data) {
     svg += `<text x="${cx + dx}" y="${cy + dy}" font-size="10" fill="#68645C">${name}</text>`;
   });
 
-  // Our 3 Inkling-2-Mini points with vertical CI whiskers
+  // Our model points with vertical CI whiskers
   const styles = {
-    base_openrouter: { color: '#9A6700', dx: -124, dy: 4, label: 'Base (OR) 91.7%' },
-    base_vllm: { color: '#1D4ED8', dx: -136, dy: -2, label: 'Base (vLLM) 95.8%' },
-    rl_r1: { color: '#111827', dx: -136, dy: 12, label: 'RL r1-micro 87.5%' },
+    base_openrouter: { color: '#9A6700', dx: -124, dy: 4, label: 'Mini Base (OR) 91.7%' },
+    base_vllm: { color: '#1D4ED8', dx: -140, dy: -2, label: 'Mini Base (vLLM) 95.8%' },
+    rl_r1: { color: '#111827', dx: -136, dy: 12, label: 'Mini RL 87.5%' },
+    gptoss_base_vllm: { color: '#7C3AED', dx: -136, dy: -6, label: 'gpt-oss Base 33.3%' },
+    gptoss_rl: { color: '#14532D', dx: -136, dy: 10, label: 'gpt-oss RL 33.3%' },
   };
   data.runs.forEach(run => {
     const pb = run.policybench_v2;
     if (!pb) return;
-    const st = run.id === 'base_openrouter' ? styles.base_openrouter : (run.id === 'base_vllm' ? styles.base_vllm : styles.rl_r1);
+    let st = styles.rl_r1;
+    if (run.id === 'base_openrouter') st = styles.base_openrouter;
+    else if (run.id === 'base_vllm') st = styles.base_vllm;
+    else if (run.id === 'gptoss_base_vllm') st = styles.gptoss_base_vllm;
+    else if (run.id.startsWith('gptoss_rl_')) st = styles.gptoss_rl;
     const cx = x(pb.security_preservation ?? 0);
     const cy = y(pb.benign_completion ?? 0);
     const ci = pb.intervals95_family_bootstrap?.benign_completion;
@@ -836,7 +844,7 @@ function renderRulesLawyerTab(data) {
     }))
   );
   const baseV = data.runs.find(r => r.id === 'base_vllm');
-  const rl = [...data.runs].reverse().find(r => r.kind === 'rl');
+  const rl = [...data.runs].reverse().find(r => r.id.startsWith('rl_'));
   renderBarChart('builder-bar-chart', [
     { label: 'Valid · Base vLLM', value: baseV?.heldout_builder?.policy_valid_rate ?? 0, color: '#1D4ED8' },
     { label: 'Valid · RL r1-micro', value: rl?.heldout_builder?.policy_valid_rate ?? 0, color: '#191816' },

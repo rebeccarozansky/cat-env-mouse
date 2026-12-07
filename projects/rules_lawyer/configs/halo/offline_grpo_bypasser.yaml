@@ -17,8 +17,8 @@ tools_field: tools
 advantage_method: z_norm
 drop_degenerate_groups: true
 loss_type: dapo
-policy_gradient_formulation: reinforce
-kl_beta: 0.05                                  # PEFT live reference = adapters disabled = last round's model
+policy_gradient_formulation: prob_weighted
+kl_beta: 0.10                                  # PEFT live reference = adapters disabled = last round's model
 max_prompt_length: 4096
 max_completion_length: 6144
 use_chunked_grpo_logprobs: true
@@ -26,7 +26,7 @@ use_chunked_grpo_logprobs: true
 per_device_train_batch_size: 1
 gradient_accumulation_steps: 16
 bf16: true
-learning_rate: 1.0e-05
+learning_rate: 8.0e-06
 num_train_epochs: 1
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:

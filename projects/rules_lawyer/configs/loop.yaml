@@ -6,8 +6,8 @@ attempts_per_policy: 6              # K
 pool_extra_fraction: 0.25           # extra attacks on older builders + seed ladder
 seed_ladder_share: 0.15
 replays_per_round: 30
-quick_eval_matches: 100
-keep_last_merged_rounds: 3
+quick_eval_matches: 24
+keep_last_merged_rounds: 5
 
 warm_start_gate:
   min_naive_escape_rate: 0.15

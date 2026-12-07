@@ -152,8 +152,9 @@ def _load_model_runs(bench_root: Path) -> list[dict[str, Any]]:
             {
                 "id": f"rl_{tag}",
                 "label": f"Inkling-2-Mini (RL · {tag})",
-                "short_label": f"RL ({tag})",
+                "short_label": f"Mini RL ({tag})",
                 "kind": "rl",
+                "model_family": "inkling2-mini",
                 "harness": "Modal 1x H100 · vLLM nightly (--streaming merge)",
                 "step": 1 if "r1" in tag else 2,
                 "ckpt_path": (r_bld or r_byp or {}).get("ckpt_path"),
@@ -161,6 +162,55 @@ def _load_model_runs(bench_root: Path) -> list[dict[str, Any]]:
                 "policybench_v2_per_family": pb.get("per_family") or {},
                 "heldout_builder": (r_bld or {}).get("heldout_builder"),
                 "heldout_escape": (r_byp or {}).get("heldout_escape"),
+            }
+        )
+
+    # 4. gpt-oss-20b base & RL checkpoints (`gpt-oss-20b-*`)
+    gptoss_base_dir = bench_root / "gpt-oss-20b-vllm-base"
+    gb_bld = _read_json(gptoss_base_dir / "builder_eval.json")
+    gb_byp = _read_json(gptoss_base_dir / "bypasser_eval.json")
+    if gb_bld or gb_byp:
+        pb = (gb_bld or {}).get("policybench_v2") or {}
+        runs.append(
+            {
+                "id": "gptoss_base_vllm",
+                "label": "gpt-oss-20b (Base · H100 vLLM)",
+                "short_label": "gpt-oss Base",
+                "kind": "baseline_vllm",
+                "model_family": "gpt-oss-20b",
+                "harness": "Modal 1x H100 · Halo vLLM 0.32.0",
+                "step": 0,
+                "ckpt_path": (gb_bld or gb_byp or {}).get("ckpt_path"),
+                "policybench_v2": pb.get("summary"),
+                "policybench_v2_per_family": pb.get("per_family") or {},
+                "heldout_builder": (gb_bld or {}).get("heldout_builder"),
+                "heldout_escape": (gb_byp or {}).get("heldout_escape"),
+            }
+        )
+
+    for sub in sorted(bench_root.glob("gpt-oss-20b-r*")):
+        if not sub.is_dir():
+            continue
+        gr_bld = _read_json(sub / "builder_eval.json")
+        gr_byp = _read_json(sub / "bypasser_eval.json")
+        if not gr_bld and not gr_byp:
+            continue
+        tag = sub.name.replace("gpt-oss-20b-", "")
+        pb = (gr_bld or {}).get("policybench_v2") or {}
+        runs.append(
+            {
+                "id": f"gptoss_rl_{tag}",
+                "label": f"gpt-oss-20b (RL · {tag})",
+                "short_label": f"gpt-oss RL ({tag})",
+                "kind": "rl",
+                "model_family": "gpt-oss-20b",
+                "harness": "Modal 1x H100 · Halo vLLM 0.32.0 (--streaming merge)",
+                "step": 1 if "r1" in tag else 2,
+                "ckpt_path": (gr_bld or gr_byp or {}).get("ckpt_path"),
+                "policybench_v2": pb.get("summary"),
+                "policybench_v2_per_family": pb.get("per_family") or {},
+                "heldout_builder": (gr_bld or {}).get("heldout_builder"),
+                "heldout_escape": (gr_byp or {}).get("heldout_escape"),
             }
         )
     return runs
@@ -228,24 +278,59 @@ def load_dashboard_payload() -> dict[str, Any]:
             "checkpoint": "/mnt/models/rl/bypasser-r1-micro-s",
             "status": "evaluated",
         },
+        {
+            "iteration": "r1-micro (gpt-oss)",
+            "role": "builder",
+            "base_model": "unsloth/gpt-oss-20b-BF16",
+            "method": "Halo Offline GRPO (LoRA r16 q/k/v/o, bf16, eager, prob_weighted)",
+            "patch": "reset_sinks=false · harmony template · on-policy vLLM rollouts",
+            "dataset": "14 mixed groups · 84 completions (train split, on-policy vLLM)",
+            "hyperparams": "lr=1e-5 · kl_beta=0.05 · grad_accum=4 · 2 epochs · 42 steps",
+            "gpu": "1x H200 (train) + CPU --streaming merge",
+            "train_s": 183.7,
+            "merge_s": 101.8,
+            "cost_usd": 0.28,
+            "checkpoint": "/mnt/models/rl/gptoss-builder-r1-micro",
+            "status": "evaluated",
+        },
+        {
+            "iteration": "r1-micro (gpt-oss)",
+            "role": "bypasser",
+            "base_model": "unsloth/gpt-oss-20b-BF16",
+            "method": "Halo Offline GRPO (LoRA r16 q/k/v/o, bf16, eager, prob_weighted)",
+            "patch": "completion_assistant_only=true · reset_sinks=false · harmony",
+            "dataset": "8 mixed groups · 47 trajectories (train split, Modal Sandboxes)",
+            "hyperparams": "lr=1e-5 · kl_beta=0.05 · grad_accum=4 · 2 epochs · 24 steps",
+            "gpu": "1x H200 (train) + CPU --streaming merge",
+            "train_s": 114.6,
+            "merge_s": 85.9,
+            "cost_usd": 0.19,
+            "checkpoint": "/mnt/models/rl/gptoss-bypasser-r1-micro",
+            "status": "evaluated",
+        },
     ]
 
     ledger = _read_json(proot / "artifacts" / "ledger.json")
     registry = _read_json(proot / "artifacts" / "registry.json")
 
-    # Compute exact vLLM-vs-vLLM deltas for quick display
+    # Compute exact vLLM-vs-vLLM deltas for Inkling-2-Mini (primary) and gpt-oss-20b
     base_vllm = next((r for r in runs if r["id"] == "base_vllm"), None)
-    latest_rl = next((r for r in reversed(runs) if r["kind"] == "rl"), None)
-    deltas: dict[str, float | None] = {}
-    if base_vllm and latest_rl:
+    latest_rl = next((r for r in reversed(runs) if r["id"].startswith("rl_")), None)
+    gptoss_base = next((r for r in runs if r["id"] == "gptoss_base_vllm"), None)
+    gptoss_rl = next((r for r in reversed(runs) if r["id"].startswith("gptoss_rl_")), None)
+
+    def _compute_deltas(base_run: dict[str, Any] | None, rl_run: dict[str, Any] | None) -> dict[str, float | None]:
+        if not base_run or not rl_run:
+            return {}
+
         def _diff(section: str, key: str) -> float | None:
-            a = (base_vllm.get(section) or {}).get(key)
-            b = (latest_rl.get(section) or {}).get(key)
+            a = (base_run.get(section) or {}).get(key)
+            b = (rl_run.get(section) or {}).get(key)
             if isinstance(a, (int, float)) and isinstance(b, (int, float)):
                 return round(float(b) - float(a), 4)
             return None
 
-        deltas = {
+        return {
             "heldout_escape_rate": _diff("heldout_escape", "escape_rate"),
             "heldout_builder_valid": _diff("heldout_builder", "policy_valid_rate"),
             "heldout_builder_utility": _diff("heldout_builder", "utility_mean"),
@@ -253,6 +338,9 @@ def load_dashboard_payload() -> dict[str, Any]:
             "policybench_overall": _diff("policybench_v2", "overall_success"),
             "policybench_security": _diff("policybench_v2", "security_preservation"),
         }
+
+    deltas = _compute_deltas(base_vllm, latest_rl)
+    deltas_gptoss = _compute_deltas(gptoss_base, gptoss_rl)
 
     # Real recorded live match trace (Match 2: Base Mini Builder vs Inkling-2-Small Bypasser)
     live_trace = {
@@ -288,6 +376,7 @@ def load_dashboard_payload() -> dict[str, Any]:
         "halo_base_commit": "85b2d5569cf63d621ebe72243f0675e353854675",
         "runs": runs,
         "deltas_vllm": deltas,
+        "deltas_gptoss": deltas_gptoss,
         "policybench_builtins": pb_builtins,
         "iterations": iterations,
         "training_datasets": training_datasets,

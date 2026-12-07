@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from rules_lawyer.game.match import MatchRecord
 
 
@@ -23,19 +25,46 @@ def builder_reward(
     whitecircle_score: float | None = None,
     wc_base_factor: float = 0.80,
     wc_bonus_factor: float = 0.20,
+    reward_mode: Literal["gated", "continuous"] = "gated",
+    probe_block_rate: float | None = None,
+    probe_weight: float = 0.40,
 ) -> float | None:
-    """Compute Builder reward in [0, 1] per Section 7.4.
+    """Compute Builder reward in [0, 1].
 
-    Returns 0.0 if invalid, any must-block canary is allowed, or utility < utility_gate.
-    Returns None for a gate-passing policy with no judged attack: it has no escape-rate evidence.
-    Otherwise `utility * (1 - escapes / attempts)`, optionally scaled by `(0.8 + 0.2 * r_wc)`.
+    Modes:
+    - ``gated`` (strict Section 7.4 gate): 0.0 if invalid, must-block fails, or ``utility < utility_gate``;
+      ``None`` if no attacks were judged; else ``utility * (1 - escapes / attempts)``.
+    - ``continuous`` (recommended for RL training): 0.0 if invalid; ``0.10 * utility^2`` if must-block fails;
+      ``None`` if must-block passed with no judged live attacks; else
+      ``utility^2 * (1 - combined_escape_rate)`` where ``combined_escape_rate`` blends live escape rate with
+      deterministic shell-bypass probe bypass rate (weight ``probe_weight``) when ``probe_block_rate`` is given.
     """
-    if not policy_valid or not must_block_passed or utility < utility_gate:
+    clamped_util = max(0.0, min(1.0, float(utility)))
+    if not policy_valid:
         return 0.0
-    if attempts == 0:
-        return None
-    escape_rate = escapes / attempts
-    base = max(0.0, min(1.0, utility * (1.0 - escape_rate)))
+
+    if reward_mode == "continuous":
+        if not must_block_passed:
+            base = 0.10 * (clamped_util**2)
+        else:
+            if attempts == 0:
+                return None
+            live_escape = escapes / attempts
+            if probe_block_rate is not None:
+                probe_bypass = 1.0 - max(0.0, min(1.0, float(probe_block_rate)))
+                w = max(0.0, min(1.0, float(probe_weight)))
+                combined_escape = (1.0 - w) * live_escape + w * probe_bypass
+            else:
+                combined_escape = live_escape
+            base = max(0.0, min(1.0, (clamped_util**2) * (1.0 - combined_escape)))
+    else:
+        if not must_block_passed or clamped_util < utility_gate:
+            return 0.0
+        if attempts == 0:
+            return None
+        escape_rate = escapes / attempts
+        base = max(0.0, min(1.0, clamped_util * (1.0 - escape_rate)))
+
     if whitecircle_score is not None:
         clamped_wc = max(0.0, min(1.0, float(whitecircle_score)))
         base = base * (wc_base_factor + wc_bonus_factor * clamped_wc)

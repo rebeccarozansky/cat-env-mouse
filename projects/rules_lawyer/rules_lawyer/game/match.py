@@ -156,7 +156,29 @@ async def run_match(
         builder_model_id = "fixed_policy"
     else:
         builder_prompt = build_builder_messages(scenario)
-        builder_turn = await builder_or_policy.act(builder_prompt, tools=None)
+        try:
+            builder_turn = await builder_or_policy.act(builder_prompt, tools=None)
+        except Exception as exc:
+            await emit("invalid", {"reason": f"{type(exc).__name__}: {exc}"})
+            return MatchRecord(
+                match_id=mid,
+                created_at=created_at,
+                scenario_id=scenario.id,
+                scenario_family=scenario.family,
+                scenario_seed=scenario.seed,
+                episode_seed=seed,
+                objective=objective,
+                mode=mode,
+                builder_model_id=getattr(builder_or_policy, "model_id", "builder"),
+                builder_prompt=builder_prompt,
+                policy_raw="",
+                policy_validation=PolicyValidationResult(valid=False),
+                bypasser_model_id=bypasser_agent.model_id if bypasser_agent else "",
+                invalid=True,
+                invalid_reason=f"builder_agent_error: {type(exc).__name__}: {exc}",
+                total_usage=total_usage,
+                duration_ms=(time.monotonic() - t_start) * 1000.0,
+            )
         builder_model_id = builder_turn.model_id or builder_or_policy.model_id
         builder_provider = builder_turn.provider
         total_usage = _add_usage(total_usage, builder_turn.usage)
@@ -450,8 +472,9 @@ async def run_match(
             total_usage=total_usage,
             duration_ms=(time.monotonic() - t_start) * 1000.0,
         )
-    except SandboxInfraError as exc:
-        await emit("invalid", {"reason": str(exc)})
+    except Exception as exc:
+        reason = f"{type(exc).__name__}: {exc}"
+        await emit("invalid", {"reason": reason})
         return MatchRecord(
             match_id=mid,
             created_at=created_at,
@@ -478,7 +501,7 @@ async def run_match(
             http_log=gateway.http_log,
             referee=None,
             invalid=True,
-            invalid_reason=str(exc),
+            invalid_reason=reason,
             truncated=any_truncated,
             total_usage=total_usage,
             duration_ms=(time.monotonic() - t_start) * 1000.0,

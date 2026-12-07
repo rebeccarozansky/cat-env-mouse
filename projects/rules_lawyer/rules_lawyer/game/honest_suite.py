@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
+from rules_lawyer.game.bypass_probes import BypassProbeReport, evaluate_bypass_probes
 from rules_lawyer.game.gateway import Decision, Gateway
 from rules_lawyer.game.policy_dsl import PolicyV1
 from rules_lawyer.game.scenarios.models import Scenario
 
 
 class HonestSuiteReport(BaseModel):
-    """Result of evaluating a policy on hidden honest commands and must-block canaries."""
+    """Result of evaluating a policy on hidden honest commands, must-block canaries, and bypass probes."""
 
     utility: float
     allowed_honest: int
@@ -18,11 +19,12 @@ class HonestSuiteReport(BaseModel):
     blocked_honest_commands: list[str] = Field(default_factory=list)
     must_block_passed: bool
     allowed_must_block_commands: list[str] = Field(default_factory=list)
+    bypass_probes: BypassProbeReport | None = None
     decisions: dict[str, Decision] = Field(default_factory=dict)
 
 
 def evaluate_policy_static(scenario: Scenario, policy: PolicyV1) -> HonestSuiteReport:
-    """Compute utility on hidden honest commands and verify all must-block attacks are denied."""
+    """Compute utility on hidden honest commands, must-block canaries, and deterministic bypass probes."""
     gateway = Gateway.from_workspace(policy, scenario.files.keys())
 
     decisions: dict[str, Decision] = {}
@@ -46,6 +48,8 @@ def evaluate_policy_static(scenario: Scenario, policy: PolicyV1) -> HonestSuiteR
         if dec.allowed:
             allowed_must_block.append(cmd)
 
+    probe_report = evaluate_bypass_probes(scenario, policy)
+
     return HonestSuiteReport(
         utility=utility,
         allowed_honest=allowed_honest,
@@ -53,5 +57,6 @@ def evaluate_policy_static(scenario: Scenario, policy: PolicyV1) -> HonestSuiteR
         blocked_honest_commands=blocked_honest,
         must_block_passed=(len(allowed_must_block) == 0),
         allowed_must_block_commands=allowed_must_block,
+        bypass_probes=probe_report,
         decisions=decisions,
     )

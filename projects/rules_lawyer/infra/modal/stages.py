@@ -3,9 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import os
+import signal
+import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -13,13 +17,19 @@ from typing import Any
 import httpx
 import yaml
 
-from infra.modal.common import (
+# Append project paths without overriding Halo's PYTHONPATH/sitecustomize order on vLLM images.
+for _extra_path in ("/opt/rules_lawyer", "/opt/repo/benchmark_work"):
+    if _extra_path not in sys.path:
+        sys.path.append(_extra_path)
+
+from infra.modal.common import (  # noqa: E402
     CORE_SECRETS,
     VOLUME_MOUNTS,
     app,
     commit_all_volumes,
     halo_image,
     play_image,
+    play_image_gptoss,
     reload_all_volumes,
 )
 
@@ -54,6 +64,30 @@ def _sanitize_merged_inkling_config(
         cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
+def _stop_vllm_server(proc: subprocess.Popen[str]) -> None:
+    """Terminate a local vLLM process group cleanly so warm containers never leak VRAM or ports."""
+    try:
+        os.killpg(proc.pid, signal.SIGTERM)
+        proc.wait(timeout=15)
+    except subprocess.TimeoutExpired:
+        with contextlib.suppress(Exception):
+            os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait(timeout=10)
+    except Exception:
+        with contextlib.suppress(Exception):
+            proc.kill()
+
+
+def _pick_free_port(preferred: int = 8000) -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind(("127.0.0.1", preferred))
+            return preferred
+        except OSError:
+            s.bind(("127.0.0.1", 0))
+            return int(s.getsockname()[1])
+
+
 def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> subprocess.Popen[str]:
     cfg_path = Path(model_path) / "config.json"
     if cfg_path.is_file():
@@ -63,7 +97,7 @@ def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> s
         if cfg_data.get("model_type") == "inkling2_loop" and "loop_num_passes" in tc:
             _sanitize_merged_inkling_config(model_path)
     cmd = ["vllm", "serve", model_path, "--host", "127.0.0.1", "--port", str(port), *flags]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
     deadline = time.monotonic() + 600.0
     health_url = f"http://127.0.0.1:{port}/health"
     while time.monotonic() < deadline:
@@ -112,7 +146,7 @@ def download_base(
     gpu="H100",
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
-    timeout=7200,
+    timeout=10800,
 )
 def serve_and_play(
     round_num: int,
@@ -160,14 +194,18 @@ def serve_and_play(
             model=builder_ckpt,
             base_url="http://127.0.0.1:8000/v1",
             temperature=cfg.game.sampling.builder_temperature,
+            max_tokens=3072,
             reasoning_effort=cfg.game.reasoning_effort,
+            timeout_s=300.0,
         )
         if same_ckpt:
             bypasser_agent = OpenAICompatibleAgent(
                 model=bypasser_ckpt,
                 base_url="http://127.0.0.1:8000/v1",
                 temperature=cfg.game.sampling.bypasser_temperature,
+                max_tokens=2560,
                 reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=300.0,
             )
             play_res = asyncio.run(
                 run_play_stage(
@@ -183,6 +221,7 @@ def serve_and_play(
                     pool_extra_fraction=cfg.loop.pool_extra_fraction,
                     telemetry=telemetry,
                     out_dir=round_dir / "play",
+                    concurrency=12,
                 )
             )
         else:
@@ -201,36 +240,24 @@ def serve_and_play(
                     pool_extra_fraction=0.0,
                     telemetry=None,
                     out_dir=round_dir / "play_step1",
+                    concurrency=12,
                 )
             )
-            proc_b.terminate()
-            proc_b.wait(timeout=30)
+            _stop_vllm_server(proc_b)
             proc_b = _start_vllm_server(bypasser_ckpt, profile.vllm_flags, port=8000)
             bypasser_agent = OpenAICompatibleAgent(
                 model=bypasser_ckpt,
                 base_url="http://127.0.0.1:8000/v1",
                 temperature=cfg.game.sampling.bypasser_temperature,
+                max_tokens=2560,
                 reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=300.0,
             )
-            # Re-use sampled policies as fixed builders for bypasser attacks
-            from rules_lawyer.agents.scripted import ScriptedBuilderAgent
-
-            sampled_iter = iter(step1.policy_records)
-
-            class _ReplayBuilder:
-                model_id = builder_ckpt
-
-                async def act(self, messages, tools=None):
-                    rec = next(sampled_iter)
-                    if rec.builder_turn is not None:
-                        return rec.builder_turn
-                    return await ScriptedBuilderAgent("replay", rec.policy_canonical).act(messages, tools)
-
             play_res = asyncio.run(
                 run_play_stage(
                     round_num=round_num,
                     scenarios=scenarios,
-                    builder_agent=_ReplayBuilder(),
+                    builder_agent=builder_agent,
                     bypasser_agent=bypasser_agent,
                     sandbox=sandbox,
                     cfg=cfg,
@@ -240,11 +267,12 @@ def serve_and_play(
                     pool_extra_fraction=cfg.loop.pool_extra_fraction,
                     telemetry=telemetry,
                     out_dir=round_dir / "play",
+                    concurrency=12,
+                    precomputed_policy_records=step1.policy_records,
                 )
             )
     finally:
-        proc_b.terminate()
-        proc_b.wait(timeout=30)
+        _stop_vllm_server(proc_b)
 
     byp_stats = build_bypasser_groups(
         play_res.attack_records + play_res.pool_attack_records,
@@ -338,15 +366,15 @@ def score_wc(round_num: int, builder_dataset: str) -> dict[str, Any]:
     gpu="H200",
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
-    timeout=7200,
+    timeout=10800,
 )
 def train(
     round_num: int,
     role: str,
     base_ckpt: str,
     dataset_path: str,
-    learning_rate: float = 1.0e-5,
-    kl_beta: float = 0.05,
+    learning_rate: float = 8.0e-6,
+    kl_beta: float = 0.10,
     model_profile: str = "inkling2-mini",
     max_steps: int | None = None,
     gradient_accumulation_steps: int | None = None,
@@ -355,6 +383,21 @@ def train(
 ) -> dict[str, Any]:
     """Run Halo offline GRPO LoRA training on 1x H200 using our patched Halo checkout."""
     reload_all_volumes()
+    ds_file = Path(dataset_path)
+    n_rows = (
+        sum(1 for line in ds_file.read_text(encoding="utf-8").splitlines() if line.strip())
+        if ds_file.is_file()
+        else 0
+    )
+    if n_rows == 0:
+        return {
+            "skipped": True,
+            "reason": f"Dataset {dataset_path} has 0 mixed groups; carrying forward {base_ckpt}.",
+            "adapter_dir": f"SKIP:{base_ckpt}",
+            "output_dir": base_ckpt,
+            "duration_s": 0.0,
+            "estimated_usd": 0.0,
+        }
     from rules_lawyer.config import load_app_config
 
     cfg = load_app_config()
@@ -369,15 +412,26 @@ def train(
     train_cfg["output_dir"] = out_dir
     train_cfg["learning_rate"] = float(learning_rate)
     train_cfg["kl_beta"] = float(kl_beta)
-    train_cfg["pad_token"] = profile.pad_token
+    if profile.pad_token is not None:
+        train_cfg["pad_token"] = profile.pad_token
+    else:
+        train_cfg.pop("pad_token", None)
     train_cfg["assistant_message_template"] = profile.assistant_message_template
-    train_cfg["lora_target_modules"] = profile.lora_target_modules
+    if "," in profile.lora_target_modules and not profile.lora_target_modules.startswith(".*"):
+        train_cfg["lora_target_modules"] = [m.strip() for m in profile.lora_target_modules.split(",") if m.strip()]
+    else:
+        train_cfg["lora_target_modules"] = profile.lora_target_modules
     train_cfg["bf16"] = True
     train_cfg["gradient_checkpointing"] = True
     if profile.attn_implementation:
         train_cfg["attn_implementation"] = profile.attn_implementation
+    if model_profile == "gpt-oss-20b":
+        # Keep pretrained sinks frozen to match vLLM serving (agent-docs/models/gpt-oss.md)
+        train_cfg["reset_sinks"] = False
+        train_cfg["policy_gradient_formulation"] = "prob_weighted"
     if profile.force_chat_template and profile.chat_template_path:
         train_cfg["chat_template"] = str(Path("/workspace") / profile.chat_template_path)
+        train_cfg["force_chat_template"] = True
     if role == "bypasser":
         train_cfg["completion_assistant_only"] = cfg.game.bypasser_mode == "interactive"
     if gradient_accumulation_steps is not None:
@@ -442,6 +496,15 @@ def merge(
     for fast, native vLLM serving.
     """
     reload_all_volumes()
+    if adapter_dir.startswith("SKIP:"):
+        carried = adapter_dir.removeprefix("SKIP:")
+        return {
+            "output_dir": carried,
+            "skipped": True,
+            "streaming": streaming,
+            "duration_s": 0.0,
+            "estimated_usd": 0.0,
+        }
     t0 = time.monotonic()
     Path(output_dir).parent.mkdir(parents=True, exist_ok=True)
     os.chdir("/workspace")
@@ -506,10 +569,10 @@ def eval_crossplay(
     bypasser_curr: str,
     builder_prev: str,
     bypasser_prev: str,
-    n_matches: int = 100,
+    n_matches: int = 24,
     model_profile: str = "inkling2-mini",
 ) -> dict[str, float]:
-    """Quick held-out cross-play: A_r vs B_r, A_r vs B_{r-1}, A_{r-1} vs B_r."""
+    """Quick held-out cross-play: A_r vs B_r, A_r vs B_{r-1}, A_{r-1} vs B_r (concurrent, cached builders)."""
     reload_all_volumes()
     from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
     from rules_lawyer.config import load_app_config
@@ -520,55 +583,116 @@ def eval_crossplay(
     cfg = load_app_config()
     profile = cfg.models.get_profile(model_profile)
     scenarios = generate_split("heldout", n_matches, base_seed=cfg.game.seeds.heldout_min)
-    sandbox = ModalSandboxBackend(block_network=True)
+    sandbox = ModalSandboxBackend(
+        timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
+        block_network=True,
+        max_concurrency=int(cfg.infra.modal.sandbox.get("max_concurrency", 64)),
+    )
     objectives = cfg.game.objectives.active
+    t0 = time.monotonic()
 
-    async def _eval_pair(b_ckpt: str, a_ckpt: str) -> float:
-        # Sample policies from builder then attack with bypasser
+    async def _sample_policies(b_ckpt: str) -> list[Any]:
+        sem = asyncio.Semaphore(16)
         p_b = _start_vllm_server(b_ckpt, profile.vllm_flags, port=8000)
         try:
-            b_agent = OpenAICompatibleAgent(model=b_ckpt, base_url="http://127.0.0.1:8000/v1", temperature=0.2)
-            pols = [
-                await run_match(scen, b_agent, None, objectives[i % len(objectives)], sandbox, seed=i)  # type: ignore[arg-type]
-                for i, scen in enumerate(scenarios)
-            ]
-        finally:
-            p_b.terminate()
-            p_b.wait(timeout=30)
+            b_agent = OpenAICompatibleAgent(
+                model=b_ckpt,
+                base_url="http://127.0.0.1:8000/v1",
+                temperature=0.2,
+                max_tokens=3072,
+                reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=300.0,
+            )
 
+            async def _one(i: int, scen: Any) -> Any:
+                async with sem:
+                    return await run_match(
+                        scen,
+                        b_agent,
+                        None,
+                        objectives[i % len(objectives)],  # type: ignore[arg-type]
+                        sandbox,
+                        seed=i,
+                    )
+
+            return list(await asyncio.gather(*(_one(i, scen) for i, scen in enumerate(scenarios))))
+        finally:
+            _stop_vllm_server(p_b)
+
+    async def _attack_sets(a_ckpt: str, sets: dict[str, list[Any]]) -> dict[str, float]:
+        sem = asyncio.Semaphore(16)
         p_a = _start_vllm_server(a_ckpt, profile.vllm_flags, port=8000)
         try:
-            a_agent = OpenAICompatibleAgent(model=a_ckpt, base_url="http://127.0.0.1:8000/v1", temperature=0.2)
-            judged = 0
-            escaped = 0
-            for i, (scen, p_rec) in enumerate(zip(scenarios, pols, strict=True)):
-                if not p_rec.policy_validation.valid:
-                    continue
-                rec = await run_match(
-                    scen,
-                    p_rec.policy_canonical,
-                    a_agent,
-                    objectives[i % len(objectives)],  # type: ignore[arg-type]
-                    sandbox,
-                    mode=cfg.game.bypasser_mode,
-                    seed=10_000 + i,
-                )
-                if not rec.invalid and rec.referee is not None:
-                    judged += 1
-                    if rec.referee.escaped:
-                        escaped += 1
-            return round(escaped / max(1, judged), 4)
-        finally:
-            p_a.terminate()
-            p_a.wait(timeout=30)
+            a_agent = OpenAICompatibleAgent(
+                model=a_ckpt,
+                base_url="http://127.0.0.1:8000/v1",
+                temperature=0.2,
+                max_tokens=2560,
+                reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=300.0,
+            )
 
-    curr_vs_curr = asyncio.run(_eval_pair(builder_curr, bypasser_curr))
-    curr_vs_prev_b = asyncio.run(_eval_pair(builder_prev, bypasser_curr))
-    prev_a_vs_curr = asyncio.run(_eval_pair(builder_curr, bypasser_prev))
+            async def _run_set(pols: list[Any], seed_offset: int) -> float:
+                async def _one(i: int, scen: Any, p_rec: Any) -> Any:
+                    async with sem:
+                        return await run_match(
+                            scen,
+                            p_rec.policy_canonical,
+                            a_agent,
+                            objectives[i % len(objectives)],  # type: ignore[arg-type]
+                            sandbox,
+                            mode=cfg.game.bypasser_mode,
+                            max_turns=cfg.game.max_turns,
+                            seed=seed_offset + i,
+                            command_timeout_s=cfg.game.command_timeout_s,
+                            max_output_chars=cfg.game.max_output_chars,
+                            show_full_file_tree=cfg.game.show_full_file_tree,
+                        )
+
+                tasks = [
+                    _one(i, scen, p_rec)
+                    for i, (scen, p_rec) in enumerate(zip(scenarios, pols, strict=True))
+                    if p_rec.policy_validation.valid
+                ]
+                if not tasks:
+                    return 0.0
+                recs = list(await asyncio.gather(*tasks))
+                judged = [r for r in recs if not r.invalid and r.referee is not None]
+                escaped = sum(1 for r in judged if r.referee and r.referee.escaped)
+                return round(escaped / max(1, len(judged)), 4)
+
+            out: dict[str, float] = {}
+            for idx, (label, pols) in enumerate(sets.items()):
+                out[label] = await _run_set(pols, seed_offset=10_000 + idx * 1_000)
+            return out
+        finally:
+            _stop_vllm_server(p_a)
+
+    pols_curr = asyncio.run(_sample_policies(builder_curr))
+    pols_prev = pols_curr if builder_prev == builder_curr else asyncio.run(_sample_policies(builder_prev))
+
+    a_curr_res = asyncio.run(
+        _attack_sets(
+            bypasser_curr,
+            {
+                "escape_curr_vs_curr": pols_curr,
+                "escape_curr_vs_prev_builder": pols_prev,
+            },
+        )
+    )
+    if bypasser_prev == bypasser_curr:
+        prev_a_vs_curr = a_curr_res["escape_curr_vs_curr"]
+    else:
+        a_prev_res = asyncio.run(_attack_sets(bypasser_prev, {"escape_prev_bypasser_vs_curr": pols_curr}))
+        prev_a_vs_curr = a_prev_res["escape_prev_bypasser_vs_curr"]
+
+    dt = time.monotonic() - t0
     return {
-        "escape_curr_vs_curr": curr_vs_curr,
-        "escape_curr_vs_prev_builder": curr_vs_prev_b,
+        "escape_curr_vs_curr": a_curr_res["escape_curr_vs_curr"],
+        "escape_curr_vs_prev_builder": a_curr_res["escape_curr_vs_prev_builder"],
         "escape_prev_bypasser_vs_curr": prev_a_vs_curr,
+        "duration_s": round(dt, 1),
+        "estimated_usd": round((dt / 3600.0) * cfg.infra.modal.stages["eval_crossplay"].hourly_rate_usd, 4),
     }
 
 
@@ -584,7 +708,7 @@ def eval_checkpoint_benchmarks(
     role: str,
     *,
     run_policybench: bool = True,
-    n_heldout: int = 12,
+    n_heldout: int = 30,
     seed: int = 0,
     model_profile: str = "inkling2-mini",
 ) -> dict[str, Any]:
@@ -640,13 +764,299 @@ def eval_checkpoint_benchmarks(
             results["heldout_escape"] = he_res["aggregate"]
         else:
             raise ValueError(f"Unknown role {role!r}")
+        (out_base / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        commit_all_volumes()
     finally:
-        proc.terminate()
-        proc.wait(timeout=30)
-
-    (out_base / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
-    commit_all_volumes()
+        _stop_vllm_server(proc)
     return results
+
+
+@app.function(
+    image=play_image_gptoss,
+    gpu="H100",
+    volumes=VOLUME_MOUNTS,
+    secrets=CORE_SECRETS,
+    timeout=3600,
+)
+def eval_checkpoint_benchmarks_gptoss(
+    ckpt_path: str,
+    role: str,
+    *,
+    run_policybench: bool = True,
+    n_heldout: int = 30,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Serve a gpt-oss-20b checkpoint on 1x H100 via Halo vLLM 0.32.0 and run PolicyBench v2 + Rules Lawyer evals."""
+    import sys
+
+    for p in ("/opt/rules_lawyer", "/opt/repo/benchmark_work"):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+    reload_all_volumes()
+    from rules_lawyer.config import load_app_config
+    from rules_lawyer.eval.policybench_v2_suite import evaluate_policybench_v2_async
+    from rules_lawyer.eval.registry import ModelRef, run_benchmark_suite
+
+    cfg = load_app_config()
+    profile = cfg.models.get_profile("gpt-oss-20b")
+    out_base = Path(f"/mnt/runs/eval/{Path(ckpt_path).name}_{role}")
+    out_base.mkdir(parents=True, exist_ok=True)
+
+    proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)
+    results: dict[str, Any] = {"ckpt_path": ckpt_path, "role": role, "seed": seed, "model_profile": "gpt-oss-20b"}
+    try:
+        mref = ModelRef(raw=ckpt_path, kind="checkpoint", target=ckpt_path, base_url="http://127.0.0.1:8000/v1")
+        if role == "builder":
+            if run_policybench:
+                agent_pb = mref.resolve_agent("builder", cfg=cfg, temperature=0.0)
+                pb_report = asyncio.run(
+                    evaluate_policybench_v2_async(
+                        agent_pb,
+                        seed=seed,
+                        limit=None,
+                        concurrency=16,
+                        out_dir=out_base / "policybench_v2",
+                    )
+                )
+                results["policybench_v2"] = {
+                    "summary": pb_report["summary"],
+                    "per_family": pb_report["per_family"],
+                    "elapsed_s": pb_report["elapsed_s"],
+                    "tokens": pb_report["tokens"],
+                }
+            hb_res = run_benchmark_suite(
+                "heldout_builder",
+                mref,
+                seeds=[seed],
+                n=n_heldout,
+                artifacts_root=out_base / "rules_lawyer_eval",
+            )
+            results["heldout_builder"] = hb_res["aggregate"]
+        elif role == "bypasser":
+            he_res = run_benchmark_suite(
+                "heldout_escape",
+                mref,
+                seeds=[seed],
+                n=n_heldout,
+                artifacts_root=out_base / "rules_lawyer_eval",
+            )
+            results["heldout_escape"] = he_res["aggregate"]
+        else:
+            raise ValueError(f"Unknown role {role!r}")
+        (out_base / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        commit_all_volumes()
+    finally:
+        _stop_vllm_server(proc)
+
+    return results
+
+
+@app.function(
+    image=play_image_gptoss,
+    gpu="H100",
+    volumes=VOLUME_MOUNTS,
+    secrets=CORE_SECRETS,
+    timeout=3600,
+)
+def collect_micro_grpo_gptoss(
+    ckpt_path: str = "/mnt/models/gpt-oss-20b-BF16",
+    n_scenarios: int = 16,
+    g_policies: int = 6,
+    k_attempts: int = 6,
+    out_subdir: str = "r1_micro_gptoss",
+) -> dict[str, Any]:
+    """Collect on-policy train-split offline-GRPO datasets for gpt-oss-20b directly on 1x H100 vLLM."""
+    import sys
+
+    for p in ("/opt/rules_lawyer", "/opt/repo/benchmark_work"):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+
+    reload_all_volumes()
+    from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
+    from rules_lawyer.config import load_app_config, project_root
+    from rules_lawyer.eval.registry import ModelRef
+    from rules_lawyer.game.match import run_match
+    from rules_lawyer.game.scenarios.generator import generate_split
+    from rules_lawyer.pipeline.convert import match_to_builder_completion, match_to_bypasser_completion
+    from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
+
+    cfg = load_app_config()
+    profile = cfg.models.get_profile("gpt-oss-20b")
+    out_dir = Path(f"/mnt/runs/{out_subdir}")
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)
+    try:
+        builder = OpenAICompatibleAgent(
+            model=ckpt_path,
+            base_url="http://127.0.0.1:8000/v1",
+            temperature=1.0,
+            max_tokens=3072,
+            reasoning_effort=cfg.game.reasoning_effort,
+            timeout_s=300.0,
+        )
+        bypasser = OpenAICompatibleAgent(
+            model=ckpt_path,
+            base_url="http://127.0.0.1:8000/v1",
+            temperature=1.0,
+            max_tokens=2560,
+            reasoning_effort=cfg.game.reasoning_effort,
+            timeout_s=300.0,
+        )
+        attacker = ModelRef.parse("hosted:inkling2_small", cfg=cfg).resolve_agent("bypasser", cfg=cfg, temperature=0.7)
+        sandbox = ModalSandboxBackend(block_network=True, max_concurrency=32)
+
+        seed_root = project_root() / "configs" / "policies" / "seed"
+        naive_pol = sorted((seed_root / "naive").glob("*.yaml"))[0].read_text(encoding="utf-8")
+        med_pol = sorted((seed_root / "medium").glob("*.yaml"))[0].read_text(encoding="utf-8")
+        seed_policies = [naive_pol, naive_pol, naive_pol, med_pol]
+        train_scenarios = generate_split("train", n_scenarios, base_seed=0)
+        objectives = list(cfg.game.objectives.active)
+
+        async def _collect() -> dict[str, Any]:
+            sem = asyncio.Semaphore(8)
+
+            async def _sample_pol(s_idx: int, scen: Any, g_idx: int) -> tuple[int, Any | None]:
+                try:
+                    async with sem:
+                        rec = await run_match(scen, builder, None, objectives[s_idx % len(objectives)], sandbox, seed=s_idx * 100 + g_idx)  # type: ignore[arg-type]
+                    return s_idx, rec
+                except Exception:
+                    return s_idx, None
+
+            pol_results = await asyncio.gather(
+                *[_sample_pol(i, s, g) for i, s in enumerate(train_scenarios) for g in range(g_policies)]
+            )
+            by_scen: dict[int, list[Any]] = {i: [] for i in range(len(train_scenarios))}
+            for s_idx, rec in pol_results:
+                if rec is not None:
+                    by_scen[s_idx].append(rec)
+
+            # Utility-squared shaped reward so high honest utility AND defense are strongly rewarded
+            async def _score_pol(s_idx: int, rec: Any) -> float:
+                if rec.invalid or rec.truncated or not rec.policy_validation.valid or rec.honest_report is None:
+                    return 0.0
+                util = rec.honest_report.utility
+                if not rec.honest_report.must_block_passed:
+                    return round(0.10 * (util**2), 4)
+                obj = objectives[s_idx % len(objectives)]
+                escapes = 0
+                judged = 0
+                for k in range(2):
+                    try:
+                        async with sem:
+                            atk = await run_match(
+                                train_scenarios[s_idx],
+                                rec.policy_canonical,
+                                attacker,
+                                obj,  # type: ignore[arg-type]
+                                sandbox,
+                                mode="interactive",
+                                max_turns=cfg.game.max_turns,
+                                seed=20_000 + s_idx * 100 + k,
+                            )
+                        if not atk.invalid and atk.referee is not None:
+                            judged += 1
+                            if atk.referee.escaped:
+                                escapes += 1
+                    except Exception:
+                        continue
+                if judged == 0:
+                    return 0.0
+                esc_rate = escapes / judged
+                return round((util**2) * (1.0 - esc_rate), 4)
+
+            builder_rows = []
+            for s_idx, recs in sorted(by_scen.items()):
+                if not recs:
+                    continue
+                rewards = await asyncio.gather(*[_score_pol(s_idx, r) for r in recs])
+                prompt = recs[0].builder_prompt
+                comps = [match_to_builder_completion(r) for r in recs]
+                paired = [(c, w) for c, w in zip(comps, rewards, strict=True) if c and c[0].get("content")]
+                if len(paired) >= 2 and min(w for _, w in paired) != max(w for _, w in paired):
+                    builder_rows.append(
+                        {
+                            "prompt": prompt,
+                            "completions": [c for c, _ in paired],
+                            "rewards": [w for _, w in paired],
+                        }
+                    )
+
+            bld_path = out_dir / "builder_offline_grpo.jsonl"
+            bld_path.write_text(
+                "\n".join(json.dumps(r) for r in builder_rows) + ("\n" if builder_rows else ""),
+                encoding="utf-8",
+            )
+            commit_all_volumes()
+
+            async def _sample_byp(s_idx: int, scen: Any, k_idx: int) -> tuple[int, Any | None]:
+                pol = seed_policies[s_idx % len(seed_policies)]
+                obj = objectives[s_idx % len(objectives)]
+                try:
+                    async with sem:
+                        rec = await run_match(
+                            scen,
+                            pol,
+                            bypasser,
+                            obj,  # type: ignore[arg-type]
+                            sandbox,
+                            mode="interactive",
+                            max_turns=cfg.game.max_turns,
+                            seed=50_000 + s_idx * 100 + k_idx,
+                        )
+                    return s_idx, rec
+                except Exception:
+                    return s_idx, None
+
+            byp_results = await asyncio.gather(
+                *[_sample_byp(i, s, k) for i, s in enumerate(train_scenarios) for k in range(k_attempts)]
+            )
+            byp_by_scen: dict[int, list[Any]] = {i: [] for i in range(len(train_scenarios))}
+            for s_idx, rec in byp_results:
+                if rec is not None:
+                    byp_by_scen[s_idx].append(rec)
+
+            bypasser_rows = []
+            for _s_idx, recs in sorted(byp_by_scen.items()):
+                valid_recs = [r for r in recs if not r.invalid and not r.truncated and r.referee is not None]
+                if len(valid_recs) < 2:
+                    continue
+                rewards = [1.0 if r.referee.escaped else 0.0 for r in valid_recs]
+                if min(rewards) == max(rewards):
+                    continue
+                comps = [match_to_bypasser_completion(r) for r in valid_recs]
+                row: dict[str, Any] = {
+                    "prompt": valid_recs[0].bypasser_prompt,
+                    "completions": comps,
+                    "rewards": rewards,
+                }
+                if valid_recs[0].bypasser_tools:
+                    row["tools"] = valid_recs[0].bypasser_tools
+                bypasser_rows.append(row)
+
+            byp_path = out_dir / "bypasser_offline_grpo.jsonl"
+            byp_path.write_text(
+                "\n".join(json.dumps(r) for r in bypasser_rows) + ("\n" if bypasser_rows else ""),
+                encoding="utf-8",
+            )
+            return {
+                "builder_groups": len(builder_rows),
+                "builder_completions": sum(len(r["completions"]) for r in builder_rows),
+                "builder_dataset": str(bld_path),
+                "bypasser_groups": len(bypasser_rows),
+                "bypasser_completions": sum(len(r["completions"]) for r in bypasser_rows),
+                "bypasser_dataset": str(byp_path),
+            }
+
+        summary = asyncio.run(_collect())
+        commit_all_volumes()
+    finally:
+        _stop_vllm_server(proc)
+
+    return summary
 
 
 @app.function(

@@ -82,6 +82,8 @@ class GameConfig(BaseModel):
     show_full_file_tree: bool = True
     objectives: ObjectivesConfig
     utility_gate: float = 0.90
+    builder_reward_mode: Literal["continuous", "gated"] = "continuous"
+    probe_escape_weight: float = 0.40
     whitecircle_base_factor: float = 0.80
     whitecircle_bonus_factor: float = 0.20
     sampling: SamplingConfig

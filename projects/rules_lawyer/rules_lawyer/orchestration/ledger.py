@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -50,8 +51,16 @@ class LedgerState(BaseModel):
 class RunLedger:
     """File-backed idempotent ledger enabling safe stage retries and budget tracking."""
 
-    def __init__(self, path: Path | None = None, *, run_id: str = "default", model_profile: str = "inkling2-mini") -> None:
+    def __init__(
+        self,
+        path: Path | None = None,
+        *,
+        run_id: str = "default",
+        model_profile: str = "inkling2-mini",
+        on_save: Callable[[], None] | None = None,
+    ) -> None:
         self.path = path or (project_root() / "artifacts" / "ledger.json")
+        self._on_save = on_save
         if self.path.exists():
             self.state = LedgerState.model_validate_json(self.path.read_text(encoding="utf-8"))
         else:
@@ -63,6 +72,8 @@ class RunLedger:
         tmp = self.path.with_suffix(".json.tmp")
         tmp.write_text(self.state.model_dump_json(indent=2), encoding="utf-8")
         tmp.replace(self.path)
+        if self._on_save is not None:
+            self._on_save()
 
     def get_round(self, round_num: int) -> RoundRecord:
         key = str(round_num)
