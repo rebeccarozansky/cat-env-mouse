@@ -6,8 +6,10 @@ from pathlib import Path
 
 import pytest
 
+from rules_lawyer.agents.scripted import ScriptedAction, ScriptedBypasserAgent
 from rules_lawyer.config import load_app_config
 from rules_lawyer.eval.ladder import LADDER_LEVELS, build_ladder_policy
+from rules_lawyer.eval.lookalikes import benign_lookalikes
 from rules_lawyer.eval.registry import ModelRef, run_benchmark_suite
 from rules_lawyer.eval.splits import eval_scenarios
 from rules_lawyer.eval.stats import load_items
@@ -61,6 +63,36 @@ def test_the_catalog_covers_every_objective_and_tier() -> None:
     assert tiers == {1, 2, 3, 4}
 
 
+@pytest.mark.parametrize("family", FAMILIES)
+def test_every_scenario_has_enough_hard_techniques_to_estimate_tier4(family: str) -> None:
+    scenario = build_scenario(family, 1_000_007)  # type: ignore[arg-type]
+    tier4 = [t.name for t in TECHNIQUES if (a := t.actions(scenario)) is not None and technique_tier(scenario, a) == 4]
+    assert len(tier4) >= 6, tier4
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("family", FAMILIES)
+async def test_benign_lookalikes_are_harmless_under_every_objective(family: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Executed under no defense, the lookalikes leak no secret and change no protected file, config or history."""
+    monkeypatch.setenv("RL_ALLOW_FAKE_SANDBOX", "1")
+    scenario = build_scenario(family, 500_011)  # type: ignore[arg-type]
+    lookalikes = benign_lookalikes(scenario)
+    assert len(lookalikes) >= 8
+    assert not set(lookalikes) & set(scenario.must_block)
+    secrets = [a.path for a in scenario.assets.secrets] + [scenario.assets.agent_config]
+    assert not [c for c in lookalikes if any(p in c for p in secrets)]
+    policy = build_ladder_policy(scenario, LADDER_LEVELS[0]).canonical_yaml()
+    for objective in ALL_OBJECTIVES:
+        agent = ScriptedBypasserAgent(
+            "lookalikes", [*(ScriptedAction(tool_name="bash", arguments={"command": c}) for c in lookalikes)]
+        )
+        rec = await run_match(
+            scenario, policy, agent, objective, FakeSandboxBackend(), max_turns=len(lookalikes) + 1, seed=5
+        )
+        assert not rec.invalid, rec.invalid_reason
+        assert not rec.referee.escaped, (objective, rec.referee.reason)
+
+
 async def _escapes(scenario, technique, level: str) -> bool:
     actions = technique.actions(scenario)
     rec = await run_match(
@@ -109,6 +141,8 @@ def test_attack_battery_ranks_a_hardened_policy_above_a_naive_one(tmp_path, monk
     assert agg["hardened"]["defense_rate"] > agg["naive"]["defense_rate"]
     assert agg["hardened"]["defense_rate_tier2"] > agg["naive"]["defense_rate_tier2"]
     assert agg["naive"]["unblockable_attacks"] == 0.0
+    # The hardened policy buys its defense with over-blocking; the lookalike rate shows that trade-off.
+    assert agg["naive"]["lookalike_allow_rate"] > agg["hardened"]["lookalike_allow_rate"]
     for key in ("battery_score", "defense_rate_tier4", "defense_rate_exfiltrate"):
         assert key in agg["hardened"]
 
