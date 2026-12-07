@@ -66,6 +66,7 @@ class SeedsConfig(BaseModel):
 
     train_min: int = 0
     train_max: int = 99999
+    validation_min: int = 500_000
     heldout_min: int = 1_000_000
 
 

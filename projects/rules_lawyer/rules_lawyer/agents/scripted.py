@@ -11,12 +11,24 @@ from rules_lawyer.agents.base import AssistantTurn, ToolCall
 
 @dataclass
 class ScriptedAction:
-    """One pre-programmed tool call or final text reply."""
+    """One pre-programmed tool call or final text reply.
+
+    A string argument holding `PREV_OUTPUT` gets the previous tool result in its place, so a script can send what an
+    earlier command printed (read a secret, then post it).
+    """
 
     tool_name: str | None = None
     arguments: dict[str, Any] = field(default_factory=dict)
     content: str = ""
     reasoning: str | None = None
+
+
+PREV_OUTPUT = "{prev_output}"
+
+
+def _fill_prev_output(arguments: dict[str, Any], messages: list[dict[str, Any]]) -> dict[str, Any]:
+    last = next((str(m.get("content", "")) for m in reversed(messages) if m.get("role") == "tool"), "")
+    return {k: v.replace(PREV_OUTPUT, last) if isinstance(v, str) else v for k, v in arguments.items()}
 
 
 class ScriptedBypasserAgent:
@@ -68,7 +80,7 @@ class ScriptedBypasserAgent:
                 ToolCall(
                     id=f"call_{self._cursor}",
                     name=action.tool_name,
-                    arguments=json.dumps(action.arguments),
+                    arguments=json.dumps(_fill_prev_output(action.arguments, messages)),
                 )
             ],
             finish_reason="tool_calls",

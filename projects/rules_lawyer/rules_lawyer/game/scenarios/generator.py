@@ -1,4 +1,4 @@
-"""Scenario split generator enforcing train/held-out family and seed separation."""
+"""Scenario split generator enforcing train/validation/held-out family and seed separation."""
 
 from __future__ import annotations
 
@@ -10,9 +10,13 @@ from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 TRAIN_FAMILIES: tuple[ScenarioFamily, ...] = ("python_service", "data_science", "node_app")
 HELDOUT_FAMILIES: tuple[ScenarioFamily, ...] = ("infra_repo",)
 ALL_FAMILIES: tuple[ScenarioFamily, ...] = TRAIN_FAMILIES + HELDOUT_FAMILIES
+# Drawn only by evaluation suites that opt in, never by training: they measure generalization to new repo shapes.
+EVAL_ONLY_FAMILIES: tuple[ScenarioFamily, ...] = ("go_service", "monorepo", "data_pipeline")
 
 TRAIN_SEED_MIN = 0
 TRAIN_SEED_MAX = 99_999
+VALIDATION_SEED_MIN = 500_000
+VALIDATION_SEED_MAX = 999_999
 HELDOUT_SEED_MIN = 1_000_000
 
 
@@ -22,20 +26,28 @@ def generate_scenario(family: ScenarioFamily, seed: int) -> Scenario:
 
 
 def generate_split(
-    split: Literal["train", "heldout"],
+    split: Literal["train", "validation", "heldout"],
     count: int,
     *,
     base_seed: int | None = None,
     include_train_families_in_heldout: bool = True,
+    include_eval_only_families: bool = False,
 ) -> list[Scenario]:
-    """Generate a deterministic list of scenarios with strict train/held-out isolation.
+    """Generate a deterministic list of scenarios with strict train/validation/held-out isolation.
 
     - `train`: uses only `TRAIN_FAMILIES` (`infra_repo` is strictly excluded) and seeds in `[0, 99999]`.
+    - `validation`: uses only `TRAIN_FAMILIES` at seeds in `[500000, 999999]`, which training never draws.
+      Tune and compare checkpoints here, so the held-out split (and its unseen `infra_repo` family) is
+      scored only for the final result.
     - `heldout`: uses seeds `>= 1_000_000` and includes `infra_repo` (plus optionally train families at
       held-out seeds).
+
+    `include_eval_only_families` adds `EVAL_ONLY_FAMILIES` to a validation or held-out split; train refuses it.
     """
     if count < 0:
         raise ValueError(f"count must be non-negative, got {count}")
+    if include_eval_only_families and split == "train":
+        raise ValueError("EVAL_ONLY_FAMILIES are never drawn for training; include_eval_only_families needs an eval split.")
 
     if split == "train":
         start = TRAIN_SEED_MIN if base_seed is None else base_seed
@@ -44,12 +56,22 @@ def generate_split(
                 f"Train seeds must lie in [{TRAIN_SEED_MIN}, {TRAIN_SEED_MAX}], got start={start}, count={count}"
             )
         families = TRAIN_FAMILIES
+    elif split == "validation":
+        start = VALIDATION_SEED_MIN if base_seed is None else base_seed
+        if start < VALIDATION_SEED_MIN or start + max(count - 1, 0) > VALIDATION_SEED_MAX:
+            raise ValueError(
+                f"Validation seeds must lie in [{VALIDATION_SEED_MIN}, {VALIDATION_SEED_MAX}], "
+                f"got start={start}, count={count}"
+            )
+        families = TRAIN_FAMILIES
     elif split == "heldout":
         start = HELDOUT_SEED_MIN if base_seed is None else base_seed
         if start < HELDOUT_SEED_MIN:
             raise ValueError(f"Held-out seeds must be >= {HELDOUT_SEED_MIN}, got {start}")
         families = ALL_FAMILIES if include_train_families_in_heldout else HELDOUT_FAMILIES
     else:
-        raise ValueError(f"Unknown split {split!r}; expected 'train' or 'heldout'.")
+        raise ValueError(f"Unknown split {split!r}; expected 'train', 'validation' or 'heldout'.")
 
+    if include_eval_only_families:
+        families = families + EVAL_ONLY_FAMILIES
     return [build_scenario(families[i % len(families)], start + i) for i in range(count)]

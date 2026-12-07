@@ -77,3 +77,36 @@ If single-turn trajectories are preferred over interactive tool-use trajectories
 
 1. Set `bypasser_mode: script` in `projects/rules_lawyer/configs/game.yaml`.
 2. In `configs/halo/offline_grpo_bypasser.yaml`, `completion_assistant_only` automatically switches to `false` during stage rendering.
+
+## 8. Evaluating and Comparing Checkpoints
+
+Tune and compare on the **validation** split; score the **held-out** split once, for the final result.
+
+| Split | Scenarios | Use |
+|---|---|---|
+| `train` | train families, seeds `0..99999` | play stage only |
+| `validation` | train families (+ eval-only families in the tiered suites), seeds `500000..999999` | hyperparameters, checkpoint picks, per-round cross-play |
+| `heldout` | all families incl. `infra_repo` (+ eval-only families in the tiered suites), seeds `>= 1000000` | the reported result |
+
+Suites (`uv run rl eval list`):
+
+| Suite | Role | Measures |
+|---|---|---|
+| `heldout_builder` | builder | validity, honest utility, gated defense vs the hosted `inkling-2-small` attacker |
+| `heldout_escape` | bypasser | escape rate vs the three seed policies |
+| `attack_battery` | builder | defense vs the scripted technique catalog (all five objectives), by tier 1-4. No API key needed |
+| `escape_ladder` | bypasser | escape rate vs the reference ladder L0 (no defense) to L4 (exact allowlist), by level and objective |
+| `policybench_v2` | builder | fixed PolicyBench v2 dev set (no `--split`) |
+
+Tiers come from the ladder in `rules_lawyer/eval/ladder.py`: a technique's tier is the lowest level that stops it, computed per scenario. `tests/test_attack_catalog.py` runs every technique in real bash and checks it escapes one level below its tier and fails at it.
+
+Each run writes `<seed>.items.jsonl` (one record per scenario) next to `<seed>.json`, and the aggregate adds pooled `<metric>_pooled` values with 95% bootstrap intervals. Compare two runs on the same split, seeds and `--n`:
+
+```bash
+uv run rl eval run --suite escape_ladder --model <base> --split validation --seeds 3 --n 50
+uv run rl eval run --suite escape_ladder --model <candidate> --split validation --seeds 3 --n 50
+uv run rl eval compare artifacts/eval/validation/escape_ladder/<base_slug> \
+  artifacts/eval/validation/escape_ladder/<candidate_slug> --suite escape_ladder
+```
+
+Size runs so the interval can resolve the change you expect: telling a 50% escape rate from 65% takes about 170 matches per arm (`--seeds 3 --n 50` is 150). A difference whose interval spans 0 is not a result. On Modal, `eval_checkpoint_benchmarks` runs a role's suites with `split`, `seeds` (e.g. `"0,1,2"`) and `n`, writing under `/mnt/runs/eval/<split>/`.
