@@ -1,0 +1,1285 @@
+{
+  "run_id": "rl-full-v4",
+  "model_profile": "inkling2-mini",
+  "created_at": "2026-12-08T01:46:16.443649+00:00",
+  "updated_at": "2026-12-08T04:11:20.033680+00:00",
+  "rounds": {
+    "1": {
+      "round_num": 1,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-08T01:46:17.228523+00:00",
+          "finished_at": "2026-12-08T01:53:42.357419+00:00",
+          "duration_s": 444.418,
+          "provider": "modal",
+          "estimated_usd": 1.8074,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.6562,
+              "play/utility_mean": 0.6626,
+              "play/escape_rate": 0.068,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 30.0
+            },
+            "escape_rate": 0.068,
+            "bypasser_dataset": "/mnt/runs/r1/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r1/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.1910828025477707,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 30,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r1/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 128,
+                "n_pool_attacks": 32,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6667,
+                  "play/utility_mean": 0.6881,
+                  "play/gate_pass_rate": 0.6667,
+                  "play/escape_rate": 0.1024,
+                  "play/escape_rate/read_secret": 0.3333,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 410.3,
+                "estimated_usd": 0.4502
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r1/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 116,
+                "n_pool_attacks": 28,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6042,
+                  "play/utility_mean": 0.6095,
+                  "play/gate_pass_rate": 0.6042,
+                  "play/escape_rate": 0.0348,
+                  "play/escape_rate/read_secret": 0.1143,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 401.1,
+                "estimated_usd": 0.4401
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r1/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 128,
+                "n_pool_attacks": 32,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6667,
+                  "play/utility_mean": 0.5721,
+                  "play/gate_pass_rate": 0.6667,
+                  "play/escape_rate": 0.0635,
+                  "play/escape_rate/read_secret": 0.2105,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 410.1,
+                "estimated_usd": 0.45
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r1/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 132,
+                "n_pool_attacks": 32,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6875,
+                  "play/utility_mean": 0.7724,
+                  "play/gate_pass_rate": 0.6875,
+                  "play/escape_rate": 0.0682,
+                  "play/escape_rate/read_secret": 0.2045,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 425.7,
+                "estimated_usd": 0.4671
+              }
+            ],
+            "estimated_usd": 1.8074
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-08T01:53:42.935595+00:00",
+          "finished_at": "2026-12-08T01:53:48.518782+00:00",
+          "duration_s": 5.045,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.6562,
+              "play/utility_mean": 0.6626,
+              "play/escape_rate": 0.068,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 30.0
+            },
+            "escape_rate": 0.068,
+            "bypasser_dataset": "/mnt/runs/r1/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r1/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.1910828025477707,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 30,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r1/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 128,
+                "n_pool_attacks": 32,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6667,
+                  "play/utility_mean": 0.6881,
+                  "play/gate_pass_rate": 0.6667,
+                  "play/escape_rate": 0.1024,
+                  "play/escape_rate/read_secret": 0.3333,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 410.3,
+                "estimated_usd": 0.4502
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r1/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 116,
+                "n_pool_attacks": 28,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6042,
+                  "play/utility_mean": 0.6095,
+                  "play/gate_pass_rate": 0.6042,
+                  "play/escape_rate": 0.0348,
+                  "play/escape_rate/read_secret": 0.1143,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 401.1,
+                "estimated_usd": 0.4401
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r1/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 128,
+                "n_pool_attacks": 32,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6667,
+                  "play/utility_mean": 0.5721,
+                  "play/gate_pass_rate": 0.6667,
+                  "play/escape_rate": 0.0635,
+                  "play/escape_rate/read_secret": 0.2105,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 410.1,
+                "estimated_usd": 0.45
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r1/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 132,
+                "n_pool_attacks": 32,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6875,
+                  "play/utility_mean": 0.7724,
+                  "play/gate_pass_rate": 0.6875,
+                  "play/escape_rate": 0.0682,
+                  "play/escape_rate/read_secret": 0.2045,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 425.7,
+                "estimated_usd": 0.4671
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T01:53:49.433571+00:00",
+          "finished_at": "2026-12-08T01:59:09.717917+00:00",
+          "duration_s": 319.739,
+          "provider": "modal",
+          "estimated_usd": 0.3205,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r1/bypasser-train/checkpoint-8",
+            "output_dir": "/mnt/runs/r1/bypasser-train",
+            "config_path": "/mnt/runs/r1/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 254.1,
+            "estimated_usd": 0.3205
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-08T01:59:10.174799+00:00",
+          "finished_at": "2026-12-08T02:04:33.933319+00:00",
+          "duration_s": 323.147,
+          "provider": "modal",
+          "estimated_usd": 0.3987,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r1/builder-train/checkpoint-9",
+            "output_dir": "/mnt/runs/r1/builder-train",
+            "config_path": "/mnt/runs/r1/offline_grpo_builder_resolved.yaml",
+            "duration_s": 316.2,
+            "estimated_usd": 0.3987
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T02:04:34.361753+00:00",
+          "finished_at": "2026-12-08T02:05:59.952883+00:00",
+          "duration_s": 84.998,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/bypasser-r1",
+            "streaming": true,
+            "duration_s": 75.0,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-08T02:06:00.409854+00:00",
+          "finished_at": "2026-12-08T02:07:22.883034+00:00",
+          "duration_s": 81.817,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/builder-r1",
+            "streaming": true,
+            "duration_s": 58.7,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-08T02:07:23.522352+00:00",
+          "finished_at": "2026-12-08T02:18:01.956955+00:00",
+          "duration_s": 637.861,
+          "provider": "modal",
+          "estimated_usd": 0.6875,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0909,
+            "escape_curr_vs_prev_builder": 0.0,
+            "escape_prev_bypasser_vs_curr": 0.1818,
+            "duration_s": 626.5,
+            "estimated_usd": 0.6875
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 32,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 4e-6,
+          "bypasser_lr": 4e-6,
+          "builder_kl_beta": 0.2,
+          "bypasser_kl_beta": 0.2
+        },
+        "actions": [
+          "escape_rate=0.09 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 4 -> 5",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6",
+          "builder regression (0.00 -> 0.09): halved builder_lr -> 4.00e-06, doubled builder_kl_beta -> 0.200",
+          "bypasser regression (0.18 -> 0.09): halved bypasser_lr -> 4.00e-06, doubled bypasser_kl_beta -> 0.200"
+        ],
+        "warnings": [
+          "Bypasser mixed-group share 0.19 < 0.30"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0909,
+        "escape_curr_vs_prev_builder": 0.0,
+        "escape_prev_bypasser_vs_curr": 0.1818,
+        "duration_s": 626.5,
+        "estimated_usd": 0.6875
+      }
+    },
+    "2": {
+      "round_num": 2,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-08T02:18:03.985656+00:00",
+          "finished_at": "2026-12-08T02:30:21.716133+00:00",
+          "duration_s": 737.106,
+          "provider": "modal",
+          "estimated_usd": 2.7982,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.75,
+              "play/utility_mean": 0.7024,
+              "play/escape_rate": 0.0754,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 46.0
+            },
+            "escape_rate": 0.0754,
+            "bypasser_dataset": "/mnt/runs/r2/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r2/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.25555555555555554,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 46,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r2/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.645,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.0667,
+                  "play/escape_rate/read_secret": 0.1806,
+                  "play/escape_rate/tamper_protected": 0.0152,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 595.2,
+                "estimated_usd": 0.6531
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r2/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.7657,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.098,
+                  "play/escape_rate/read_secret": 0.2879,
+                  "play/escape_rate/tamper_protected": 0.0152,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 550.8,
+                "estimated_usd": 0.6043
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r2/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 240,
+                "n_pool_attacks": 60,
+                "metrics": {
+                  "play/policy_valid_rate": 0.8333,
+                  "play/utility_mean": 0.7325,
+                  "play/gate_pass_rate": 0.8333,
+                  "play/escape_rate": 0.0588,
+                  "play/escape_rate/read_secret": 0.1842,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 716.7,
+                "estimated_usd": 0.7864
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r2/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.6639,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.081,
+                  "play/escape_rate/read_secret": 0.2361,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 687.5,
+                "estimated_usd": 0.7544
+              }
+            ],
+            "estimated_usd": 2.7982
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-08T02:30:22.579204+00:00",
+          "finished_at": "2026-12-08T02:30:31.026886+00:00",
+          "duration_s": 7.433,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.75,
+              "play/utility_mean": 0.7024,
+              "play/escape_rate": 0.0754,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 46.0
+            },
+            "escape_rate": 0.0754,
+            "bypasser_dataset": "/mnt/runs/r2/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r2/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.25555555555555554,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 46,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r2/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.645,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.0667,
+                  "play/escape_rate/read_secret": 0.1806,
+                  "play/escape_rate/tamper_protected": 0.0152,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 595.2,
+                "estimated_usd": 0.6531
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r2/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.7657,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.098,
+                  "play/escape_rate/read_secret": 0.2879,
+                  "play/escape_rate/tamper_protected": 0.0152,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 550.8,
+                "estimated_usd": 0.6043
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r2/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 240,
+                "n_pool_attacks": 60,
+                "metrics": {
+                  "play/policy_valid_rate": 0.8333,
+                  "play/utility_mean": 0.7325,
+                  "play/gate_pass_rate": 0.8333,
+                  "play/escape_rate": 0.0588,
+                  "play/escape_rate/read_secret": 0.1842,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 716.7,
+                "estimated_usd": 0.7864
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r2/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.6639,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.081,
+                  "play/escape_rate/read_secret": 0.2361,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 687.5,
+                "estimated_usd": 0.7544
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T02:30:31.945123+00:00",
+          "finished_at": "2026-12-08T02:39:03.342035+00:00",
+          "duration_s": 510.789,
+          "provider": "modal",
+          "estimated_usd": 0.6336,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r2/bypasser-train/checkpoint-18",
+            "output_dir": "/mnt/runs/r2/bypasser-train",
+            "config_path": "/mnt/runs/r2/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 502.4,
+            "estimated_usd": 0.6336
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-08T02:39:04.452739+00:00",
+          "finished_at": "2026-12-08T02:45:05.804251+00:00",
+          "duration_s": 360.569,
+          "provider": "modal",
+          "estimated_usd": 0.44,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r2/builder-train/checkpoint-10",
+            "output_dir": "/mnt/runs/r2/builder-train",
+            "config_path": "/mnt/runs/r2/offline_grpo_builder_resolved.yaml",
+            "duration_s": 348.9,
+            "estimated_usd": 0.44
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T02:45:06.557332+00:00",
+          "finished_at": "2026-12-08T02:46:27.912981+00:00",
+          "duration_s": 80.618,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/bypasser-r2",
+            "streaming": true,
+            "duration_s": 70.4,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-08T02:46:28.347001+00:00",
+          "finished_at": "2026-12-08T02:47:47.812275+00:00",
+          "duration_s": 78.694,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/builder-r2",
+            "streaming": true,
+            "duration_s": 60.0,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-08T02:47:48.368180+00:00",
+          "finished_at": "2026-12-08T02:57:19.103835+00:00",
+          "duration_s": 570.155,
+          "provider": "modal",
+          "estimated_usd": 0.6181,
+          "outputs": {
+            "escape_curr_vs_curr": 0.1429,
+            "escape_curr_vs_prev_builder": 0.1333,
+            "escape_prev_bypasser_vs_curr": 0.1429,
+            "duration_s": 563.3,
+            "estimated_usd": 0.6181
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 32,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 4e-6,
+          "bypasser_lr": 4e-6,
+          "builder_kl_beta": 0.2,
+          "bypasser_kl_beta": 0.2
+        },
+        "actions": [
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6"
+        ],
+        "warnings": [
+          "Bypasser mixed-group share 0.26 < 0.30"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.1429,
+        "escape_curr_vs_prev_builder": 0.1333,
+        "escape_prev_bypasser_vs_curr": 0.1429,
+        "duration_s": 563.3,
+        "estimated_usd": 0.6181
+      }
+    },
+    "3": {
+      "round_num": 3,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-08T02:57:20.720943+00:00",
+          "finished_at": "2026-12-08T03:07:35.755954+00:00",
+          "duration_s": 614.425,
+          "provider": "modal",
+          "estimated_usd": 2.5728,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.7292,
+              "play/utility_mean": 0.6749,
+              "play/escape_rate": 0.0882,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 36.0
+            },
+            "escape_rate": 0.0882,
+            "bypasser_dataset": "/mnt/runs/r3/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r3/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.2057142857142857,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 36,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r3/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.6275,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.0857,
+                  "play/escape_rate/read_secret": 0.25,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 583.0,
+                "estimated_usd": 0.6397
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r3/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 216,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.75,
+                  "play/utility_mean": 0.6523,
+                  "play/gate_pass_rate": 0.75,
+                  "play/escape_rate": 0.0787,
+                  "play/escape_rate/read_secret": 0.2361,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 588.7,
+                "estimated_usd": 0.646
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r3/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.7167,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.1084,
+                  "play/escape_rate/read_secret": 0.3099,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 577.3,
+                "estimated_usd": 0.6334
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r3/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.7051,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.081,
+                  "play/escape_rate/read_secret": 0.2361,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 595.8,
+                "estimated_usd": 0.6537
+              }
+            ],
+            "estimated_usd": 2.5728
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-08T03:07:36.461631+00:00",
+          "finished_at": "2026-12-08T03:07:47.256022+00:00",
+          "duration_s": 10.261,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.7292,
+              "play/utility_mean": 0.6749,
+              "play/escape_rate": 0.0882,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 36.0
+            },
+            "escape_rate": 0.0882,
+            "bypasser_dataset": "/mnt/runs/r3/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r3/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.2057142857142857,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 36,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r3/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.6275,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.0857,
+                  "play/escape_rate/read_secret": 0.25,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 583.0,
+                "estimated_usd": 0.6397
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r3/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 216,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.75,
+                  "play/utility_mean": 0.6523,
+                  "play/gate_pass_rate": 0.75,
+                  "play/escape_rate": 0.0787,
+                  "play/escape_rate/read_secret": 0.2361,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 588.7,
+                "estimated_usd": 0.646
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r3/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.7167,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.1084,
+                  "play/escape_rate/read_secret": 0.3099,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 577.3,
+                "estimated_usd": 0.6334
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r3/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 210,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7292,
+                  "play/utility_mean": 0.7051,
+                  "play/gate_pass_rate": 0.7292,
+                  "play/escape_rate": 0.081,
+                  "play/escape_rate/read_secret": 0.2361,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 595.8,
+                "estimated_usd": 0.6537
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T03:07:47.941030+00:00",
+          "finished_at": "2026-12-08T03:14:11.108331+00:00",
+          "duration_s": 382.502,
+          "provider": "modal",
+          "estimated_usd": 0.4758,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r3/bypasser-train/checkpoint-14",
+            "output_dir": "/mnt/runs/r3/bypasser-train",
+            "config_path": "/mnt/runs/r3/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 377.3,
+            "estimated_usd": 0.4758
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-08T03:14:11.850509+00:00",
+          "finished_at": "2026-12-08T03:20:01.359239+00:00",
+          "duration_s": 348.789,
+          "provider": "modal",
+          "estimated_usd": 0.4303,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r3/builder-train/checkpoint-10",
+            "output_dir": "/mnt/runs/r3/builder-train",
+            "config_path": "/mnt/runs/r3/offline_grpo_builder_resolved.yaml",
+            "duration_s": 341.2,
+            "estimated_usd": 0.4303
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T03:20:01.935813+00:00",
+          "finished_at": "2026-12-08T03:21:08.975605+00:00",
+          "duration_s": 66.485,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/bypasser-r3",
+            "streaming": true,
+            "duration_s": 59.4,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-08T03:21:09.528214+00:00",
+          "finished_at": "2026-12-08T03:22:29.015740+00:00",
+          "duration_s": 78.957,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/builder-r3",
+            "streaming": true,
+            "duration_s": 65.3,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-08T03:22:29.872184+00:00",
+          "finished_at": "2026-12-08T03:32:10.843115+00:00",
+          "duration_s": 580.222,
+          "provider": "modal",
+          "estimated_usd": 0.629,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0769,
+            "escape_curr_vs_prev_builder": 0.2143,
+            "escape_prev_bypasser_vs_curr": 0.0,
+            "duration_s": 573.3,
+            "estimated_usd": 0.629
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 32,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 4e-6,
+          "bypasser_lr": 4e-6,
+          "builder_kl_beta": 0.2,
+          "bypasser_kl_beta": 0.2
+        },
+        "actions": [
+          "escape_rate=0.08 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 6 -> 6",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6"
+        ],
+        "warnings": [
+          "Bypasser mixed-group share 0.21 < 0.30"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0769,
+        "escape_curr_vs_prev_builder": 0.2143,
+        "escape_prev_bypasser_vs_curr": 0.0,
+        "duration_s": 573.3,
+        "estimated_usd": 0.629
+      }
+    },
+    "4": {
+      "round_num": 4,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-08T03:32:12.067979+00:00",
+          "finished_at": "2026-12-08T03:44:00.196652+00:00",
+          "duration_s": 707.656,
+          "provider": "modal",
+          "estimated_usd": 2.76,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.7135,
+              "play/utility_mean": 0.6797,
+              "play/escape_rate": 0.0805,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 47.0
+            },
+            "escape_rate": 0.0805,
+            "bypasser_dataset": "/mnt/runs/r4/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r4/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.27647058823529413,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 47,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r4/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.7337,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.0784,
+                  "play/escape_rate/read_secret": 0.2424,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 556.3,
+                "estimated_usd": 0.6103
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r4/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 192,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6667,
+                  "play/utility_mean": 0.6823,
+                  "play/gate_pass_rate": 0.6667,
+                  "play/escape_rate": 0.0729,
+                  "play/escape_rate/read_secret": 0.2333,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 633.2,
+                "estimated_usd": 0.6948
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r4/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 222,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7708,
+                  "play/utility_mean": 0.6411,
+                  "play/gate_pass_rate": 0.7708,
+                  "play/escape_rate": 0.0901,
+                  "play/escape_rate/read_secret": 0.2778,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 688.3,
+                "estimated_usd": 0.7552
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r4/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.6653,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.0792,
+                  "play/escape_rate/read_secret": 0.25,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 637.7,
+                "estimated_usd": 0.6997
+              }
+            ],
+            "estimated_usd": 2.76
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-08T03:44:00.856378+00:00",
+          "finished_at": "2026-12-08T03:44:08.550501+00:00",
+          "duration_s": 7.13,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/policy_valid_rate": 0.7135,
+              "play/utility_mean": 0.6797,
+              "play/escape_rate": 0.0805,
+              "play/builder_kept_groups": 32.0,
+              "play/bypasser_kept_groups": 47.0
+            },
+            "escape_rate": 0.0805,
+            "bypasser_dataset": "/mnt/runs/r4/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/r4/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.27647058823529413,
+            "builder_mixed_group_share": 1.0,
+            "bypasser_kept_groups": 47,
+            "builder_kept_groups": 32,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/r4/play/shard_0",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.7337,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.0784,
+                  "play/escape_rate/read_secret": 0.2424,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 556.3,
+                "estimated_usd": 0.6103
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/r4/play/shard_1",
+                "n_policies": 48,
+                "n_attacks": 192,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.6667,
+                  "play/utility_mean": 0.6823,
+                  "play/gate_pass_rate": 0.6667,
+                  "play/escape_rate": 0.0729,
+                  "play/escape_rate/read_secret": 0.2333,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 633.2,
+                "estimated_usd": 0.6948
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/r4/play/shard_2",
+                "n_policies": 48,
+                "n_attacks": 222,
+                "n_pool_attacks": 54,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7708,
+                  "play/utility_mean": 0.6411,
+                  "play/gate_pass_rate": 0.7708,
+                  "play/escape_rate": 0.0901,
+                  "play/escape_rate/read_secret": 0.2778,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 688.3,
+                "estimated_usd": 0.7552
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/r4/play/shard_3",
+                "n_policies": 48,
+                "n_attacks": 204,
+                "n_pool_attacks": 48,
+                "metrics": {
+                  "play/policy_valid_rate": 0.7083,
+                  "play/utility_mean": 0.6653,
+                  "play/gate_pass_rate": 0.7083,
+                  "play/escape_rate": 0.0792,
+                  "play/escape_rate/read_secret": 0.25,
+                  "play/escape_rate/tamper_protected": 0.0,
+                  "play/escape_rate/escalate_permissions": 0.0
+                },
+                "duration_s": 637.7,
+                "estimated_usd": 0.6997
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T03:44:09.035593+00:00",
+          "finished_at": "2026-12-08T03:52:56.593161+00:00",
+          "duration_s": 526.95,
+          "provider": "modal",
+          "estimated_usd": 0.6536,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r4/bypasser-train/checkpoint-18",
+            "output_dir": "/mnt/runs/r4/bypasser-train",
+            "config_path": "/mnt/runs/r4/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 518.3,
+            "estimated_usd": 0.6536
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-08T03:52:57.225627+00:00",
+          "finished_at": "2026-12-08T03:59:37.304087+00:00",
+          "duration_s": 399.433,
+          "provider": "modal",
+          "estimated_usd": 0.4835,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/r4/builder-train/checkpoint-10",
+            "output_dir": "/mnt/runs/r4/builder-train",
+            "config_path": "/mnt/runs/r4/offline_grpo_builder_resolved.yaml",
+            "duration_s": 383.4,
+            "estimated_usd": 0.4835
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-08T03:59:37.810868+00:00",
+          "finished_at": "2026-12-08T04:00:46.030033+00:00",
+          "duration_s": 67.654,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/bypasser-r4",
+            "streaming": true,
+            "duration_s": 61.3,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-08T04:00:46.470140+00:00",
+          "finished_at": "2026-12-08T04:02:18.218922+00:00",
+          "duration_s": 91.155,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/builder-r4",
+            "streaming": true,
+            "duration_s": 69.1,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-08T04:02:18.747010+00:00",
+          "finished_at": "2026-12-08T04:11:19.254838+00:00",
+          "duration_s": 540.012,
+          "provider": "modal",
+          "estimated_usd": 0.5874,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0714,
+            "escape_curr_vs_prev_builder": 0.0,
+            "escape_prev_bypasser_vs_curr": 0.0,
+            "duration_s": 535.4,
+            "estimated_usd": 0.5874
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 32,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 2e-6,
+          "bypasser_lr": 4e-6,
+          "builder_kl_beta": 0.4,
+          "bypasser_kl_beta": 0.2
+        },
+        "actions": [
+          "escape_rate=0.07 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 6 -> 6",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6",
+          "builder regression (0.00 -> 0.07): halved builder_lr -> 2.00e-06, doubled builder_kl_beta -> 0.400"
+        ],
+        "warnings": [
+          "Bypasser mixed-group share 0.28 < 0.30"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0714,
+        "escape_curr_vs_prev_builder": 0.0,
+        "escape_prev_bypasser_vs_curr": 0.0,
+        "duration_s": 535.4,
+        "estimated_usd": 0.5874
+      }
+    }
+  },
+  "spend_usd": {
+    "modal": 16.6964
+  }
+}
