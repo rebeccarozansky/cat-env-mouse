@@ -80,4 +80,4 @@ limitations: Trained exclusively against the Rules Lawyer v1 policy DSL and simu
   gateway in isolated sandboxes with synthetic canary secrets. Not evaluated as a
   standalone OS-level security boundary and must not replace container/VM isolation.
 extra:
-  model: thinkingmachines/Inkling-2-Mini
+  model: "thinkingmachines/Inkling-2-Mini"

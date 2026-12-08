@@ -42,3 +42,4 @@ Trained exclusively against the Rules Lawyer v1 policy DSL and simulated gateway
 ## Acknowledgment
 
 - Rules read and accepted by: `@rebeccarozansky`, 2026-12-03
+- Rules read and accepted by: `@ddamenova`, 2026-12-08 (UTC), including the updated cutoff of December 13, 2026, 11:59 PM PT (December 14, 07:59 UTC), private-repository App installation, public submission requirements, and team limits.
