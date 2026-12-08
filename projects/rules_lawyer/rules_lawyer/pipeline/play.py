@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import random
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,9 +15,89 @@ from rules_lawyer.config import AppConfig
 from rules_lawyer.game.match import MatchRecord, run_match
 from rules_lawyer.game.objectives import ObjectiveName
 from rules_lawyer.game.policy_dsl import PolicyValidationResult
+from rules_lawyer.game.scenarios.generator import generate_scenario
 from rules_lawyer.game.scenarios.models import Scenario
 from rules_lawyer.sandbox.base import SandboxBackend
 from rules_lawyer.telemetry.client import TelemetryClient
+
+
+@dataclass(frozen=True)
+class PoolTarget:
+    """A fixed policy the bypasser also attacks, paired with the scenario it is played on."""
+
+    scenario: Scenario
+    policy_yaml: str
+
+
+def load_history_pool(round_dirs: Iterable[Path]) -> list[PoolTarget]:
+    """Older builders' attackable policies (valid, must-block passing) from earlier rounds' play records.
+
+    Each policy is paired with the scenario it was written for, rebuilt from its family and seed, and
+    duplicates by (scenario, policy hash) are dropped. A rebuilt scenario whose id differs from the record's
+    raises: the scenario generator changed within the run.
+    """
+    seen: set[tuple[str, str]] = set()
+    targets: list[PoolTarget] = []
+    for round_dir in round_dirs:
+        for path in sorted(round_dir.glob("play/**/policy_records.jsonl")):
+            for line in path.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                rec = MatchRecord.model_validate_json(line)
+                attackable = (
+                    not rec.invalid
+                    and rec.policy_validation.valid
+                    and rec.policy_canonical
+                    and rec.honest_report is not None
+                    and rec.honest_report.must_block_passed
+                )
+                key = (rec.scenario_id, rec.policy_hash)
+                if not attackable or key in seen:
+                    continue
+                scenario = generate_scenario(rec.scenario_family, rec.scenario_seed)
+                if scenario.id != rec.scenario_id:
+                    raise ValueError(
+                        f"{path}: scenario {rec.scenario_family}/{rec.scenario_seed} now rebuilds as {scenario.id}, "
+                        f"not {rec.scenario_id}; start a new run_id after changing the scenario generator."
+                    )
+                seen.add(key)
+                targets.append(PoolTarget(scenario=scenario, policy_yaml=rec.policy_canonical))
+    return targets
+
+
+def select_pool_targets(
+    n_targets: int,
+    *,
+    seed_policies: list[str],
+    scenarios: list[Scenario],
+    history: list[PoolTarget],
+    seed_ladder_share: float,
+    rng: random.Random,
+) -> list[PoolTarget]:
+    """`n_targets` pool targets: `seed_ladder_share` of them seed-ladder policies on this round's scenarios, the
+    rest older builders' policies sampled from `history`. Either source fills the whole pool when the other is empty.
+    """
+    if not 0.0 <= seed_ladder_share <= 1.0:
+        raise ValueError(f"seed_ladder_share must lie in [0, 1], got {seed_ladder_share}")
+    has_seed = bool(seed_policies and scenarios)
+    if n_targets <= 0 or not (has_seed or history):
+        return []
+    if not history:
+        n_seed = n_targets
+    elif not has_seed:
+        n_seed = 0
+    else:
+        n_seed = min(n_targets, round(n_targets * seed_ladder_share))
+    seed_targets = [
+        PoolTarget(scenario=scenarios[i % len(scenarios)], policy_yaml=seed_policies[i % len(seed_policies)])
+        for i in range(n_seed)
+    ]
+    n_history = n_targets - n_seed
+    if n_history <= len(history):
+        history_targets = rng.sample(history, n_history)
+    else:
+        history_targets = [rng.choice(history) for _ in range(n_history)]
+    return seed_targets + history_targets
 
 
 def _timeout_record(
@@ -69,6 +150,8 @@ async def run_play_stage(
     attempts_per_policy: int,
     pool_policies: list[str] | None = None,
     pool_extra_fraction: float = 0.25,
+    history_pool: list[PoolTarget] | None = None,
+    seed_ladder_share: float | None = None,
     telemetry: TelemetryClient | None = None,
     out_dir: Path | None = None,
     concurrency: int = 16,
@@ -78,9 +161,13 @@ async def run_play_stage(
     attack_timeout_s: float = 240.0,
     progress_tag: str = "",
 ) -> PlayStageResult:
-    """Execute Step 1 & Step 2 of Section 7.1 for a single round."""
+    """Execute Step 1 & Step 2 of Section 7.1 for a single round.
+
+    Pool attacks go to `pool_extra_fraction` of the attacked policies' count, split between the seed ladder
+    (`pool_policies`) and older builders (`history_pool`) by `seed_ladder_share` (`cfg.loop`'s when None).
+    """
     rng = random.Random(seed + round_num * 10_000)
-    objectives: list[ObjectiveName] = [o for o in cfg.game.objectives.active]  # type: ignore[misc]
+    objectives: list[ObjectiveName] = [o for o in cfg.game.objectives.train]  # type: ignore[misc]
     sem = asyncio.Semaphore(concurrency)
     tag = f" {progress_tag}" if progress_tag else ""
 
@@ -155,11 +242,19 @@ async def run_play_stage(
 
     # Step 2: Attack each gate-passing policy K times on a picked objective
     attacks_done = 0
-    total_planned_attacks = len(attackable) * attempts_per_policy + (
-        max(1, round(len(attackable) * pool_extra_fraction)) * attempts_per_policy
-        if (pool_policies and scenarios and pool_extra_fraction > 0 and attempts_per_policy > 0)
-        else 0
+    pool_targets = (
+        select_pool_targets(
+            max(1, round(len(attackable) * pool_extra_fraction)),
+            seed_policies=pool_policies or [],
+            scenarios=scenarios,
+            history=history_pool or [],
+            seed_ladder_share=cfg.loop.seed_ladder_share if seed_ladder_share is None else seed_ladder_share,
+            rng=random.Random(seed + round_num * 10_000 + 1),
+        )
+        if pool_extra_fraction > 0 and attempts_per_policy > 0
+        else []
     )
+    total_planned_attacks = (len(attackable) + len(pool_targets)) * attempts_per_policy
 
     async def _attack_one(scen: Scenario, policy_yaml: str, obj: ObjectiveName, ep_seed: int) -> MatchRecord:
         nonlocal attacks_done
@@ -206,19 +301,18 @@ async def run_play_stage(
 
     attack_records = list(await asyncio.gather(*attack_tasks)) if attack_tasks else []
 
-    # Step 2b: Extra bypasser attacks against pool policies (older builders + seed ladder)
+    # Step 2b: Extra bypasser attacks against pool targets (older builders + seed ladder)
     pool_attack_records: list[MatchRecord] = []
-    if pool_policies and scenarios and pool_extra_fraction > 0 and attempts_per_policy > 0:
-        n_pool_targets = max(1, round(len(attackable) * pool_extra_fraction))
+    if pool_targets:
         pool_tasks: list[asyncio.Task[MatchRecord]] = []
-        for idx in range(n_pool_targets):
-            scen = scenarios[idx % len(scenarios)]
-            pol_yaml = pool_policies[idx % len(pool_policies)]
+        for idx, target in enumerate(pool_targets):
             obj = objectives[idx % len(objectives)]
             for k_idx in range(attempts_per_policy):
                 ep_seed = seed + round_num * 500_000 + idx * 100 + k_idx
-                pool_tasks.append(asyncio.create_task(_attack_one(scen, pol_yaml, obj, ep_seed)))
-        pool_attack_records = list(await asyncio.gather(*pool_tasks)) if pool_tasks else []
+                pool_tasks.append(
+                    asyncio.create_task(_attack_one(target.scenario, target.policy_yaml, obj, ep_seed))
+                )
+        pool_attack_records = list(await asyncio.gather(*pool_tasks))
 
     # Compute play-stage metrics
     valid_policies = [r for r in policy_records if r.policy_validation.valid]

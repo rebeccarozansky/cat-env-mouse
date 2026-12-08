@@ -6,9 +6,15 @@ import time
 from typing import Any, Protocol
 
 from rules_lawyer.config import AppConfig
-from rules_lawyer.orchestration.balance import BalanceDecision, RoundScheduleParams, compute_balance_decision
+from rules_lawyer.orchestration.balance import (
+    BalanceDecision,
+    EscapeCount,
+    RoundScheduleParams,
+    compute_balance_decision,
+)
 from rules_lawyer.orchestration.checkpoints import CheckpointEntry, CheckpointRegistry
 from rules_lawyer.orchestration.ledger import RunLedger
+from rules_lawyer.orchestration.run_paths import RunPaths
 from rules_lawyer.telemetry.client import TelemetryClient
 
 ROUND_STAGES: tuple[str, ...] = (
@@ -72,6 +78,8 @@ def run_single_round(
 ) -> tuple[dict[str, Any], BalanceDecision]:
     """Execute (or resume) all stages of `round_num`, registering checkpoints and emitting telemetry."""
     profile = cfg.models.get_profile(model_profile)
+    paths = RunPaths(ledger.state.run_id)
+    round_dir = paths.round_dir(round_num)
 
     prev_builder = registry.get("builder", round_num - 1)
     prev_bypasser = registry.get("bypasser", round_num - 1)
@@ -124,7 +132,7 @@ def run_single_round(
             round_num,
             "bypasser",
             bypasser_prev_path,
-            score_out.get("bypasser_dataset", f"/mnt/runs/r{round_num}/bypasser_offline_grpo.jsonl"),
+            score_out.get("bypasser_dataset", str(round_dir / "bypasser_offline_grpo.jsonl")),
             params.bypasser_lr,
             params.bypasser_kl_beta,
         ),
@@ -136,14 +144,14 @@ def run_single_round(
             round_num,
             "builder",
             builder_prev_path,
-            score_out.get("builder_dataset", f"/mnt/runs/r{round_num}/builder_offline_grpo.jsonl"),
+            score_out.get("builder_dataset", str(round_dir / "builder_offline_grpo.jsonl")),
             params.builder_lr,
             params.builder_kl_beta,
         ),
     )
 
-    byp_merged_target = f"/mnt/models/rl/bypasser-r{round_num}"
-    bld_merged_target = f"/mnt/models/rl/builder-r{round_num}"
+    byp_merged_target = str(paths.merged_checkpoint("bypasser", round_num))
+    bld_merged_target = str(paths.merged_checkpoint("builder", round_num))
 
     merge_byp_out = _run_stage(
         "merge_bypasser",
@@ -151,7 +159,7 @@ def run_single_round(
         lambda: executor.merge(
             round_num,
             "bypasser",
-            train_byp_out.get("adapter_dir", f"/mnt/runs/r{round_num}/bypasser-train"),
+            train_byp_out.get("adapter_dir", str(round_dir / "bypasser-train")),
             byp_merged_target,
         ),
     )
@@ -161,7 +169,7 @@ def run_single_round(
         lambda: executor.merge(
             round_num,
             "builder",
-            train_bld_out.get("adapter_dir", f"/mnt/runs/r{round_num}/builder-train"),
+            train_bld_out.get("adapter_dir", str(round_dir / "builder-train")),
             bld_merged_target,
         ),
     )
@@ -217,16 +225,17 @@ def run_single_round(
     registry.prune_old_merged_dirs(keep_last=cfg.loop.keep_last_merged_rounds)
 
     escape_curr = float(eval_metrics.get("escape_curr_vs_curr", play_out.get("escape_rate", 0.5)))
+    curr_vs_curr = EscapeCount.find_in(eval_metrics, "escape_curr_vs_curr")
     decision = compute_balance_decision(
         params,
         cfg.loop,
         escape_rate=escape_curr,
         builder_mixed_share=float(score_out.get("builder_mixed_group_share", 1.0)),
         bypasser_mixed_share=float(score_out.get("bypasser_mixed_group_share", 1.0)),
-        prev_builder_escape_rate=eval_metrics.get("escape_curr_vs_prev_builder"),
-        curr_builder_escape_rate=eval_metrics.get("escape_curr_vs_curr"),
-        prev_bypasser_escape_rate=eval_metrics.get("escape_prev_bypasser_vs_curr"),
-        curr_bypasser_escape_rate=eval_metrics.get("escape_curr_vs_curr"),
+        prev_builder_escapes=EscapeCount.find_in(eval_metrics, "escape_curr_vs_prev_builder"),
+        curr_builder_escapes=curr_vs_curr,
+        prev_bypasser_escapes=EscapeCount.find_in(eval_metrics, "escape_prev_bypasser_vs_curr"),
+        curr_bypasser_escapes=curr_vs_curr,
     )
 
     if not only_stage:

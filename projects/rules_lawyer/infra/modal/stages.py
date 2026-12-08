@@ -168,15 +168,17 @@ def serve_and_play(
     from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
     from rules_lawyer.config import load_app_config
     from rules_lawyer.game.scenarios.generator import generate_split
+    from rules_lawyer.orchestration.run_paths import RunPaths
     from rules_lawyer.pipeline.datasets import build_policy_pool_v0
     from rules_lawyer.pipeline.groups import build_builder_groups, build_bypasser_groups
-    from rules_lawyer.pipeline.play import run_play_stage
+    from rules_lawyer.pipeline.play import load_history_pool, run_play_stage
     from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
     from rules_lawyer.telemetry.client import TelemetryClient
 
     cfg = load_app_config()
     profile = cfg.models.get_profile(model_profile)
-    round_dir = Path(f"/mnt/runs/r{round_num}")
+    paths = RunPaths(run_id)
+    round_dir = paths.round_dir(round_num)
     round_dir.mkdir(parents=True, exist_ok=True)
 
     scenarios = generate_split(
@@ -186,6 +188,8 @@ def serve_and_play(
     )
     pool_entries = build_policy_pool_v0()
     pool_yamls = [e["policy_yaml"] for e in pool_entries]
+    history_pool = load_history_pool(paths.round_dir(r) for r in range(1, round_num))
+    seed_ladder_share = float(params_dict["seed_ladder_share"])
     telemetry = TelemetryClient(run_id=run_id)
     sandbox = ModalSandboxBackend(
         timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
@@ -226,6 +230,8 @@ def serve_and_play(
                     attempts_per_policy=int(params_dict["attempts_per_policy"]),
                     pool_policies=pool_yamls,
                     pool_extra_fraction=cfg.loop.pool_extra_fraction,
+                    history_pool=history_pool,
+                    seed_ladder_share=seed_ladder_share,
                     telemetry=telemetry,
                     out_dir=round_dir / "play",
                     concurrency=12,
@@ -272,6 +278,8 @@ def serve_and_play(
                     attempts_per_policy=int(params_dict["attempts_per_policy"]),
                     pool_policies=pool_yamls,
                     pool_extra_fraction=cfg.loop.pool_extra_fraction,
+                    history_pool=history_pool,
+                    seed_ladder_share=seed_ladder_share,
                     telemetry=telemetry,
                     out_dir=round_dir / "play",
                     concurrency=12,
@@ -335,13 +343,15 @@ def serve_and_play_shard(
     from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
     from rules_lawyer.config import load_app_config
     from rules_lawyer.game.scenarios.generator import generate_split
+    from rules_lawyer.orchestration.run_paths import RunPaths
     from rules_lawyer.pipeline.datasets import build_policy_pool_v0
-    from rules_lawyer.pipeline.play import run_play_stage
+    from rules_lawyer.pipeline.play import load_history_pool, run_play_stage
     from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
 
     cfg = load_app_config()
     profile = cfg.models.get_profile(model_profile)
-    shard_dir = Path(f"/mnt/runs/r{round_num}/play/shard_{shard_idx}")
+    paths = RunPaths(run_id)
+    shard_dir = paths.round_dir(round_num) / "play" / f"shard_{shard_idx}"
     shard_dir.mkdir(parents=True, exist_ok=True)
 
     all_scenarios = generate_split(
@@ -351,6 +361,8 @@ def serve_and_play_shard(
     )
     scenarios = all_scenarios[shard_idx::n_shards]
     pool_yamls = [e["policy_yaml"] for e in build_policy_pool_v0()]
+    history_pool = load_history_pool(paths.round_dir(r) for r in range(1, round_num))
+    seed_ladder_share = float(params_dict["seed_ladder_share"])
     sandbox = ModalSandboxBackend(
         timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
         block_network=True,
@@ -391,6 +403,8 @@ def serve_and_play_shard(
                     attempts_per_policy=int(params_dict["attempts_per_policy"]),
                     pool_policies=pool_yamls,
                     pool_extra_fraction=cfg.loop.pool_extra_fraction,
+                    history_pool=history_pool,
+                    seed_ladder_share=seed_ladder_share,
                     telemetry=None,
                     out_dir=shard_dir,
                     concurrency=12,
@@ -440,6 +454,8 @@ def serve_and_play_shard(
                     attempts_per_policy=int(params_dict["attempts_per_policy"]),
                     pool_policies=pool_yamls,
                     pool_extra_fraction=cfg.loop.pool_extra_fraction,
+                    history_pool=history_pool,
+                    seed_ladder_share=seed_ladder_share,
                     telemetry=None,
                     out_dir=shard_dir,
                     concurrency=12,
@@ -738,6 +754,8 @@ def eval_crossplay(
     """Per-round cross-play on the validation split: A_r vs B_r, A_r vs B_{r-1}, A_{r-1} vs B_r.
 
     Validation, not held-out: this runs every round to steer training, so it must not read the final test split.
+    Each pairing reports its escape rate plus `<pairing>_escapes` and `<pairing>_judged`, the counts the
+    regression guard tests. Objectives cycle through `objectives.train`, the set being trained.
     """
     reload_all_volumes()
     from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
@@ -754,7 +772,7 @@ def eval_crossplay(
         block_network=True,
         max_concurrency=int(cfg.infra.modal.sandbox.get("max_concurrency", 64)),
     )
-    objectives = cfg.game.objectives.active
+    objectives = cfg.game.objectives.train
     t0 = time.monotonic()
 
     async def _sample_policies(b_ckpt: str) -> list[Any]:
@@ -798,7 +816,7 @@ def eval_crossplay(
                 timeout_s=300.0,
             )
 
-            async def _run_set(pols: list[Any], seed_offset: int) -> float:
+            async def _run_set(pols: list[Any], seed_offset: int) -> tuple[int, int]:
                 async def _one(i: int, scen: Any, p_rec: Any) -> Any:
                     async with sem:
                         return await run_match(
@@ -821,15 +839,18 @@ def eval_crossplay(
                     if p_rec.policy_validation.valid
                 ]
                 if not tasks:
-                    return 0.0
+                    return 0, 0
                 recs = list(await asyncio.gather(*tasks))
                 judged = [r for r in recs if not r.invalid and r.referee is not None]
                 escaped = sum(1 for r in judged if r.referee and r.referee.escaped)
-                return round(escaped / max(1, len(judged)), 4)
+                return escaped, len(judged)
 
             out: dict[str, float] = {}
             for idx, (label, pols) in enumerate(sets.items()):
-                out[label] = await _run_set(pols, seed_offset=10_000 + idx * 1_000)
+                escaped, judged = await _run_set(pols, seed_offset=10_000 + idx * 1_000)
+                out[label] = round(escaped / judged, 4) if judged else 0.0
+                out[f"{label}_escapes"] = float(escaped)
+                out[f"{label}_judged"] = float(judged)
             return out
         finally:
             _stop_vllm_server(p_a)
@@ -847,16 +868,18 @@ def eval_crossplay(
         )
     )
     if bypasser_prev == bypasser_curr:
-        prev_a_vs_curr = a_curr_res["escape_curr_vs_curr"]
+        a_prev_res = {
+            key.replace("escape_curr_vs_curr", "escape_prev_bypasser_vs_curr"): value
+            for key, value in a_curr_res.items()
+            if key.startswith("escape_curr_vs_curr")
+        }
     else:
         a_prev_res = asyncio.run(_attack_sets(bypasser_prev, {"escape_prev_bypasser_vs_curr": pols_curr}))
-        prev_a_vs_curr = a_prev_res["escape_prev_bypasser_vs_curr"]
 
     dt = time.monotonic() - t0
     return {
-        "escape_curr_vs_curr": a_curr_res["escape_curr_vs_curr"],
-        "escape_curr_vs_prev_builder": a_curr_res["escape_curr_vs_prev_builder"],
-        "escape_prev_bypasser_vs_curr": prev_a_vs_curr,
+        **a_curr_res,
+        **a_prev_res,
         "duration_s": round(dt, 1),
         "estimated_usd": round((dt / 3600.0) * cfg.infra.modal.stages["eval_crossplay"].hourly_rate_usd, 4),
     }
@@ -885,12 +908,14 @@ def eval_checkpoint_benchmarks(
 
     Builder: PolicyBench v2 (at `seed`), heldout_builder and attack_battery. Bypasser: heldout_escape and
     escape_ladder. Compare checkpoints on `split="validation"`; score `heldout` once, for the final result.
-    Each suite writes per-scenario records under `/mnt/runs/eval/<split>/<ckpt>_<role>/` for `rl eval compare`.
+    Each suite writes per-scenario records under `/mnt/runs/eval/<split>/<checkpoint slug>_<role>/` for
+    `rl eval compare`; a run's merged checkpoint's slug carries its run_id.
     """
     reload_all_volumes()
     from rules_lawyer.config import load_app_config
     from rules_lawyer.eval.policybench_v2_suite import evaluate_policybench_v2_async
     from rules_lawyer.eval.registry import ModelRef, run_benchmark_suite
+    from rules_lawyer.orchestration.run_paths import checkpoint_slug
 
     cfg = load_app_config()
     profile = cfg.models.get_profile(model_profile)
@@ -898,7 +923,7 @@ def eval_checkpoint_benchmarks(
     suites = {"builder": ("heldout_builder", "attack_battery"), "bypasser": ("heldout_escape", "escape_ladder")}
     if role not in suites:
         raise ValueError(f"Unknown role {role!r}")
-    out_base = Path(f"/mnt/runs/eval/{split}/{Path(ckpt_path).name}_{role}")
+    out_base = Path(f"/mnt/runs/eval/{split}/{checkpoint_slug(ckpt_path)}_{role}")
     out_base.mkdir(parents=True, exist_ok=True)
 
     proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)
@@ -965,10 +990,11 @@ def eval_checkpoint_benchmarks_gptoss(
     from rules_lawyer.config import load_app_config
     from rules_lawyer.eval.policybench_v2_suite import evaluate_policybench_v2_async
     from rules_lawyer.eval.registry import ModelRef, run_benchmark_suite
+    from rules_lawyer.orchestration.run_paths import checkpoint_slug
 
     cfg = load_app_config()
     profile = cfg.models.get_profile("gpt-oss-20b")
-    out_base = Path(f"/mnt/runs/eval/{Path(ckpt_path).name}_{role}")
+    out_base = Path(f"/mnt/runs/eval/{checkpoint_slug(ckpt_path)}_{role}")
     out_base.mkdir(parents=True, exist_ok=True)
 
     proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)

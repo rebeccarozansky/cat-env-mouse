@@ -45,6 +45,7 @@ class ModalStageExecutor:
 
     def play(self, round_num: int, builder_ckpt: str, bypasser_ckpt: str, params: Any) -> dict[str, Any]:
         from rules_lawyer.config import load_app_config
+        from rules_lawyer.orchestration.run_paths import RunPaths
         from rules_lawyer.pipeline.groups import build_builder_groups, build_bypasser_groups
 
         params_dict = params.to_dict()
@@ -57,7 +58,7 @@ class ModalStageExecutor:
         reload_all_volumes()
 
         cfg = load_app_config()
-        round_dir = Path(f"/mnt/runs/r{round_num}")
+        round_dir = RunPaths(self._run_id).round_dir(round_num)
         policy_records: list[Any] = []
         attack_records: list[Any] = []
         pool_attack_records: list[Any] = []
@@ -137,6 +138,8 @@ class ModalStageExecutor:
                 learning_rate=lr,
                 kl_beta=kl_beta,
             )
+        from rules_lawyer.orchestration.run_paths import RunPaths
+
         return train.remote(
             round_num=round_num,
             role=role,
@@ -145,6 +148,7 @@ class ModalStageExecutor:
             learning_rate=lr,
             kl_beta=kl_beta,
             model_profile=self._profile,
+            output_subdir=RunPaths(self._run_id).round_subdir(round_num),
         )
 
     def merge(self, round_num: int, role: str, adapter_dir: str, output_dir: str) -> dict[str, Any]:
@@ -187,23 +191,25 @@ def run_training_loop_remote(
     run_id: str = "rl-main",
     allow_overspend: bool = False,
 ) -> dict[str, Any]:
-    """Detached CPU orchestrator executing `rounds` rounds and persisting ledger & registry to `/mnt/runs`."""
+    """Detached CPU orchestrator executing `rounds` rounds, with ledger & registry under `/mnt/runs/<run_id>/`."""
     reload_all_volumes()
     from rules_lawyer.config import load_app_config
     from rules_lawyer.orchestration.checkpoints import CheckpointRegistry
     from rules_lawyer.orchestration.ledger import RunLedger
     from rules_lawyer.orchestration.loop import run_training_loop
+    from rules_lawyer.orchestration.run_paths import RunPaths
     from rules_lawyer.telemetry.client import TelemetryClient
 
     cfg = load_app_config()
+    paths = RunPaths(run_id)
     ledger = RunLedger(
-        Path("/mnt/runs/ledger.json"),
+        paths.ledger,
         run_id=run_id,
         model_profile=model_profile,
         on_save=RUNS_VOLUME.commit,
     )
-    registry = CheckpointRegistry(Path("/mnt/runs/registry.json"))
-    telemetry = TelemetryClient(run_id=run_id, mirror_path=Path(f"/mnt/runs/telemetry_{run_id}.jsonl"))
+    registry = CheckpointRegistry(paths.registry)
+    telemetry = TelemetryClient(run_id=run_id, mirror_path=paths.telemetry)
     executor = ModalStageExecutor(
         model_profile=model_profile,
         run_id=run_id,

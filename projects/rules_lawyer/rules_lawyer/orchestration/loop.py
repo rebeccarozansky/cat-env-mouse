@@ -25,7 +25,7 @@ def run_training_loop(
     base_commit: str = "",
 ) -> dict[str, Any]:
     """Run up to `rounds` adversarial rounds, resuming from `ledger` and stopping on budget caps."""
-    params = RoundScheduleParams.from_loop_config(cfg.loop)
+    params = RoundScheduleParams.from_app_config(cfg)
     completed_rounds: list[dict[str, Any]] = []
     stopped_reason: str | None = None
 

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import shutil
 from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
-from rules_lawyer.config import load_app_config
-from rules_lawyer.orchestration.balance import RoundScheduleParams, compute_balance_decision
+from rules_lawyer.config import load_app_config, project_root
+from rules_lawyer.orchestration.balance import EscapeCount, RoundScheduleParams, compute_balance_decision
 from rules_lawyer.orchestration.checkpoints import (
     CheckpointEntry,
     CheckpointRegistry,
@@ -25,6 +27,7 @@ class _FakeStageExecutor:
 
     def __init__(self, *, fail_on: str | None = None, base_dir: Path | None = None) -> None:
         self.calls: list[str] = []
+        self.merge_targets: list[str] = []
         self._fail_on = fail_on
         self._base_dir = base_dir
 
@@ -55,6 +58,7 @@ class _FakeStageExecutor:
 
     def merge(self, round_num: int, role: str, adapter_dir: str, output_dir: str) -> dict[str, Any]:
         self._check_fail(f"merge_{role}")
+        self.merge_targets.append(output_dir)
         actual = str(self._base_dir / f"{role}-r{round_num}") if self._base_dir else output_dir
         if self._base_dir:
             Path(actual).mkdir(parents=True, exist_ok=True)
@@ -71,7 +75,7 @@ class _FakeStageExecutor:
 
 def test_balance_controller_high_low_mixed_and_regression() -> None:
     cfg = load_app_config()
-    base = RoundScheduleParams.from_loop_config(cfg.loop)
+    base = RoundScheduleParams.from_app_config(cfg)
 
     # High escape -> raise S
     d_high = compute_balance_decision(base, cfg.loop, escape_rate=0.88, builder_mixed_share=0.6, bypasser_mixed_share=0.6)
@@ -82,22 +86,71 @@ def test_balance_controller_high_low_mixed_and_regression() -> None:
     assert d_low.next_params.seed_ladder_share >= 0.40
     assert d_low.next_params.attempts_per_policy > base.attempts_per_policy
 
-    # Low mixed-group share -> warning + adjustment
+    # Low mixed-group share -> mixed-share warnings + adjustment
     d_mix = compute_balance_decision(base, cfg.loop, escape_rate=0.5, builder_mixed_share=0.2, bypasser_mixed_share=0.2)
-    assert len(d_mix.warnings) == 2
+    assert sum("mixed-group share" in w for w in d_mix.warnings) == 2
 
-    # Regression guard -> halve LR and double KL
+    # A significant builder regression on enough judged matches halves LR and grows KL
     d_reg = compute_balance_decision(
         base,
         cfg.loop,
         escape_rate=0.5,
         builder_mixed_share=0.6,
         bypasser_mixed_share=0.6,
-        prev_builder_escape_rate=0.30,
-        curr_builder_escape_rate=0.50,
+        prev_builder_escapes=EscapeCount(escapes=15, judged=50),
+        curr_builder_escapes=EscapeCount(escapes=30, judged=50),
     )
     assert d_reg.next_params.builder_lr == pytest.approx(base.builder_lr * 0.5)
     assert d_reg.next_params.builder_kl_beta == pytest.approx(base.builder_kl_beta * 2.0)
+    assert d_reg.next_params.bypasser_lr == base.bypasser_lr
+
+
+def test_regression_guard_ignores_noise_and_small_samples() -> None:
+    cfg = load_app_config()
+    base = RoundScheduleParams.from_app_config(cfg)
+
+    # rl-full-v4 round 1: 0/11 -> 1/11 builder and 2/11 -> 1/11 bypasser fired the old raw 0.02 rule.
+    d_small = compute_balance_decision(
+        base,
+        cfg.loop,
+        escape_rate=0.09,
+        builder_mixed_share=0.6,
+        bypasser_mixed_share=0.6,
+        prev_builder_escapes=EscapeCount(escapes=0, judged=11),
+        curr_builder_escapes=EscapeCount(escapes=1, judged=11),
+        prev_bypasser_escapes=EscapeCount(escapes=2, judged=11),
+        curr_bypasser_escapes=EscapeCount(escapes=1, judged=11),
+    )
+    assert (d_small.next_params.builder_lr, d_small.next_params.builder_kl_beta) == (base.builder_lr, base.builder_kl_beta)
+    assert (d_small.next_params.bypasser_lr, d_small.next_params.bypasser_kl_beta) == (
+        base.bypasser_lr,
+        base.bypasser_kl_beta,
+    )
+    assert any("too few judged matches" in w for w in d_small.warnings)
+
+    # Enough matches but a difference within noise (20/60 -> 23/60) leaves the schedule alone.
+    d_noise = compute_balance_decision(
+        base,
+        cfg.loop,
+        escape_rate=0.4,
+        builder_mixed_share=0.6,
+        bypasser_mixed_share=0.6,
+        prev_builder_escapes=EscapeCount(escapes=20, judged=60),
+        curr_builder_escapes=EscapeCount(escapes=23, judged=60),
+    )
+    assert d_noise.next_params.builder_lr == base.builder_lr
+
+
+def test_schedule_starts_from_role_halo_yaml(tmp_path: Path) -> None:
+    config_dir = tmp_path / "configs"
+    shutil.copytree(project_root() / "configs", config_dir)
+    builder_yaml = config_dir / "halo" / "offline_grpo_builder.yaml"
+    data = yaml.safe_load(builder_yaml.read_text(encoding="utf-8"))
+    data.update(learning_rate=3.0e-6, kl_beta=0.04)
+    builder_yaml.write_text(yaml.safe_dump(data), encoding="utf-8")
+
+    params = RoundScheduleParams.from_app_config(load_app_config(config_dir))
+    assert (params.builder_lr, params.builder_kl_beta) == (3.0e-6, 0.04)
 
 
 def test_round_runner_is_resumable_and_prunes_old_checkpoints(tmp_path: Path) -> None:
@@ -108,7 +161,7 @@ def test_round_runner_is_resumable_and_prunes_old_checkpoints(tmp_path: Path) ->
         run_id="test-r1",
         mirror_path=tmp_path / "telemetry.jsonl",
     )
-    params = RoundScheduleParams.from_loop_config(cfg.loop)
+    params = RoundScheduleParams.from_app_config(cfg)
 
     # First attempt fails mid-round on train_builder
     executor = _FakeStageExecutor(fail_on="train_builder", base_dir=tmp_path / "ckpts")
@@ -126,6 +179,9 @@ def test_round_runner_is_resumable_and_prunes_old_checkpoints(tmp_path: Path) ->
     assert "train_builder" in executor.calls
     assert "eval" in executor.calls
     assert summary["round"] == 1
+    # Merged checkpoints land under the run's own directory, so two run_ids never overwrite each other.
+    assert "/mnt/models/rl/test-r1/builder-r1" in executor.merge_targets
+    assert "/mnt/models/rl/test-r1/bypasser-r1" in executor.merge_targets
     assert registry.latest("builder") is not None
     assert registry.latest("bypasser") is not None
     assert ledger.spent_by_provider("modal") > 0

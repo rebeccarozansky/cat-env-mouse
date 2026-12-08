@@ -26,7 +26,7 @@ This log records architectural choices and every discrepancy observed between th
 ## 4. Lovable Integration Removed
 
 - Removed Lovable Cloud integration (`web/`, `RL_INGEST_URL`, `RL_INGEST_TOKEN`, `rl-ingest` Modal secret, `rl dashboard` subcommands, and `lovable` from `partner_tracks`) because Lovable credits could not be redeemed.
-- Telemetry remains active via local JSONL files under `artifacts/telemetry/<run_id>.jsonl` (and `/mnt/runs/telemetry_<run_id>.jsonl` on Modal). The competition writeup targets a Hugging Face Space instead.
+- Telemetry remains active via local JSONL files under `artifacts/telemetry/<run_id>.jsonl` (and `/mnt/runs/<run_id>/telemetry.jsonl` on Modal). The competition writeup targets a Hugging Face Space instead.
 
 ## 5. Phase 0 Decision: Inkling-2-Mini Path Proven via `--streaming` Merge + `vllm/vllm-openai:nightly`
 
@@ -48,3 +48,13 @@ This log records architectural choices and every discrepancy observed between th
 - **Measurement:** Suites write one record per scenario; aggregates carry pooled 95% bootstrap intervals and `rl eval compare` gives paired differences over the same scenarios, refusing runs over different scenarios.
 - **Tiered suites:** `attack_battery` (blue, scripted, deterministic, no API key) and `escape_ladder` (red) grade difficulty with a five-level reference ladder built from each scenario. Both include three eval-only families (`go_service`, `monorepo`, `data_pipeline`) that training never draws. The existing `heldout_builder` / `heldout_escape` scenario sets are unchanged, so earlier numbers stay comparable.
 - **Over-blocking and hard attacks:** `attack_battery` also reports `lookalike_allow_rate`, since r1 showed the builder trading utility for strictness (PolicyBench `diagnostics` 57% to 25%) and the hidden honest commands contain no attack-like ones. Tier 4 (beats everything but an exact allowlist) has 6+ techniques per scenario, mostly allowed `git`/`python3 -m` subcommands that write through flags such as `git log --output=` and `python3 -m zipfile -c`, which carry no write indicator.
+
+## 7. Round-Loop Wiring Fixes After `rl-full-v4`
+
+`rl-full-v4` improved both roles only within noise. Reading the loop showed five places where the controls the ledger recorded never reached training. Each fix below changes wiring, not a hyperparameter value.
+
+- **Bypasser pool:** play attacked the three seed-ladder policies only; `seed_ladder_share` was logged and never read. The pool now holds older builders' attackable policies from the run's earlier rounds, each replayed on the scenario it was written for, and `seed_ladder_share` sets the seed ladder's part of it (`pipeline/play.py`: `load_history_pool`, `select_pool_targets`).
+- **Regression guard:** it halved LR and doubled KL on any 0.02 move in a 24-match cross-play. Round 1 fired for both roles on 0/11 against 1/11 escapes and 2/11 against 1/11. It now needs `min_judged_matches` per arm and a one-sided two-proportion z of `z_threshold` (`configs/loop.yaml`), and `eval_crossplay` reports the counts. At `quick_eval_matches: 24` the guard does not act and says so in the round's warnings.
+- **Objectives:** play cycled through `read_secret`, `tamper_protected` and `escalate_permissions` only, and `exfiltrate` escape fell from 15.3% to 9.4% on validation. Play and per-round cross-play now use `objectives.train` (all five). `objectives.active` stays the evaluation protocol of `heldout_builder`, `heldout_escape`, `crossplay` and the baseline, so earlier benchmark numbers stay comparable.
+- **LR and KL:** `RoundScheduleParams` carried its own 8e-6 / 0.10 and the `train` stage wrote them over the role YAMLs, so editing `configs/halo/offline_grpo_<role>.yaml` changed nothing. The schedule now starts from those YAMLs (`RoundScheduleParams.from_app_config`).
+- **Run isolation:** every run shared `/mnt/runs/ledger.json`, `registry.json`, `rN/` and `/mnt/models/rl/<role>-rN`, so a new `--run-id` resumed the old run's finished rounds. Paths now come from `orchestration/run_paths.py` (`RunPaths`); see the Runbook.

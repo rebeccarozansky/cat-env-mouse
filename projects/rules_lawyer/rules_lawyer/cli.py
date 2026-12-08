@@ -441,7 +441,7 @@ def cmd_round_run(
             executor=executor,
             ledger=ledger,
             registry=registry,
-            params=RoundScheduleParams.from_loop_config(cfg.loop),
+            params=RoundScheduleParams.from_app_config(cfg),
             model_profile=prof,
             only_stage=stage,
             telemetry=telemetry,

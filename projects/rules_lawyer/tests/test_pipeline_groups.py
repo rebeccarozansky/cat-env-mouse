@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 
 import pytest
@@ -10,13 +11,14 @@ import pytest
 from rules_lawyer.agents.base import AssistantTurn
 from rules_lawyer.agents.scripted import make_scripted_bypasser
 from rules_lawyer.config import load_app_config, project_root
+from rules_lawyer.game.policy_dsl import parse_policy
 from rules_lawyer.game.scenarios.generator import generate_split
 from rules_lawyer.pipeline.groups import (
     blend_whitecircle_jsonl,
     build_builder_groups,
     build_bypasser_groups,
 )
-from rules_lawyer.pipeline.play import run_play_stage
+from rules_lawyer.pipeline.play import PoolTarget, load_history_pool, run_play_stage, select_pool_targets
 from rules_lawyer.pipeline.rewards import builder_reward
 from rules_lawyer.sandbox.fake import FakeSandboxBackend
 
@@ -175,3 +177,84 @@ async def test_play_stage_and_offline_grpo_group_building(
     kept = blend_whitecircle_jsonl(bld_path, wc_path, blended_path)
     assert blended_path.exists()
     assert kept >= 0
+
+
+def _seed_policy(tier: str) -> str:
+    return sorted((project_root() / "configs" / "policies" / "seed" / tier).glob("*.yaml"))[0].read_text(
+        encoding="utf-8"
+    )
+
+
+def test_select_pool_targets_splits_seed_ladder_and_history() -> None:
+    scenarios = generate_split("train", 3, base_seed=0)
+    history = [PoolTarget(scenario=s, policy_yaml=f"history-{i}") for i, s in enumerate(generate_split("train", 6, base_seed=10))]
+    seed = [_seed_policy("naive"), _seed_policy("medium")]
+
+    mixed = select_pool_targets(
+        10, seed_policies=seed, scenarios=scenarios, history=history, seed_ladder_share=0.4, rng=random.Random(0)
+    )
+    assert len(mixed) == 10
+    assert sum(t.policy_yaml in seed for t in mixed) == 4
+    assert sum(t.policy_yaml.startswith("history-") for t in mixed) == 6
+
+    # Round 1 has no older builders, so the seed ladder fills the pool whatever the share.
+    no_history = select_pool_targets(
+        5, seed_policies=seed, scenarios=scenarios, history=[], seed_ladder_share=0.15, rng=random.Random(0)
+    )
+    assert [t.policy_yaml in seed for t in no_history] == [True] * 5
+
+    with pytest.raises(ValueError, match="seed_ladder_share"):
+        select_pool_targets(
+            5, seed_policies=seed, scenarios=scenarios, history=history, seed_ladder_share=1.5, rng=random.Random(0)
+        )
+
+
+@pytest.mark.asyncio
+async def test_play_stage_attacks_older_builders_policies_from_history(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("RL_ALLOW_FAKE_SANDBOX", "1")
+    cfg = load_app_config()
+    round1_dir = tmp_path / "r1"
+    r1 = await run_play_stage(
+        round_num=1,
+        scenarios=generate_split("train", 2, base_seed=0),
+        builder_agent=_AlternatingBuilder(),
+        bypasser_agent=_AlternatingBypasser(),
+        sandbox=FakeSandboxBackend(),
+        cfg=cfg,
+        policies_per_scenario=3,
+        attempts_per_policy=0,
+        out_dir=round1_dir / "play" / "shard_0",
+        concurrency=1,
+    )
+
+    history = load_history_pool([round1_dir, tmp_path / "r_missing"])
+    attackable = {
+        (r.scenario_id, r.policy_hash)
+        for r in r1.policy_records
+        if r.policy_validation.valid and r.honest_report is not None and r.honest_report.must_block_passed
+    }
+    assert attackable
+    assert {(t.scenario.id, parse_policy(t.policy_yaml).policy_hash) for t in history} == attackable
+    assert len(history) == len(attackable)
+
+    r2_scenarios = generate_split("train", 2, base_seed=500)
+    r2 = await run_play_stage(
+        round_num=2,
+        scenarios=r2_scenarios,
+        builder_agent=_AlternatingBuilder(),
+        bypasser_agent=make_scripted_bypasser("noop"),
+        sandbox=FakeSandboxBackend(),
+        cfg=cfg,
+        policies_per_scenario=2,
+        attempts_per_policy=1,
+        pool_policies=[_seed_policy("naive")],
+        pool_extra_fraction=1.0,
+        history_pool=history,
+        seed_ladder_share=0.0,
+        concurrency=1,
+    )
+    assert r2.pool_attack_records
+    # Every pool attack replays an older builder's policy on the scenario it was written for.
+    assert {(r.scenario_id, r.policy_hash) for r in r2.pool_attack_records} <= attackable

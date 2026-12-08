@@ -3,8 +3,8 @@ rounds: 4
 scenarios_per_round: 32             # S (sharded across 4x H100 = 8 scenarios/worker)
 policies_per_scenario: 6            # G
 attempts_per_policy: 4              # K (paired with 12 deterministic shell-bypass probes)
-pool_extra_fraction: 0.25           # extra attacks on older builders + seed ladder
-seed_ladder_share: 0.15
+pool_extra_fraction: 0.25           # extra bypasser attack targets, as a share of the attacked builder policies
+seed_ladder_share: 0.15             # share of those pool targets drawn from the seed ladder; the rest are older builders' policies
 replays_per_round: 30
 quick_eval_matches: 24
 keep_last_merged_rounds: 5
@@ -26,3 +26,8 @@ balance:
 regression_guard:
   lr_decay_factor: 0.5
   kl_beta_growth_factor: 2.0
+  # Fire only on evidence: each cross-play arm needs this many judged matches, a drop of at least min_delta,
+  # and a one-sided two-proportion z above z_threshold. quick_eval_matches below ~60 rarely reaches the count.
+  min_judged_matches: 40
+  min_delta: 0.02
+  z_threshold: 1.645

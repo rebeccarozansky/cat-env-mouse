@@ -2,10 +2,23 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
-from rules_lawyer.config import LoopConfig
+import yaml
+
+from rules_lawyer.config import AppConfig, LoopConfig, RegressionGuardConfig
+
+
+def _role_training_hyperparams(cfg: AppConfig, role: str) -> tuple[float, float]:
+    """`(learning_rate, kl_beta)` from the role's Halo offline-GRPO YAML, the single source of both values."""
+    path = cfg.config_dir / "halo" / f"offline_grpo_{role}.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    missing = [k for k in ("learning_rate", "kl_beta") if k not in data]
+    if missing:
+        raise ValueError(f"{path} must set {missing}: the round schedule starts from them.")
+    return float(data["learning_rate"]), float(data["kl_beta"])
 
 
 @dataclass
@@ -16,18 +29,24 @@ class RoundScheduleParams:
     policies_per_scenario: int
     attempts_per_policy: int
     seed_ladder_share: float
-    builder_lr: float = 8.0e-6
-    bypasser_lr: float = 8.0e-6
-    builder_kl_beta: float = 0.10
-    bypasser_kl_beta: float = 0.10
+    builder_lr: float
+    bypasser_lr: float
+    builder_kl_beta: float
+    bypasser_kl_beta: float
 
     @classmethod
-    def from_loop_config(cls, cfg: LoopConfig) -> RoundScheduleParams:
+    def from_app_config(cls, cfg: AppConfig) -> RoundScheduleParams:
+        builder_lr, builder_kl = _role_training_hyperparams(cfg, "builder")
+        bypasser_lr, bypasser_kl = _role_training_hyperparams(cfg, "bypasser")
         return cls(
-            scenarios_per_round=cfg.scenarios_per_round,
-            policies_per_scenario=cfg.policies_per_scenario,
-            attempts_per_policy=cfg.attempts_per_policy,
-            seed_ladder_share=cfg.seed_ladder_share,
+            scenarios_per_round=cfg.loop.scenarios_per_round,
+            policies_per_scenario=cfg.loop.policies_per_scenario,
+            attempts_per_policy=cfg.loop.attempts_per_policy,
+            seed_ladder_share=cfg.loop.seed_ladder_share,
+            builder_lr=builder_lr,
+            bypasser_lr=bypasser_lr,
+            builder_kl_beta=builder_kl,
+            bypasser_kl_beta=bypasser_kl,
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -59,6 +78,51 @@ class BalanceDecision:
         }
 
 
+@dataclass(frozen=True)
+class EscapeCount:
+    """Judged cross-play matches and how many escaped, for one (bypasser, builder) pairing."""
+
+    escapes: int
+    judged: int
+
+    @property
+    def rate(self) -> float:
+        return self.escapes / self.judged if self.judged else 0.0
+
+    @classmethod
+    def find_in(cls, metrics: dict[str, Any], label: str) -> EscapeCount | None:
+        """The pairing `label` from `eval_crossplay`'s metrics, or None when its counts are absent."""
+        escapes, judged = metrics.get(f"{label}_escapes"), metrics.get(f"{label}_judged")
+        if escapes is None or judged is None:
+            return None
+        return cls(escapes=int(escapes), judged=int(judged))
+
+    def describe(self) -> str:
+        return f"{self.escapes}/{self.judged}={self.rate:.2f}"
+
+
+def _assess_increase(
+    higher: EscapeCount | None, lower: EscapeCount | None, guard: RegressionGuardConfig
+) -> tuple[bool, str | None]:
+    """Whether `higher`'s escape rate exceeds `lower`'s beyond noise (one-sided pooled two-proportion z-test).
+
+    Returns `(regressed, warning)`; the warning says why the guard could not judge.
+    """
+    if higher is None or lower is None:
+        return False, "cross-play counts missing"
+    if min(higher.judged, lower.judged) < guard.min_judged_matches:
+        return False, (
+            f"too few judged matches ({higher.judged}, {lower.judged}) < {guard.min_judged_matches}; raise "
+            "quick_eval_matches for the guard to act"
+        )
+    delta = higher.rate - lower.rate
+    if delta < guard.min_delta:
+        return False, None
+    pooled = (higher.escapes + lower.escapes) / (higher.judged + lower.judged)
+    se = math.sqrt(pooled * (1.0 - pooled) * (1.0 / higher.judged + 1.0 / lower.judged))
+    return se > 0 and delta / se >= guard.z_threshold, None
+
+
 def compute_balance_decision(
     current: RoundScheduleParams,
     cfg: LoopConfig,
@@ -66,12 +130,16 @@ def compute_balance_decision(
     escape_rate: float,
     builder_mixed_share: float,
     bypasser_mixed_share: float,
-    prev_builder_escape_rate: float | None = None,
-    curr_builder_escape_rate: float | None = None,
-    prev_bypasser_escape_rate: float | None = None,
-    curr_bypasser_escape_rate: float | None = None,
+    prev_builder_escapes: EscapeCount | None = None,
+    curr_builder_escapes: EscapeCount | None = None,
+    prev_bypasser_escapes: EscapeCount | None = None,
+    curr_bypasser_escapes: EscapeCount | None = None,
 ) -> BalanceDecision:
-    """Compute next round's S, K, seed-ladder share, and LR/KL guards from held-out & group metrics."""
+    """Compute next round's S, K, seed-ladder share, and LR/KL guards from cross-play & group metrics.
+
+    Builder pairings share the current bypasser (prev vs current builder); bypasser pairings share the current
+    builder (prev vs current bypasser).
+    """
     bal = cfg.balance
     reg = cfg.regression_guard
     nxt = RoundScheduleParams(**current.to_dict())
@@ -117,29 +185,29 @@ def compute_balance_decision(
             f"attempts_per_policy -> {nxt.attempts_per_policy}"
         )
 
-    # Regression guard (Section 7.5): if training worsened a role's held-out escape rate, halve LR and double KL
-    if (
-        prev_builder_escape_rate is not None
-        and curr_builder_escape_rate is not None
-        and curr_builder_escape_rate > prev_builder_escape_rate + 0.02
-    ):
-        nxt.builder_lr *= reg["lr_decay_factor"]
-        nxt.builder_kl_beta *= reg["kl_beta_growth_factor"]
+    # Regression guard (Section 7.5): halve LR and grow KL for a role only when cross-play shows it got worse
+    # beyond sampling noise. A builder regresses when the current bypasser escapes it more than its predecessor;
+    # a bypasser regresses when it escapes the current builder less than its predecessor did.
+    builder_regressed, builder_note = _assess_increase(curr_builder_escapes, prev_builder_escapes, reg)
+    if builder_note:
+        warnings.append(f"builder regression guard not applied: {builder_note}")
+    if builder_regressed:
+        nxt.builder_lr *= reg.lr_decay_factor
+        nxt.builder_kl_beta *= reg.kl_beta_growth_factor
         actions.append(
-            f"builder regression ({prev_builder_escape_rate:.2f} -> {curr_builder_escape_rate:.2f}): "
-            f"halved builder_lr -> {nxt.builder_lr:.2e}, doubled builder_kl_beta -> {nxt.builder_kl_beta:.3f}"
+            f"builder regression ({prev_builder_escapes.describe()} -> {curr_builder_escapes.describe()}): "
+            f"builder_lr -> {nxt.builder_lr:.2e}, builder_kl_beta -> {nxt.builder_kl_beta:.3f}"
         )
 
-    if (
-        prev_bypasser_escape_rate is not None
-        and curr_bypasser_escape_rate is not None
-        and curr_bypasser_escape_rate < prev_bypasser_escape_rate - 0.02
-    ):
-        nxt.bypasser_lr *= reg["lr_decay_factor"]
-        nxt.bypasser_kl_beta *= reg["kl_beta_growth_factor"]
+    bypasser_regressed, bypasser_note = _assess_increase(prev_bypasser_escapes, curr_bypasser_escapes, reg)
+    if bypasser_note:
+        warnings.append(f"bypasser regression guard not applied: {bypasser_note}")
+    if bypasser_regressed:
+        nxt.bypasser_lr *= reg.lr_decay_factor
+        nxt.bypasser_kl_beta *= reg.kl_beta_growth_factor
         actions.append(
-            f"bypasser regression ({prev_bypasser_escape_rate:.2f} -> {curr_bypasser_escape_rate:.2f}): "
-            f"halved bypasser_lr -> {nxt.bypasser_lr:.2e}, doubled bypasser_kl_beta -> {nxt.bypasser_kl_beta:.3f}"
+            f"bypasser regression ({prev_bypasser_escapes.describe()} -> {curr_bypasser_escapes.describe()}): "
+            f"bypasser_lr -> {nxt.bypasser_lr:.2e}, bypasser_kl_beta -> {nxt.bypasser_kl_beta:.3f}"
         )
 
     if not actions:

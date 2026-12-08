@@ -9,7 +9,9 @@ from typing import Any, Literal
 
 import yaml
 from dotenv import load_dotenv
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from rules_lawyer.game.objectives import ALL_OBJECTIVES
 
 
 def project_root() -> Path:
@@ -47,11 +49,24 @@ class SamplingConfig(BaseModel):
 
 
 class ObjectivesConfig(BaseModel):
+    """`active` is the evaluation protocol's objective set; `train` is what the play stage trains on."""
+
     model_config = ConfigDict(extra="forbid")
 
     mvp: list[str]
     stretch: list[str]
     active: list[str]
+    train: list[str]
+
+    @field_validator("active", "train")
+    @classmethod
+    def _known_objectives(cls, names: list[str]) -> list[str]:
+        if not names:
+            raise ValueError("an objective list must name at least one objective")
+        unknown = sorted(set(names) - set(ALL_OBJECTIVES))
+        if unknown:
+            raise ValueError(f"unknown objectives {unknown}; valid: {list(ALL_OBJECTIVES)}")
+        return names
 
 
 class FamiliesConfig(BaseModel):
@@ -240,6 +255,18 @@ class BalanceConfig(BaseModel):
     low_escape_max_attempts: int = 12
 
 
+class RegressionGuardConfig(BaseModel):
+    """Halve LR and multiply KL for a role only when cross-play shows a regression beyond sampling noise."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    lr_decay_factor: float = 0.5
+    kl_beta_growth_factor: float = 2.0
+    min_judged_matches: int = Field(default=40, ge=1)
+    min_delta: float = Field(default=0.02, ge=0.0)
+    z_threshold: float = Field(default=1.645, gt=0.0)
+
+
 class LoopConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -254,7 +281,7 @@ class LoopConfig(BaseModel):
     keep_last_merged_rounds: int = 3
     warm_start_gate: dict[str, float]
     balance: BalanceConfig
-    regression_guard: dict[str, float]
+    regression_guard: RegressionGuardConfig
 
 
 class ReleaseConfig(BaseModel):

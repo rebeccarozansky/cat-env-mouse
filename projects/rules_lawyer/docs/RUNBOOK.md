@@ -12,7 +12,9 @@ uv run rl doctor
 
 ## 2. Rerunning a Failed Stage
 
-Every stage writes its completion status and outputs to the persistent run ledger (`artifacts/ledger.json` locally, `/mnt/runs/ledger.json` on Modal). Re-running a round automatically skips stages marked `done`.
+Every stage writes its completion status and outputs to the persistent run ledger (`artifacts/ledger.json` locally, `/mnt/runs/<run_id>/ledger.json` on Modal). Re-running a round automatically skips stages marked `done`.
+
+On Modal each `--run-id` owns `/mnt/runs/<run_id>/` (ledger, registry, telemetry, round data, adapters) and `/mnt/models/rl/<run_id>/` (merged `builder-rN` / `bypasser-rN`). The same `--run-id` resumes that run; a new one starts from round 1 with nothing reused. Runs launched before this layout keep their files at `/mnt/runs/ledger.json`, `/mnt/runs/rN/` and `/mnt/models/rl/<role>-rN`, and the current loop does not resume them.
 
 To retry one specific stage (e.g., `train_builder` in round 2):
 
