@@ -64,7 +64,7 @@ def _sanitize_merged_inkling_config(
         cfg_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
-def _stop_vllm_server(proc: subprocess.Popen[str]) -> None:
+def _stop_vllm_server(proc: subprocess.Popen[Any]) -> None:
     """Terminate a local vLLM process group cleanly so warm containers never leak VRAM or ports."""
     try:
         os.killpg(proc.pid, signal.SIGTERM)
@@ -88,7 +88,7 @@ def _pick_free_port(preferred: int = 8000) -> int:
             return int(s.getsockname()[1])
 
 
-def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> subprocess.Popen[str]:
+def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> subprocess.Popen[bytes]:
     cfg_path = Path(model_path) / "config.json"
     if cfg_path.is_file():
         cfg_data = json.loads(cfg_path.read_text(encoding="utf-8"))
@@ -97,12 +97,18 @@ def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> s
         if cfg_data.get("model_type") == "inkling2_loop" and "loop_num_passes" in tc:
             _sanitize_merged_inkling_config(model_path)
     cmd = ["vllm", "serve", model_path, "--host", "127.0.0.1", "--port", str(port), *flags]
-    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    # Write vLLM logs to a file rather than subprocess.PIPE; an unread 64 KB pipe buffer deadlocks vLLM after ~300 requests.
+    log_path = Path(f"/tmp/vllm_{port}_{int(time.time() * 1000)}.log")
+    log_file = log_path.open("wb")
+    try:
+        proc = subprocess.Popen(cmd, stdout=log_file, stderr=subprocess.STDOUT, start_new_session=True)
+    finally:
+        log_file.close()
     deadline = time.monotonic() + 600.0
     health_url = f"http://127.0.0.1:{port}/health"
     while time.monotonic() < deadline:
         if proc.poll() is not None:
-            out = proc.stdout.read() if proc.stdout else ""
+            out = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
             print(out[-12000:], flush=True)
             raise RuntimeError(f"vLLM exited early (rc={proc.returncode}): {out[-6000:]}")
         try:
@@ -112,8 +118,9 @@ def _start_vllm_server(model_path: str, flags: list[str], port: int = 8000) -> s
         except Exception:
             pass
         time.sleep(2.0)
-    proc.terminate()
-    raise TimeoutError(f"vLLM failed to become healthy within 600s for {model_path}")
+    _stop_vllm_server(proc)
+    out = log_path.read_text(encoding="utf-8", errors="replace") if log_path.is_file() else ""
+    raise TimeoutError(f"vLLM failed to become healthy within 600s for {model_path}: {out[-4000:]}")
 
 
 @app.function(
@@ -311,6 +318,7 @@ def serve_and_play(
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
     timeout=5400,
+    max_inputs=1,
 )
 def serve_and_play_shard(
     round_num: int,
@@ -519,6 +527,7 @@ def score_wc(round_num: int, builder_dataset: str) -> dict[str, Any]:
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
     timeout=10800,
+    max_inputs=1,
 )
 def train(
     round_num: int,
@@ -633,6 +642,7 @@ def train(
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
     timeout=3600,
+    max_inputs=1,
 )
 def merge(
     round_num: int,
@@ -714,6 +724,7 @@ def sft(role: str, dataset_path: str, base_ckpt: str, output_dir: str, model_pro
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
     timeout=3600,
+    max_inputs=1,
 )
 def eval_crossplay(
     round_num: int,
@@ -857,6 +868,7 @@ def eval_crossplay(
     volumes=VOLUME_MOUNTS,
     secrets=CORE_SECRETS,
     timeout=4 * 3600,
+    max_inputs=1,
 )
 def eval_checkpoint_benchmarks(
     ckpt_path: str,

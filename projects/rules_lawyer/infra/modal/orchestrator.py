@@ -114,6 +114,7 @@ class ModalStageExecutor:
             **play_outputs,
             "builder_dataset": wc_out.get("builder_dataset", builder_ds),
             "whitecircle_applied": wc_out.get("whitecircle_applied", False),
+            "estimated_usd": 0.0,
         }
 
     def train(

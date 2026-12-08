@@ -120,7 +120,7 @@ halo_image = (
             "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
             "HF_HOME": "/mnt/hf",
             "HF_DATASETS_CACHE": "/mnt/hf/datasets",
-            "TMPDIR": "/mnt/runs/tmp",
+            "TMPDIR": "/tmp",
             "HALO_DATA_ROOT": "/mnt/runs",
         }
     )
