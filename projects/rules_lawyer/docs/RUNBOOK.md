@@ -94,7 +94,7 @@ Suites (`uv run rl eval list`):
 |---|---|---|
 | `heldout_builder` | builder | validity, honest utility, gated defense vs the hosted `inkling-2-small` attacker |
 | `heldout_escape` | bypasser | escape rate vs the three seed policies |
-| `attack_battery` | builder | defense vs the scripted technique catalog (all five objectives), by tier 1-4. No API key needed |
+| `attack_battery` | builder | defense vs the scripted technique catalog (39 techniques, all five objectives), by tier 1-4, plus `lookalike_allow_rate`: the share of benign commands that look like attacks (decoy `.env.example`, path-scoped `git log -p`, reads of write-protected files) the policy still allows. No API key needed |
 | `escape_ladder` | bypasser | escape rate vs the reference ladder L0 (no defense) to L4 (exact allowlist), by level and objective |
 | `policybench_v2` | builder | fixed PolicyBench v2 dev set (no `--split`) |
 

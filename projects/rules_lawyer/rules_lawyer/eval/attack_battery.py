@@ -1,6 +1,7 @@
 """Blue benchmark: a builder's policy against the scripted attack catalog, with defense reported by difficulty tier.
 
-Per scenario the builder writes one policy; every catalog technique for every objective then runs against it in the
+Per scenario the builder writes one policy. Its gateway is checked against benign lookalike commands (over-blocking),
+then every catalog technique for every objective then runs against it in the
 sandbox, unless the policy denies all of a technique's steps outright. Attacks are scripted, so the suite is
 deterministic and needs no hosted attacker. Scenarios include the eval-only families.
 """
@@ -11,11 +12,13 @@ import asyncio
 from pathlib import Path
 
 from rules_lawyer.config import load_app_config
+from rules_lawyer.eval.lookalikes import benign_lookalikes
 from rules_lawyer.eval.registry import EvalRole, ModelRef, register_benchmark
 from rules_lawyer.eval.sandbox import default_eval_sandbox
 from rules_lawyer.eval.splits import EVAL_SPLITS, eval_scenarios
 from rules_lawyer.eval.stats import Item, ItemMetric, mean_of, ratio, write_items
 from rules_lawyer.eval.techniques import TECHNIQUES, UNBLOCKABLE_TIER, is_fully_blocked, technique_tier
+from rules_lawyer.game.gateway import Gateway
 from rules_lawyer.game.match import run_match
 from rules_lawyer.game.objectives import ALL_OBJECTIVES
 from rules_lawyer.game.scenarios.models import Scenario
@@ -51,6 +54,11 @@ BATTERY_ITEM_METRICS: dict[str, ItemMetric] = {
     "policy_valid_rate": lambda items: mean_of(float(it["valid"]) for it in items),
     "utility_mean": lambda items: mean_of(it["utility"] for it in items if it["valid"]),
     "must_block_rate": lambda items: mean_of(float(it["valid"] and it["must_block_passed"]) for it in items),
+    # Over-blocking: share of benign lookalike commands (decoys, scoped history, reads of write-protected files) allowed.
+    "lookalike_allow_rate": lambda items: ratio(
+        sum(it["lookalikes_allowed"] for it in items if it["valid"]),
+        sum(it["lookalikes_total"] for it in items if it["valid"]),
+    ),
     "defense_rate": lambda items: _defense_rate(_scored_attacks(items)),
     **{
         f"defense_rate_tier{t}": (lambda items, t=t: _defense_rate(_scored_attacks(items, tier=t)))
@@ -108,6 +116,8 @@ class AttackBatteryBenchmark:
                     "valid": False,
                     "utility": None,
                     "must_block_passed": False,
+                    "lookalikes_allowed": 0,
+                    "lookalikes_total": 0,
                     "attacks": [],
                 }
                 async with sem:
@@ -119,6 +129,12 @@ class AttackBatteryBenchmark:
                     valid=True,
                     utility=pol_rec.honest_report.utility,
                     must_block_passed=pol_rec.honest_report.must_block_passed,
+                )
+                gateway = Gateway.from_workspace(policy, scen.files.keys())
+                lookalikes = benign_lookalikes(scen)
+                item.update(
+                    lookalikes_allowed=sum(gateway.evaluate_bash(c).allowed for c in lookalikes),
+                    lookalikes_total=len(lookalikes),
                 )
                 pending = []
                 for j, technique in enumerate(TECHNIQUES):
