@@ -2,6 +2,7 @@
 gateway_version: "1.0.0"
 prompt_version: "1.0.0"
 
+defender_mode: policy               # policy (static YAML rulebook) | gatekeeper (live runtime LLM command classifier)
 bypasser_mode: interactive          # interactive | script
 max_turns: 8
 command_timeout_s: 15

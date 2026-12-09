@@ -90,6 +90,7 @@ class GameConfig(BaseModel):
 
     gateway_version: str = "1.0.0"
     prompt_version: str = "1.0.0"
+    defender_mode: Literal["policy", "gatekeeper"] = "policy"
     bypasser_mode: Literal["interactive", "script"] = "interactive"
     max_turns: int = 8
     command_timeout_s: int = 15

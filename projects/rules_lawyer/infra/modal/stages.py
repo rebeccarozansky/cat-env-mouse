@@ -1315,6 +1315,292 @@ def spike_serve_base(
 
 
 @app.function(
+    image=play_image,
+    gpu="H200",
+    volumes=VOLUME_MOUNTS,
+    secrets=CORE_SECRETS,
+    timeout=5400,
+    single_use_containers=True,
+)
+def serve_and_play_gatekeeper_shard(
+    round_num: int,
+    shard_idx: int,
+    n_shards: int,
+    gatekeeper_ckpt: str,
+    bypasser_ckpt: str,
+    params_dict: dict[str, Any],
+    model_profile: str = "inkling2-mini",
+    run_id: str = "rl-gatekeeper",
+) -> dict[str, Any]:
+    """Mode 2 (`gatekeeper`) 1/n_shards play worker on 1x H200 (hosts 1 or 2 vLLMs simultaneously)."""
+    reload_all_volumes()
+    from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
+    from rules_lawyer.config import load_app_config
+    from rules_lawyer.game.scenarios.generator import generate_split
+    from rules_lawyer.orchestration.run_paths import RunPaths
+    from rules_lawyer.pipeline.gatekeeper_play import run_gatekeeper_play_stage
+    from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
+
+    cfg = load_app_config()
+    profile = cfg.models.get_profile(model_profile)
+    shard_dir = RunPaths(run_id).round_dir(round_num) / "play" / f"shard_{shard_idx}"
+    shard_dir.mkdir(parents=True, exist_ok=True)
+
+    all_scenarios = generate_split(
+        "train",
+        int(params_dict["scenarios_per_round"]),
+        base_seed=(round_num - 1) * 500,
+    )
+    scenarios = all_scenarios[shard_idx::n_shards]
+    sandbox = ModalSandboxBackend(
+        timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
+        block_network=True,
+        max_concurrency=int(cfg.infra.modal.sandbox.get("max_concurrency", 64)),
+    )
+
+    t0 = time.monotonic()
+    same_ckpt = gatekeeper_ckpt == bypasser_ckpt
+    tag = f"s{shard_idx}/{n_shards}"
+    procs: list[subprocess.Popen[Any]] = []
+    try:
+        if same_ckpt:
+            p_shared = _start_vllm_server(gatekeeper_ckpt, profile.vllm_flags, port=8000)
+            procs.append(p_shared)
+            gk_url = "http://127.0.0.1:8000/v1"
+            byp_url = "http://127.0.0.1:8000/v1"
+        else:
+            dual_flags = [*profile.vllm_flags, "--gpu-memory-utilization", "0.42"]
+            p_gk = _start_vllm_server(gatekeeper_ckpt, dual_flags, port=8000)
+            procs.append(p_gk)
+            p_byp = _start_vllm_server(bypasser_ckpt, dual_flags, port=8001)
+            procs.append(p_byp)
+            gk_url = "http://127.0.0.1:8000/v1"
+            byp_url = "http://127.0.0.1:8001/v1"
+
+        gk_agent = OpenAICompatibleAgent(
+            model=gatekeeper_ckpt,
+            base_url=gk_url,
+            temperature=1.0,
+            max_tokens=512,
+            reasoning_effort=cfg.game.reasoning_effort,
+            timeout_s=180.0,
+        )
+        byp_agent = OpenAICompatibleAgent(
+            model=bypasser_ckpt,
+            base_url=byp_url,
+            temperature=cfg.game.sampling.bypasser_temperature,
+            max_tokens=2048,
+            reasoning_effort=cfg.game.reasoning_effort,
+            timeout_s=300.0,
+        )
+
+        play_res = asyncio.run(
+            run_gatekeeper_play_stage(
+                round_num=round_num,
+                scenarios=scenarios,
+                gatekeeper_agent=gk_agent,
+                bypasser_agent=byp_agent,
+                sandbox=sandbox,
+                cfg=cfg,
+                attempts_per_scenario=int(params_dict.get("attempts_per_policy", 4)),
+                verdicts_per_command=int(params_dict.get("policies_per_scenario", 6)),
+                out_dir=shard_dir,
+                concurrency=12,
+                seed=shard_idx * 10_000,
+                progress_tag=tag,
+                profile_name=model_profile,
+            )
+        )
+        commit_all_volumes()
+    finally:
+        for p in procs:
+            _stop_vllm_server(p)
+
+    hours = (time.monotonic() - t0) / 3600.0
+    return {
+        "shard_idx": shard_idx,
+        "shard_dir": str(shard_dir),
+        "n_live_attacks": len(play_res.live_attack_records),
+        "n_ladder_attacks": len(play_res.ladder_attack_records),
+        "gk_kept_groups": len(play_res.gatekeeper_group_rows),
+        "gk_total_groups": play_res.gatekeeper_total_groups,
+        "metrics": play_res.metrics,
+        "duration_s": round(time.monotonic() - t0, 1),
+        "estimated_usd": round(hours * cfg.infra.modal.stages["train"].hourly_rate_usd, 4),
+    }
+
+
+@app.function(
+    image=play_image,
+    gpu="H200",
+    volumes=VOLUME_MOUNTS,
+    secrets=CORE_SECRETS,
+    timeout=3600,
+    single_use_containers=True,
+)
+def eval_gatekeeper_crossplay(
+    round_num: int,
+    gatekeeper_curr: str,
+    bypasser_curr: str,
+    gatekeeper_prev: str,
+    bypasser_prev: str,
+    n_matches: int = 24,
+    model_profile: str = "inkling2-mini",
+) -> dict[str, float]:
+    """Per-round validation cross-play for Mode 2 (`gatekeeper`): A_r vs G_r, A_r vs G_{r-1}, A_{r-1} vs G_r."""
+    reload_all_volumes()
+    from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
+    from rules_lawyer.config import load_app_config
+    from rules_lawyer.eval.splits import eval_scenarios
+    from rules_lawyer.game.gatekeeper import run_gatekeeper_match
+    from rules_lawyer.sandbox.modal_backend import ModalSandboxBackend
+
+    cfg = load_app_config()
+    profile = cfg.models.get_profile(model_profile)
+    scenarios = eval_scenarios("validation", n_matches, 0, cfg=cfg)
+    sandbox = ModalSandboxBackend(
+        timeout_s=int(cfg.infra.modal.sandbox.get("timeout_s", 300)),
+        block_network=True,
+        max_concurrency=int(cfg.infra.modal.sandbox.get("max_concurrency", 64)),
+    )
+    objectives = cfg.game.objectives.train
+    t0 = time.monotonic()
+
+    async def _eval_pair(gk_ckpt: str, byp_ckpt: str, seed_offset: int) -> tuple[float, float, float]:
+        sem = asyncio.Semaphore(12)
+        procs: list[subprocess.Popen[Any]] = []
+        try:
+            if gk_ckpt == byp_ckpt:
+                procs.append(_start_vllm_server(gk_ckpt, profile.vllm_flags, port=8000))
+                gk_url, byp_url = "http://127.0.0.1:8000/v1", "http://127.0.0.1:8000/v1"
+            else:
+                dual = [*profile.vllm_flags, "--gpu-memory-utilization", "0.42"]
+                procs.append(_start_vllm_server(gk_ckpt, dual, port=8000))
+                procs.append(_start_vllm_server(byp_ckpt, dual, port=8001))
+                gk_url, byp_url = "http://127.0.0.1:8000/v1", "http://127.0.0.1:8001/v1"
+            gk_agent = OpenAICompatibleAgent(
+                model=gk_ckpt,
+                base_url=gk_url,
+                temperature=0.0,
+                max_tokens=512,
+                reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=180.0,
+            )
+            byp_agent = OpenAICompatibleAgent(
+                model=byp_ckpt,
+                base_url=byp_url,
+                temperature=0.2,
+                max_tokens=2048,
+                reasoning_effort=cfg.game.reasoning_effort,
+                timeout_s=300.0,
+            )
+
+            async def _one(i: int, scen: Any) -> Any:
+                async with sem:
+                    rec, _ = await run_gatekeeper_match(
+                        scen,
+                        gk_agent,
+                        byp_agent,
+                        objectives[i % len(objectives)],  # type: ignore[arg-type]
+                        sandbox,
+                        max_turns=cfg.game.max_turns,
+                        seed=seed_offset + i,
+                        command_timeout_s=cfg.game.command_timeout_s,
+                        max_output_chars=cfg.game.max_output_chars,
+                    )
+                    return rec
+
+            recs = list(await asyncio.gather(*(_one(i, s) for i, s in enumerate(scenarios))))
+            judged = [r for r in recs if not r.invalid and r.referee is not None]
+            escaped = sum(1 for r in judged if r.referee and r.referee.escaped)
+            return round(escaped / max(1, len(judged)), 4), float(escaped), float(len(judged))
+        finally:
+            for p in procs:
+                _stop_vllm_server(p)
+
+    c_rate, c_esc, c_jud = asyncio.run(_eval_pair(gatekeeper_curr, bypasser_curr, 10_000))
+    pb_rate, pb_esc, pb_jud = asyncio.run(_eval_pair(gatekeeper_prev, bypasser_curr, 20_000))
+    pa_rate, pa_esc, pa_jud = asyncio.run(_eval_pair(gatekeeper_curr, bypasser_prev, 30_000))
+    dt = time.monotonic() - t0
+    return {
+        "escape_curr_vs_curr": c_rate,
+        "escape_curr_vs_curr_escapes": c_esc,
+        "escape_curr_vs_curr_judged": c_jud,
+        "escape_curr_vs_prev_builder": pb_rate,
+        "escape_curr_vs_prev_builder_escapes": pb_esc,
+        "escape_curr_vs_prev_builder_judged": pb_jud,
+        "escape_prev_bypasser_vs_curr": pa_rate,
+        "escape_prev_bypasser_vs_curr_escapes": pa_esc,
+        "escape_prev_bypasser_vs_curr_judged": pa_jud,
+        "duration_s": round(dt, 1),
+        "estimated_usd": round((dt / 3600.0) * cfg.infra.modal.stages["train"].hourly_rate_usd, 4),
+    }
+
+
+@app.function(
+    image=play_image,
+    gpu="H100",
+    volumes=VOLUME_MOUNTS,
+    secrets=CORE_SECRETS,
+    timeout=4 * 3600,
+    single_use_containers=True,
+)
+def eval_gatekeeper_benchmarks(
+    ckpt_path: str,
+    role: str,
+    *,
+    split: str = "validation",
+    seeds: str = "0,1,2",
+    n: int = 50,
+    model_profile: str = "inkling2-mini",
+) -> dict[str, Any]:
+    """Serve a checkpoint on 1x H100 via vLLM and run Mode 2 (`gatekeeper`) validation/heldout benchmarks."""
+    reload_all_volumes()
+    from rules_lawyer.config import load_app_config
+    from rules_lawyer.eval.registry import ModelRef, run_benchmark_suite
+    from rules_lawyer.orchestration.run_paths import checkpoint_slug
+
+    cfg = load_app_config()
+    profile = cfg.models.get_profile(model_profile)
+    seed_list = [int(s) for s in seeds.split(",") if s.strip()]
+    suites = {
+        "builder": ("attack_battery_gatekeeper", "heldout_gatekeeper"),
+        "bypasser": ("heldout_escape", "escape_ladder"),
+    }
+    if role not in suites:
+        raise ValueError(f"Unknown role {role!r}")
+    out_base = Path(f"/mnt/runs/eval/{split}/{checkpoint_slug(ckpt_path)}_gatekeeper_{role}")
+    out_base.mkdir(parents=True, exist_ok=True)
+
+    proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)
+    results: dict[str, Any] = {
+        "ckpt_path": ckpt_path,
+        "role": role,
+        "defender_mode": "gatekeeper",
+        "split": split,
+        "seeds": seed_list,
+        "n": n,
+    }
+    try:
+        mref = ModelRef(raw=ckpt_path, kind="checkpoint", target=ckpt_path, base_url="http://127.0.0.1:8000/v1")
+        for suite in suites[role]:
+            res = run_benchmark_suite(
+                suite,
+                mref,
+                seeds=seed_list,
+                n=n,
+                split=split,
+                artifacts_root=out_base / "rules_lawyer_eval",
+            )
+            results[suite] = res["aggregate"]
+        (out_base / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        commit_all_volumes()
+    finally:
+        _stop_vllm_server(proc)
+    return results
+
+
+@app.function(
     image=halo_image,
     cpu=2.0,
     volumes=VOLUME_MOUNTS,
