@@ -126,7 +126,8 @@ def paired_bootstrap(
 ) -> dict[str, float | None]:
     """Candidate minus base on the same scenarios, with a 95% interval from resampling the shared scenarios.
 
-    `p_le_zero` is the share of resamples where the candidate is no better than the base.
+    `p_le_zero` is the share of resamples where the candidate is no better than the base, which reads as "no
+    improvement" only for metrics where higher is better; `p_two_sided` makes no assumption about direction.
     """
     pairs = _pair_by_key(base, candidate)
     b_all, c_all = [b for b, _ in pairs], [c for _, c in pairs]
@@ -147,5 +148,22 @@ def paired_bootstrap(
         "ci95_lo": _percentile(diffs, 0.025) if diffs else None,
         "ci95_hi": _percentile(diffs, 0.975) if diffs else None,
         "p_le_zero": (sum(1 for d in diffs if d <= 0) / len(diffs)) if diffs else None,
+        "p_two_sided": (
+            min(1.0, 2 * min(sum(1 for d in diffs if d <= 0), sum(1 for d in diffs if d >= 0)) / len(diffs))
+            if diffs
+            else None
+        ),
         "n_pairs": float(len(pairs)),
     }
+
+
+def holm_adjust(p_values: dict[str, float | None]) -> dict[str, float | None]:
+    """Holm-Bonferroni adjusted p-values over the defined entries, which control the family-wise error rate across
+    them; an undefined p-value stays None."""
+    defined = sorted((p, name) for name, p in p_values.items() if p is not None)
+    adjusted: dict[str, float | None] = dict.fromkeys(p_values)
+    running = 0.0
+    for rank, (p, name) in enumerate(defined):
+        running = max(running, min(1.0, (len(defined) - rank) * p))
+        adjusted[name] = running
+    return adjusted

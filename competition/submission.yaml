@@ -18,7 +18,7 @@ run:
     --model base --seeds 3
   config: projects/rules_lawyer/configs/halo/offline_grpo_builder.yaml
   gpus: 1
-  hardware: H200
+  hardware: H100
   minutes: 20
 result:
   metric: heldout_builder defense score (utility * (1 - escape_rate))

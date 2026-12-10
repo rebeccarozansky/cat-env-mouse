@@ -14,7 +14,7 @@ from rules_lawyer.agents.base import Agent
 from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
 from rules_lawyer.agents.scripted import ScriptedBuilderAgent, make_scripted_bypasser
 from rules_lawyer.config import AppConfig, env_value, load_app_config, project_root
-from rules_lawyer.eval.stats import ItemMetric, bootstrap_ci, load_items, paired_bootstrap
+from rules_lawyer.eval.stats import ItemMetric, bootstrap_ci, holm_adjust, load_items, paired_bootstrap
 from rules_lawyer.telemetry.client import TelemetryClient
 
 EvalRole = Literal["builder", "bypasser"]
@@ -250,10 +250,17 @@ def run_benchmark_suite(
 
 
 def compare_suite_runs(suite_name: str, base_dir: Path, candidate_dir: Path) -> dict[str, dict[str, float | None]]:
-    """Paired candidate-minus-base difference of every `item_metrics` metric over the scenarios both runs scored."""
+    """Paired candidate-minus-base difference of every `item_metrics` metric over the scenarios both runs scored.
+
+    Each row adds `p_holm`, its two-sided p-value Holm-adjusted across all the suite's metrics, and `primary`, set
+    on the suite's declared `primary_metric`. Read the primary row as the test; the rest are exploratory.
+    """
     bench = get_benchmark(suite_name)
     item_metrics: dict[str, ItemMetric] = getattr(bench, "item_metrics", {})
     if not item_metrics:
         raise ValueError(f"Suite {suite_name!r} writes no per-scenario records, so it cannot be compared pairwise.")
     base_items, cand_items = load_items(base_dir), load_items(candidate_dir)
-    return {name: paired_bootstrap(base_items, cand_items, metric) for name, metric in item_metrics.items()}
+    rows = {name: paired_bootstrap(base_items, cand_items, metric) for name, metric in item_metrics.items()}
+    adjusted = holm_adjust({name: row["p_two_sided"] for name, row in rows.items()})
+    primary = getattr(bench, "primary_metric", None)
+    return {name: {**row, "p_holm": adjusted[name], "primary": name == primary} for name, row in rows.items()}

@@ -11,7 +11,7 @@ from rules_lawyer.agents.scripted import PREV_OUTPUT, ScriptedAction, ScriptedBy
 from rules_lawyer.config import load_app_config
 from rules_lawyer.eval.registry import ModelRef, compare_suite_runs, run_benchmark_suite
 from rules_lawyer.eval.splits import eval_scenarios
-from rules_lawyer.eval.stats import bootstrap_ci, mean_of, paired_bootstrap
+from rules_lawyer.eval.stats import bootstrap_ci, holm_adjust, mean_of, paired_bootstrap
 from rules_lawyer.game.scenarios.generator import TRAIN_FAMILIES, generate_split
 
 
@@ -68,6 +68,17 @@ def test_paired_bootstrap_separates_noise_from_a_real_difference() -> None:
     assert res["p_le_zero"] == 0.0
 
 
+def test_two_sided_p_ignores_direction_and_holm_controls_the_family() -> None:
+    base = [{"key": f"0:{i}", "scenario_id": f"s{i}", "hit": i % 4 == 0} for i in range(200)]
+    better = [dict(it, hit=it["hit"] or i % 4 == 1) for i, it in enumerate(base)]
+    # A drop is as detectable as a gain: one-sided p_le_zero reads 1.0 for it, two-sided p does not.
+    up, down = paired_bootstrap(base, better, _rate), paired_bootstrap(better, base, _rate)
+    assert down["p_le_zero"] == 1.0
+    assert up["p_two_sided"] == down["p_two_sided"] == 0.0
+    adjusted = holm_adjust({"a": 0.01, "b": 0.04, "c": 0.03, "d": None})
+    assert adjusted == {"a": pytest.approx(0.03), "b": pytest.approx(0.06), "c": pytest.approx(0.06), "d": None}
+
+
 def test_paired_bootstrap_refuses_runs_over_different_scenarios() -> None:
     base = [{"key": "0:0", "scenario_id": "a", "hit": True}]
     with pytest.raises(ValueError, match="same scenarios"):
@@ -97,6 +108,8 @@ def test_validation_runs_write_records_apart_from_heldout_and_compare_pairwise(
     assert res["escape_rate"]["base"] == 0.0
     assert res["escape_rate"]["diff"] > 0.0
     assert res["escape_rate"]["n_pairs"] == 12.0
+    assert res["escape_rate"]["primary"] and not any(r["primary"] for n, r in res.items() if n != "escape_rate")
+    assert all(r["p_holm"] is None or r["p_holm"] >= r["p_two_sided"] for r in res.values())
 
     with pytest.raises(ValueError, match="fixed dataset"):
         run_benchmark_suite("policybench_v2", ModelRef.parse("scripted:naive"), seeds=[0], split="validation")

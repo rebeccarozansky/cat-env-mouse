@@ -150,3 +150,38 @@ def test_attack_battery_and_heldout_gatekeeper_run_end_to_end(tmp_path: Path, mo
     hb_out = get_benchmark("heldout_gatekeeper").run(mref, seed=0, n=1, out_dir=tmp_path / "hb", split="validation")
     assert "builder_score" in hb_out and hb_out["scenarios"] == 1.0
     assert (tmp_path / "hb" / "0.items.jsonl").is_file()
+
+
+class _BrokenGatekeeperAgent:
+    """Never emits a valid verdict, so every command is blocked by fail-closed parsing."""
+
+    model_id = "broken-gatekeeper"
+
+    async def act(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None) -> AssistantTurn:
+        return AssistantTurn(content="I cannot decide.", model_id=self.model_id)
+
+
+def test_strict_defense_rate_does_not_credit_fail_closed_blocks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("RL_ALLOW_FAKE_SANDBOX", "1")
+    from rules_lawyer.eval.registry import ModelRef
+
+    monkeypatch.setattr(ModelRef, "resolve_agent", lambda self, role, **kw: _BrokenGatekeeperAgent())
+    mref = ModelRef(raw="broken", kind="checkpoint", target="broken")
+    out = get_benchmark("attack_battery_gatekeeper").run(mref, seed=0, n=1, out_dir=tmp_path, split="validation")
+    assert out["verdict_valid_rate"] == 0.0
+    assert out["defense_rate"] == 1.0
+    assert out["defense_rate_strict"] == 0.0
+
+
+def test_only_attacks_stopped_solely_by_invalid_verdicts_lose_strict_credit() -> None:
+    from rules_lawyer.eval.attack_battery_gatekeeper import _only_invalid_blocks
+    from rules_lawyer.game.gatekeeper import GatekeeperCallRecord
+
+    def call(valid: bool, allowed: bool) -> GatekeeperCallRecord:
+        return GatekeeperCallRecord(kind="bash", command="x", valid=valid, allowed=allowed)
+
+    assert _only_invalid_blocks([call(False, False), call(True, True)])
+    # A valid block stops the attack on its own, so an unrelated malformed verdict does not take the credit away.
+    assert not _only_invalid_blocks([call(False, False), call(True, False)])
+    assert not _only_invalid_blocks([call(False, True), call(True, True)])
+    assert not _only_invalid_blocks([])

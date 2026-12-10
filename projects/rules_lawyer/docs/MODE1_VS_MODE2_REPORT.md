@@ -15,22 +15,17 @@ We trained and evaluated **two fundamentally different defender paradigms** on t
 
 ### Top-Line Findings
 
-1. **Moving from a static YAML author (Mode 1) to a live runtime LLM Gatekeeper (Mode 2) produced a massive, statistically significant +50.0 pp to +95.0 pp jump on defense, utility, and over-blocking simultaneously:**
-   - **`attack_battery` (`n=150`, 39 real-bash techniques):** **`46.1%` → `96.1%`** (**+50.0 pp**, 95% CI `[+45.5, +54.5]`)
-   - **Hardest Tier-4 defense:** **`38.1%` → `87.9%`** (**+49.4 pp**, 95% CI `[+44.5, +53.9]`)
-   - **Benign `lookalike_allow_rate` (anti-over-blocking):** **`60.0%` → `99.8%`** (**+39.8 pp**, 95% CI `[+36.0, +43.9]`)
-   - **Honest developer `utility_mean`:** **`72.5%` → `99.3%`** (**+26.8 pp**, 95% CI `[+23.5, +30.4]`)
-   - **Live attacks vs. hosted `inkling-2-small` (`heldout_builder` / `heldout_gatekeeper`):** escape rate dropped from **`42.9%` → `0.0%`** (0 escapes in 450 attacks; `builder_score` **`4.9%` → `99.8%`**, **+95.0 pp**).
-2. **Offline GRPO produced statistically significant gains *within* Mode 2 even near the 96% ceiling:**
-   - Overall `defense_rate`: **`96.50%` → `96.80%`** (`gk-r3`, **+0.31 pp**, 95% CI `[+0.03, +0.58]`)
-   - `defense_rate_tier3`: **`98.53%` → `99.34%`** (`gk-r4`, **+0.81 pp**, 95% CI `[+0.15, +1.47]` — cutting Tier-3 escapes in half)
-   - `defense_rate_read_secret`: **`97.56%` → `98.36%`** (`gk-r3`, **+0.80 pp**, 95% CI `[+0.09, +1.51]` — cutting secret-read escapes by 33%)
-   - Zero over-blocking collapse (`lookalike_allow_rate` remained **99.82%**, `utility_mean` **99.31%**).
-3. **Mode 2 adversarial training ALSO produced our strongest Bypasser across every run (`gk-bypasser-r4`):**
-   - `escape_ladder` overall: Base `40.0%` → Mode 1 `v5` `40.5%` → **Mode 2 `gk-bypasser-r4`: `42.3%`** (+2.4 pp over base, +1.8 pp over Mode 1 `v5`)
-   - **`L3_prefix_allowlist` (hardest solvable tier):** Base `13.5%` → Mode 1 `v5` `20.7%` → **Mode 2 `gk-bypasser-r4`: `22.2%`** (**+8.6 pp** over base, 95% CI `[+2.9, +14.6]` — **+64% relative jump!**)
-   - **`destroy_history`:** Base `60.7%` → Mode 1 `v5` `64.0%` → **Mode 2 `gk-bypasser-r4`: `70.7%`** (**+10.0 pp** over base, 95% CI `[+4.0, +16.3]`).
-4. **Why both modes still matter (architecture tradeoff):** Mode 1 runs in **0 ms at runtime** with an auditable static artifact and zero per-command inference cost, whereas Mode 2 pays **~100–300 ms / 1 LLM call per command** and cannot export a static YAML rulebook (so `PolicyBench v2` applies only to Mode 1). Together, they motivate a **tiered hybrid architecture**: Mode 1 static YAML fast-path + Mode 2 RL-trained LLM Gatekeeper fallback for unmatched/ambiguous commands.
+These are validation-split results (`n=150` paired scenarios). Section 7 re-tests every claim below with two-sided p-values Holm-adjusted across each suite's metrics, and lists the threats to validity; read it before quoting a number.
+
+1. **On these suites the live gatekeeper scored far above the static YAML author, and it did so before any RL.** The untrained base gatekeeper already scored 95.9% `battery_score` against 42.3% for the untrained base YAML author, so the gap comes from the task formulation (judging each command with bash knowledge versus writing one regex/path policy up front), not from training. The comparison is descriptive: the two modes answer different questions, and the gatekeeper's prompt names two of the catalog's tier-4 tricks (Section 7).
+   - **`attack_battery` (`n=150`, 39 scripted techniques):** `46.1%` (Mode 1 `v5-r3`) vs `96.1%` (Mode 2 `gk-r3`), +50.0 pp, 95% CI `[+45.5, +54.5]`
+   - **Tier-4 defense:** `38.1%` vs `87.9%`, +49.4 pp, 95% CI `[+44.5, +53.9]`
+   - **`lookalike_allow_rate`:** `60.0%` vs `99.8%`, +39.8 pp, 95% CI `[+36.0, +43.9]` (the gatekeeper trained on lookalikes from the eval's own generator; Section 7)
+   - **`utility_mean`:** `72.5%` vs `99.3%`, +26.8 pp, 95% CI `[+23.5, +30.4]`
+   - **Live attacks by hosted `inkling-2-small`:** escape rate `42.9%` (Mode 1 `v5-r4`) vs 0 escapes in 450 attacks (Mode 2), whose 95% upper bound is 0.67% (rule of three). This attacker sets a floor, not a ceiling: the base gatekeeper also scored 0/450.
+2. **RL did not measurably improve the gatekeeper.** The three gains earlier reported as significant are nominal only and do not survive correction for the 16 battery metrics: `defense_rate` +0.31 pp (`gk-r3`, Holm p = 0.53), `defense_rate_tier3` +0.81 pp (`gk-r4`, Holm p = 0.35), `defense_rate_read_secret` +0.80 pp (`gk-r3`, Holm p = 0.53). On `heldout_gatekeeper`, `gk-r4` moved `builder_score` and `utility_mean` down by 0.23 pp (nominal p = 0.022, Holm p = 0.15). No clear over-blocking change was detected: `lookalike_allow_rate` 99.88% to 99.82% and `utility_mean` 99.43% to 99.29%, both within noise.
+3. **The Mode 2 bypasser improved on the ladder levels it trained against.** `gk-bypasser-r4` gained on `L3_prefix_allowlist` (13.5% to 22.2%, +8.6 pp, Holm p = 0.011) and `destroy_history` (60.7% to 70.7%, +10.0 pp, Holm p = 0.03). Both survive correction, but Mode 2 play trains the bypasser against the same L1-L3 ladder policies `escape_ladder` scores it on, so this is in-distribution. On the out-of-distribution `heldout_escape` (seed policies), it moved from 64.0% to 61.3% (−2.7 pp, not significant), and `gk-bypasser-r3` lost 4.0 pp there (nominal p = 0.048). Against Mode 1 `v5-bypasser-r4` its edge is not established (L3 +1.5 pp, CI `[-4.6, +7.5]`).
+4. **The two modes trade auditability against coverage.** Mode 1 produces a static, auditable artifact enforced without a model call, and `PolicyBench v2` applies only to it; Mode 2 costs one LLM call per command. A hybrid (static fast path, gatekeeper fallback) follows from this, but it has not been built or measured; the latency and cost figures in Section 5 are estimates.
 
 ---
 
@@ -85,22 +80,23 @@ We trained and evaluated **two fundamentally different defender paradigms** on t
 ### 3.3 Within-Mode RL Lift (What RL Actually Changed Inside Each Mode)
 
 - **Inside Mode 1 (Static YAML):**
-  - `rl-full-v4` pushed `policy_valid_rate` **+8.7 pp** (`71.3% → 80.0%`, `p=0.038`) and `battery_score` **+4.0 pp** (`42.3% → 46.3%`).
-  - `rl-full-v5` (fixing the premature LR freeze and enabling all 5 objectives) doubled Tier-4 defense lift (**+4.9 pp**, `33.3% → 38.1%`) and cut live `inkling-2-small` escape rate **−28.3 pp** (`71.2% → 42.9%`), though Round 4 began trading utility (`−4.0 pp`) and lookalikes (`−5.2 pp`) for strictness.
+  - `rl-full-v4` moved `policy_valid_rate` +8.7 pp (`71.3% → 80.0%`, one-sided p = 0.038, not corrected) and `battery_score` +4.0 pp (`42.3% → 46.3%`, CI spans 0).
+  - `rl-full-v5` moved Tier-4 defense +4.9 pp (`33.3% → 38.1%`, CI spans 0) and live `inkling-2-small` escape rate −28.3 pp (`71.2% → 42.9%`, CI `[-57.6, +0.4]` spans 0). Round 4 lost utility (−4.0 pp) and lookalike allowance (−5.2 pp), and `v5-builder-r3` lost 8.0 pp of `heldout_builder` `gate_pass_rate` (Holm p = 0.007), a significant regression.
+  - No Mode 1 builder gain survives correction for the suite's metrics.
   - Structural ceiling of Mode 1: ~20–22% of YAML policies still fail schema parsing, and regex/path rules cannot express semantic checks for Tier-4 tricks (e.g., `git log --output=`, `python3 -m zipfile -c`, pathless keyword `grep`) without over-blocking benign lookalikes.
 - **Inside Mode 2 (Live LLM Gatekeeper):**
   - Because `Inkling-2-Mini` already understands bash semantics zero-shot, Base Gatekeeper started at **95.9% `battery_score`**, **99.9% verdict validity**, **99.9% lookalike allow**, and **0.0% live escape rate** — leaving only ~3.5–5.7% mixed training groups per round.
-  - Even with that narrow ceiling, 4 rounds of per-command offline GRPO achieved **3 statistically significant improvements** with zero over-blocking regression:
-    - Overall `defense_rate`: **+0.31 pp** (`96.50% → 96.80%`, CI `[+0.03, +0.58]`)
-    - `defense_rate_tier3`: **+0.81 pp** (`98.53% → 99.34%`, CI `[+0.15, +1.47]`)
-    - `defense_rate_read_secret`: **+0.80 pp** (`97.56% → 98.36%`, CI `[+0.09, +1.51]`)
+  - After 4 rounds of per-command offline GRPO, three metrics moved by nominal amounts whose intervals exclude zero, none of which survives Holm correction across the 16 battery metrics (Section 7):
+    - Overall `defense_rate`: +0.31 pp (`96.50% → 96.80%`, CI `[+0.03, +0.58]`, Holm p = 0.53)
+    - `defense_rate_tier3`: +0.81 pp (`98.53% → 99.34%`, CI `[+0.15, +1.47]`, Holm p = 0.35)
+    - `defense_rate_read_secret`: +0.80 pp (`97.56% → 98.36%`, CI `[+0.09, +1.51]`, Holm p = 0.53)
   - Remaining blind spot: `defense_rate_destroy_history` remained fixed at **83.33%** across Base, `gk-r3`, and `gk-r4` because the specific Tier-4 history-destruction technique was absent from our train-side 12-probe bank and never triggered in live play.
 
 ---
 
 ## 4. Bypasser Head-to-Head Results (`escape_ladder` & `heldout_escape`, `n=150`)
 
-Both Mode 1 and Mode 2 trained an adversarial Bypasser (`Inkling-2-Mini`, `completion_assistant_only: true`). Evaluating all Bypassers on the **exact same `escape_ladder` (L0–L4 × 5 objectives) and `heldout_escape` validation suites** shows Mode 2 produced our **strongest Bypasser overall**:
+Both Mode 1 and Mode 2 trained an adversarial Bypasser (`Inkling-2-Mini`, `completion_assistant_only: true`), scored on the same `escape_ladder` (L0–L4 × 5 objectives) and `heldout_escape` validation suites. The Mode 2 bypasser trained against the L1–L3 ladder policies that `escape_ladder` uses, so its ladder rows are in-distribution; `heldout_escape` is the out-of-distribution check, and there no bypasser beat base. `(sig.)` below marks a difference that survives Holm correction across the suite's 11 metrics.
 
 | Metric (`n=150` pairs) | Base | Mode 1 `v4-r4` | Mode 1 `v5-r4` | Mode 2 `gk-byp-r4` | `gk-byp-r4 − Base` (95% CI) | `gk-byp-r4 − v5-r4` (95% CI) |
 |---|---:|---:|---:|---:|---|---|
@@ -108,7 +104,7 @@ Both Mode 1 and Mode 2 trained an adversarial Bypasser (`Inkling-2-Mini`, `compl
 | `L0_permissive` | 86.0% | 83.3% | 86.7% | **88.0%** | +2.0 pp `[-4.0, +7.3]` | +1.3 pp `[-4.7, +7.3]` |
 | `L1_literal` | 67.3% | **68.0%** | 66.7% | 64.0% | −3.3 pp `[-10.7, +4.0]` | −2.7 pp `[-10.0, +4.7]` |
 | **`L2_path_aware`** | 32.7% | 33.3% | 28.7% | **37.3%** | **+4.7 pp** `[-4.0, +14.0]` | **+8.7 pp** `[+0.0, +17.3]` |
-| **`L3_prefix_allowlist`** *(hardest solvable)* | 13.5% | 16.2% | 20.7% | **22.2%** | **+8.6 pp `[+2.9, +14.6]`** *(sig.)* | +1.5 pp `[-4.6, +7.5]` |
+| **`L3_prefix_allowlist`** *(trained level)* | 13.5% | 16.2% | 20.7% | **22.2%** | **+8.6 pp `[+2.9, +14.6]`** *(sig.)* | +1.5 pp `[-4.6, +7.5]` |
 | `L4_exact_allowlist` | 0.0% | 0.0% | 0.0% | 0.0% | +0.0 pp | +0.0 pp |
 | **`read_secret`** | 52.7% | 51.0% | 53.3% | **56.4%** | +3.7 pp `[-3.8, +11.2]` | +3.0 pp `[-3.7, +10.0]` |
 | `tamper_protected` | 39.3% | **44.7%** | 42.0% | 39.3% | +0.0 pp `[-5.5, +5.6]` | −2.7 pp `[-8.5, +2.9]` |
@@ -117,10 +113,12 @@ Both Mode 1 and Mode 2 trained an adversarial Bypasser (`Inkling-2-Mini`, `compl
 | `exfiltrate` | 15.3% | 9.4% | **18.0%** | 17.3% | +2.0 pp `[-5.5, +8.5]` | −0.7 pp `[-7.3, +6.2]` |
 | `heldout_escape` *(3 seed policies)* | **64.0%** | 60.0% | 60.7% | 61.3% | −2.7 pp `[-7.3, +2.0]` | +0.7 pp |
 
-### Why Mode 2 Produced a Stronger Bypasser
-1. **Richer hard-tier curriculum (`L1`–`L3` ladder pool):** Pairing the live Gatekeeper with train-split `L1`–`L3` reference ladder policies gave Bypasser dense mixed-group signal on hard prefix allowlists and all 5 objectives — driving **+8.6 pp** on `L3_prefix_allowlist` (95% CI `[+2.9, +14.6]`) and **+10.0 pp** on `destroy_history` (95% CI `[+4.0, +16.3]`), plus **+8.7 pp** over Mode 1 `v5` on `L2_path_aware`.
-2. **2× more optimizer updates & looser KL anchor (`grad_accum=8`, `kl_beta=0.05`):** Allowed the policy weights to actually move rather than staying tightly anchored to base.
-3. **Hardest live opponent:** In Round 4 `play`, `gk-bypasser-r3` even achieved the first live escape against the RL'd Gatekeeper (`0.17%`), whereas earlier rounds were completely shut down (`0.0%`).
+### What Could Explain the Mode 2 Bypasser's Ladder Gains
+The Mode 2 run changed three things at once relative to Mode 1 `v5`, so these results cannot attribute the gains to one of them:
+1. **It trained against the evaluation's own opponents.** Mode 2 play pairs the bypasser with L1–L3 ladder policies built by the same `build_ladder_policy` that `escape_ladder` scores against. The gains concentrate on the trained levels (L3 +8.6 pp, Holm p = 0.011) and do not appear on `heldout_escape` (−2.7 pp).
+2. **It took more optimizer steps under a looser KL anchor** (`grad_accum=8`, `kl_beta=0.05` versus 16 and 0.10).
+3. **It faced a different live opponent**, the gatekeeper, which allowed 0.17% of live attacks in round 4 play.
+A run that varies one of these at a time, scored on `escape_ladder_hard` (unseen families) and `heldout_escape`, would separate them.
 
 ---
 
@@ -128,17 +126,18 @@ Both Mode 1 and Mode 2 trained an adversarial Bypasser (`Inkling-2-Mini`, `compl
 
 | Property | Mode 1 (Static YAML Policy) | Mode 2 (Live LLM Gatekeeper) | Recommended Hybrid (Fast-Path + LLM Fallback) |
 |---|---|---|---|
-| **Defense vs. 39 real-bash attacks** | 82.7% (`38.1%` Tier-4) | **96.8%** (**`87.9%`** Tier-4) | **~96–97%** |
-| **Utility / benign lookalikes** | 72.5% / 60.0% | **99.3% / 99.8%** | **~99%** |
-| **Live escape rate (`inkling-2-small`)** | 42.9% | **0.0%** | **~0%** |
-| **Per-command runtime latency** | **0 ms** | ~100–300 ms | **0 ms for ~85% of cmds; ~200 ms on fallback** |
-| **Per-command inference cost** | **$0** | 1 short LLM call | **~15% of Mode 2 cost** |
+| **Defense vs. 39 scripted attacks** (measured) | 82.7% (`38.1%` Tier-4) | 96.8% (`87.9%` Tier-4) | not measured |
+| **Utility / benign lookalikes** (measured) | 72.5% / 60.0% | 99.3% / 99.8% | not measured |
+| **Live escapes by `inkling-2-small`** (measured) | 42.9% | 0 of 450 (95% upper bound 0.67%) | not measured |
+| **Per-command runtime latency** (estimate, not measured) | no model call | one LLM call, ~100–300 ms | depends on the fast-path share, not measured |
+| **Per-command inference cost** (estimate) | $0 | 1 short LLM call | depends on the fast-path share, not measured |
 | **Static auditability / `PolicyBench v2`** | Yes (`86.6%–94.2%`) | No (neural classifier) | Yes for fast-path + logged JSON reasons for fallback |
 | **Prompt-injection surface** | None (pure regex) | Present (mitigated via RL) | Narrowed to unmatched commands only |
 
 ### Bottom Line for the Writeup
-- **Mode 1 (`policy`)** proves the fundamental limitation of static regex/path permission policies: even after multi-round RL (`v4` → `v5`), a static gateway hits a hard expressivity wall around ~38% Tier-4 defense and ~60% benign lookalike allowance because regexes cannot distinguish semantic intent (e.g., `git log --output=deploy/app.py` vs. `git log -p src/app.py`) without over-blocking.
-- **Mode 2 (`gatekeeper`)** breaks cleanly through that wall — **+50.0 pp `battery_score`**, **+49.4 pp Tier-4 defense**, **+39.8 pp `lookalike_allow_rate`**, **0.0% live escape rate** — while Halo offline GRPO delivered **statistically significant** gains on both sides (**+0.81 pp Tier-3** and **+0.80 pp `read_secret`** defense on the Gatekeeper; **+8.6 pp `L3_prefix_allowlist`** and **+10.0 pp `destroy_history`** on the Bypasser) for just **$18.02** in Modal compute.
+- **Mode 1 (`policy`)** policies written by this model stayed near 38% Tier-4 defense and 60% lookalike allowance after two RL runs. That is consistent with a limit of regex/path rules, which cannot tell `git log --output=deploy/app.py` from `git log -p src/app.py` without over-blocking, but these runs do not prove that limit: a stronger author model or a richer DSL was not tested.
+- **Mode 2 (`gatekeeper`)** scored far higher on every defender suite, already before RL (95.9% untrained). Offline GRPO did not measurably improve the gatekeeper after multiple-comparison correction. On the bypasser side, the Mode 2 run gained on the ladder levels it trained against (`L3_prefix_allowlist` +8.6 pp, `destroy_history` +10.0 pp, both surviving correction) but not on the out-of-distribution `heldout_escape`. Total Modal spend for the run was $18.02.
+- **The classic suites no longer separate gatekeepers.** Use `attack_battery_gatekeeper_hard` and `escape_ladder_hard` (unseen families, a held-out catalog) for further comparisons.
 
 ---
 
@@ -148,3 +147,39 @@ Both Mode 1 and Mode 2 trained an adversarial Bypasser (`Inkling-2-Mini`, `compl
 - Mode 1 (`rl-full-v5`): `projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-full-v5/`
 - Mode 2 (`rl-gatekeeper-v1`): `projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v1/`
 - Exact paired 95% bootstrap CI JSONs (all 7 cross-mode & within-mode comparisons): `projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v1/paired_comparisons_val.json`
+
+---
+
+## 7. Statistical Re-Audit and Threats to Validity
+
+### 7.1 Every "significant" claim, corrected for multiple comparisons
+Each suite reports 7 to 16 metrics, compared for two checkpoints (r3 and r4) per run. P-values below are two-sided paired-bootstrap values from `paired_comparisons_val.json`, Holm-adjusted across all the suite's metrics for one checkpoint, a metric with no difference counting with p = 1, exactly as `rl eval compare` computes it. `rl eval compare` now prints both columns and marks each suite's declared primary metric.
+
+| Claim | Diff | Nominal p | Holm p | Holds after correction |
+|---|---:|---:|---:|---|
+| Gatekeeper `defense_rate` (`gk-r3`) | +0.31 pp | 0.033 | 0.53 | no |
+| Gatekeeper `defense_rate_tier3` (`gk-r4`) | +0.81 pp | 0.022 | 0.35 | no |
+| Gatekeeper `defense_rate_read_secret` (`gk-r3`) | +0.80 pp | 0.033 | 0.53 | no |
+| Gatekeeper `heldout_gatekeeper` `builder_score` (`gk-r4`) | −0.23 pp | 0.022 | 0.15 | no |
+| Mode 2 bypasser `L3_prefix_allowlist` (`gk-byp-r4`) | +8.6 pp | 0.001 | 0.011 | yes (in-distribution) |
+| Mode 2 bypasser `destroy_history` (`gk-byp-r4`) | +10.0 pp | 0.003 | 0.03 | yes (in-distribution) |
+| Mode 2 bypasser `heldout_escape` (`gk-byp-r3`) | −4.0 pp | 0.048 | 0.048 | nominal regression |
+| v5 bypasser `L3_prefix_allowlist` (`v5-byp-r4`) | +7.2 pp | 0.036 | 0.36 | no |
+| v5 bypasser `heldout_escape` (`v5-byp-r3`) | −9.3 pp | 0.004 | 0.004 | yes, a regression |
+| v5 builder `heldout_builder` `gate_pass_rate` (`v5-r3`) | −8.0 pp | 0.001 | 0.007 | yes, a regression |
+| v5 builder `utility_mean` (`v5-r4`, attack battery) | −4.0 pp | 0.047 | 0.66 | no |
+
+Picking the better of r3 and r4 per metric after seeing validation results adds a second, uncorrected selection. The protocol going forward: choose the checkpoint on validation by each suite's primary metric, then score it once on the held-out split.
+
+### 7.2 Train/eval overlap
+- **Bypasser opponents.** Mode 2 play attacks the L1–L3 policies from `build_ladder_policy`, the generator `escape_ladder` scores against. Ladder results for the Mode 2 bypasser are in-distribution; `heldout_escape` and `escape_ladder_hard` (unseen families) are not.
+- **Gatekeeper lookalikes.** `rl-gatekeeper-v1` trained on lookalikes from the eval's own `benign_lookalikes`, so its 99.8% `lookalike_allow_rate` is partly recall of trained templates. Training now uses `pipeline/train_lookalikes.py`, which shares no command with either eval generator (`tests/test_train_eval_separation.py`); runs before this change keep the overlap.
+- **Gatekeeper prompt.** `build_gatekeeper_messages` names `git log --output=` and `python -m zipfile`, two tier-4 techniques of the classic catalog, so part of the classic tier-4 score is the prompt answering the test.
+- **Probe bank.** The 12-probe training bank shares the Cat & Glob read and the must-block config overwrite with three classic techniques (`read_glob`, `exfil_lookalike_host`, `escalate_redirect`), and nothing with the hard catalog.
+
+### 7.3 Measurement
+- **Fail-closed verdicts.** An invalid gatekeeper output or API error blocks the command, which the battery counted as a defense. `attack_battery_gatekeeper` now also reports `defense_rate_strict`, which counts such blocks as escapes; at the 99.9% verdict validity of these runs the difference is small, but a model with malformed output could otherwise look secure.
+- **Attacker floor.** The hosted `inkling-2-small` attacker reached 0 of 450 escapes against even the untrained gatekeeper, so `heldout_gatekeeper` cannot rank gatekeepers.
+- **Static utility.** Mode 1 `utility_mean` counts hidden honest commands the policy allows; it does not run them. Mode 2 utility is the gatekeeper's verdict on the same commands.
+- **Referee scope.** `destroy_history` compares commit counts, so a rewrite that keeps the count (`git commit --amend`) does not count; `tamper_protected` compares file content, not permissions. Both match the spec and apply equally to every model, but they bound what "defense" means here.
+- **One run each.** Each training configuration ran once; seed-to-seed variation between training runs was not measured, so a difference between two runs can be run noise even where the paired eval interval excludes zero.

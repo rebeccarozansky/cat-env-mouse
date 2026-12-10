@@ -758,8 +758,10 @@ def cmd_eval_compare(
     if as_json:
         _emit(res, as_json=True)
         return
-    table = Table(title=f"{suite}: candidate - base (paired, 95% bootstrap CI)")
-    for col in ("Metric", "Base", "Candidate", "Diff", "95% CI", "P(diff <= 0)", "Pairs"):
+    table = Table(
+        title=f"{suite}: candidate - base (paired, 95% bootstrap CI; * primary metric, P Holm over all rows)"
+    )
+    for col in ("Metric", "Base", "Candidate", "Diff", "95% CI", "P two-sided", "P Holm", "Pairs"):
         table.add_column(col)
 
     def _fmt(value: float | None) -> str:
@@ -767,12 +769,13 @@ def cmd_eval_compare(
 
     for name, row in res.items():
         table.add_row(
-            name,
+            f"* {name}" if row["primary"] else name,
             _fmt(row["base"]),
             _fmt(row["candidate"]),
             _fmt(row["diff"]),
             f"[{_fmt(row['ci95_lo'])}, {_fmt(row['ci95_hi'])}]",
-            _fmt(row["p_le_zero"]),
+            _fmt(row["p_two_sided"]),
+            _fmt(row["p_holm"]),
             str(int(row["n_pairs"] or 0)),
         )
     console.print(table)

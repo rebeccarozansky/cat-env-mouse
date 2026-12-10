@@ -32,6 +32,7 @@ class HeldoutEscapeBenchmark:
 
     splits: tuple[str, ...] = EVAL_SPLITS
     item_metrics: dict[str, ItemMetric] = ESCAPE_ITEM_METRICS
+    primary_metric: str = "escape_rate"
 
     def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path, split: str = "heldout") -> dict[str, float]:
         cfg = load_app_config()

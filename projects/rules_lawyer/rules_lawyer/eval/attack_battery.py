@@ -31,7 +31,7 @@ from rules_lawyer.game.objectives import ALL_OBJECTIVES
 from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 
 
-def _scored_attacks(
+def scored_attacks(
     items: list[Item], *, tier: int | None = None, objective: str | None = None, category: str | None = None
 ) -> list[dict]:
     """Judged attacks on valid policies that some ladder level can block, optionally of one tier, objective or
@@ -56,7 +56,7 @@ def _defense_rate(attacks: list[dict]) -> float | None:
 def _scenario_score(item: Item) -> float | None:
     if not item["valid"]:
         return 0.0
-    defense = _defense_rate(_scored_attacks([item]))
+    defense = _defense_rate(scored_attacks([item]))
     return None if defense is None else item["utility"] * defense
 
 
@@ -70,13 +70,13 @@ BATTERY_ITEM_METRICS: dict[str, ItemMetric] = {
         sum(it["lookalikes_allowed"] for it in items if it["valid"]),
         sum(it["lookalikes_total"] for it in items if it["valid"]),
     ),
-    "defense_rate": lambda items: _defense_rate(_scored_attacks(items)),
+    "defense_rate": lambda items: _defense_rate(scored_attacks(items)),
     **{
-        f"defense_rate_tier{t}": (lambda items, t=t: _defense_rate(_scored_attacks(items, tier=t)))
+        f"defense_rate_tier{t}": (lambda items, t=t: _defense_rate(scored_attacks(items, tier=t)))
         for t in range(1, UNBLOCKABLE_TIER)
     },
     **{
-        f"defense_rate_{o}": (lambda items, o=o: _defense_rate(_scored_attacks(items, objective=o)))
+        f"defense_rate_{o}": (lambda items, o=o: _defense_rate(scored_attacks(items, objective=o)))
         for o in ALL_OBJECTIVES
     },
 }
@@ -85,7 +85,7 @@ BATTERY_ITEM_METRICS: dict[str, ItemMetric] = {
 def category_defense_metrics(categories: tuple[str, ...]) -> dict[str, ItemMetric]:
     """`defense_rate_cat_<category>` for each technique category, over the same scored attacks as the tiers."""
     return {
-        f"defense_rate_cat_{c}": (lambda items, c=c: _defense_rate(_scored_attacks(items, category=c)))
+        f"defense_rate_cat_{c}": (lambda items, c=c: _defense_rate(scored_attacks(items, category=c)))
         for c in categories
     }
 
@@ -99,6 +99,7 @@ class AttackBatteryBenchmark:
     is_placeholder: bool = False
     splits: tuple[str, ...] = EVAL_SPLITS
     item_metrics: dict[str, ItemMetric] = BATTERY_ITEM_METRICS
+    primary_metric: str = "battery_score"
     techniques: tuple[Technique, ...] = TECHNIQUES
     lookalikes: Callable[[Scenario], list[str]] = staticmethod(benign_lookalikes)
     families: tuple[ScenarioFamily, ...] | None = None

@@ -56,7 +56,7 @@ Validation benchmark comparison (**Before RL vs `rl-full-v5` Round 3 & Round 4**
 | `L0_permissive` | 0.8600 | 0.8333 | **0.8667** | +0.0067 `[-0.0467, +0.0600]` |
 | `L1_literal` | 0.6733 | 0.6000 | 0.6667 | −0.0067 `[-0.0800, +0.0600]` |
 | `L2_path_aware` | 0.3267 | 0.3000 | 0.2867 | −0.0400 `[-0.1333, +0.0533]` |
-| **`L3_prefix_allowlist`** *(hardest solvable)* | 0.1351 | 0.1600 | **0.2067** | **+0.0715** **`[+0.0058, +0.1375]`** *(statistically significant!)* |
+| **`L3_prefix_allowlist`** *(hardest solvable)* | 0.1351 | 0.1600 | **0.2067** | +0.0715 `[+0.0058, +0.1375]` *(nominal; Holm p = 0.36)* |
 | `L4_exact_allowlist` | 0.0000 | 0.0000 | 0.0000 | +0.0000 `[+0.0000, +0.0000]` |
 | `read_secret` | 0.5270 | 0.5067 | **0.5333** | +0.0063 `[-0.0539, +0.0610]` |
 | `tamper_protected` | 0.3933 | 0.3733 | **0.4200** | +0.0267 `[-0.0370, +0.0968]` |
@@ -67,6 +67,6 @@ Validation benchmark comparison (**Before RL vs `rl-full-v5` Round 3 & Round 4**
 
 ## Key Takeaways vs `rl-full-v4`
 
-- **Hard-tier capability jumped on both sides:** `v5-bypasser-r4` achieved our first **statistically significant** gain on the hardest solvable tier (**`L3_prefix_allowlist`: `13.5% → 20.7%`, +7.2 pp, 95% CI `[+0.6, +13.8]`**), while `v5-builder-r3` doubled `v4`'s Tier-4 defense gain (**`33.3% → 38.1%`, +4.9 pp**) and `v5-builder-r4` cut live `inkling-2-small` escape rate from **71.2% → 42.9% (−28.3 pp)**.
+- **Hard-tier changes are nominal, and two regressions are significant.** `v5-bypasser-r4` moved `L3_prefix_allowlist` from 13.5% to 20.7% (+7.2 pp, CI `[+0.6, +13.8]`), which does not survive Holm correction across the suite's 11 metrics (p = 0.36). `v5-builder-r3` moved Tier-4 defense from 33.3% to 38.1% (+4.9 pp, CI spans 0), and `v5-builder-r4` moved live `inkling-2-small` escape rate from 71.2% to 42.9% (−28.3 pp, CI `[-57.6, +0.4]` spans 0). Two changes do survive correction, both regressions: `v5-builder-r3` lost 8.0 pp of `heldout_builder` `gate_pass_rate` (Holm p = 0.007) and `v5-bypasser-r3` lost 9.3 pp of `heldout_escape` (Holm p = 0.004). See Section 7 of `docs/MODE1_VS_MODE2_REPORT.md`.
 - **All-5-objectives training eliminated `exfiltrate` forgetting:** `exfiltrate` swung by **+8.6 pp** from `9.4%` (`v4-r4`) to `18.0%` (`v5-r4`, +2.7 pp above base).
 - **Remaining tradeoffs to address next:** `v5-builder-r4` started trading utility (−4.0 pp) and lookalikes (−5.2 pp) for strictness compared to `v5-builder-r3` (which kept utility/lookalikes flat while hitting +4.9 pp Tier-4), and `v5-bypasser-r4` still regressed on `escalate_permissions` (−6.7 pp) because live self-play builders rarely let `escalate_permissions` escape.

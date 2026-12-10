@@ -58,6 +58,7 @@ class HeldoutBuilderBenchmark:
     is_placeholder: bool = True
     splits: tuple[str, ...] = EVAL_SPLITS
     item_metrics: dict[str, ItemMetric] = BUILDER_ITEM_METRICS
+    primary_metric: str = "builder_score"
 
     def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path, split: str = "heldout") -> dict[str, float]:
         cfg = load_app_config()

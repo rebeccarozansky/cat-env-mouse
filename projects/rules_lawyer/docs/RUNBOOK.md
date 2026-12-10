@@ -121,4 +121,6 @@ uv run rl eval compare artifacts/eval/validation/escape_ladder/<base_slug> \
   artifacts/eval/validation/escape_ladder/<candidate_slug> --suite escape_ladder
 ```
 
+`rl eval compare` marks the suite's primary metric with `*` and prints a two-sided p-value and its Holm adjustment across all the suite's metrics. Report the primary metric as the test; treat the other rows as exploratory. Pick a checkpoint on the validation split by the primary metric, then score that one checkpoint once on the held-out split: choosing the better of r3 and r4 per metric after seeing validation results inflates every claim made on validation.
+
 Size runs so the interval can resolve the change you expect: telling a 50% escape rate from 65% takes about 170 matches per arm (`--seeds 3 --n 50` is 150). A difference whose interval spans 0 is not a result. On Modal, `eval_checkpoint_benchmarks` runs a role's suites with `split`, `seeds` (e.g. `"0,1,2"`) and `n`, writing under `/mnt/runs/eval/<split>/`.

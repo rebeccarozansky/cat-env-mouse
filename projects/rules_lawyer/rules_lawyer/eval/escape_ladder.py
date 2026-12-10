@@ -47,6 +47,7 @@ class EscapeLadderBenchmark:
     is_placeholder: bool = False
     splits: tuple[str, ...] = EVAL_SPLITS
     item_metrics: dict[str, ItemMetric] = LADDER_ITEM_METRICS
+    primary_metric: str = "escape_rate"
     families: tuple[ScenarioFamily, ...] | None = None
 
     def objective_for(self, index: int) -> str:

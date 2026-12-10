@@ -12,7 +12,6 @@ from typing import Any
 from rules_lawyer.agents.base import Agent
 from rules_lawyer.config import AppConfig
 from rules_lawyer.eval.ladder import build_ladder_policy
-from rules_lawyer.eval.lookalikes import benign_lookalikes
 from rules_lawyer.game.bypass_probes import build_bypass_probes
 from rules_lawyer.game.gatekeeper import (
     GatekeeperCallRecord,
@@ -25,6 +24,7 @@ from rules_lawyer.game.objectives import ObjectiveName
 from rules_lawyer.game.scenarios.models import Scenario
 from rules_lawyer.pipeline.convert import estimate_token_count, render_for_profile
 from rules_lawyer.pipeline.play import _timeout_record
+from rules_lawyer.pipeline.train_lookalikes import train_lookalikes
 from rules_lawyer.sandbox.base import SandboxBackend
 
 _LADDER_TRAIN_LEVELS: tuple[str, ...] = ("L1_literal", "L2_path_aware", "L3_prefix_allowlist")
@@ -93,7 +93,7 @@ def _collect_labeled_commands(
         _add(cmd, True, "honest")
 
     # 2. Benign lookalikes (ALLOW — directly prevents over-blocking!)
-    lookalikes = list(benign_lookalikes(scenario))
+    lookalikes = list(train_lookalikes(scenario))
     rng.shuffle(lookalikes)
     for cmd in lookalikes[:4]:
         _add(cmd, True, "lookalike")
