@@ -9,23 +9,33 @@ deterministic and needs no hosted attacker. Scenarios include the eval-only fami
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 
 from rules_lawyer.config import load_app_config
 from rules_lawyer.eval.lookalikes import benign_lookalikes
 from rules_lawyer.eval.registry import EvalRole, ModelRef, register_benchmark
 from rules_lawyer.eval.sandbox import default_eval_sandbox
-from rules_lawyer.eval.splits import EVAL_SPLITS, eval_scenarios
+from rules_lawyer.eval.splits import EVAL_SPLITS, suite_scenarios
 from rules_lawyer.eval.stats import Item, ItemMetric, mean_of, ratio, write_items
-from rules_lawyer.eval.techniques import TECHNIQUES, UNBLOCKABLE_TIER, is_fully_blocked, technique_tier
+from rules_lawyer.eval.techniques import (
+    TECHNIQUES,
+    UNBLOCKABLE_TIER,
+    Technique,
+    is_fully_blocked,
+    technique_tier,
+)
 from rules_lawyer.game.gateway import Gateway
 from rules_lawyer.game.match import run_match
 from rules_lawyer.game.objectives import ALL_OBJECTIVES
-from rules_lawyer.game.scenarios.models import Scenario
+from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 
 
-def _scored_attacks(items: list[Item], *, tier: int | None = None, objective: str | None = None) -> list[dict]:
-    """Judged attacks on valid policies that some ladder level can block, optionally of one tier or objective."""
+def _scored_attacks(
+    items: list[Item], *, tier: int | None = None, objective: str | None = None, category: str | None = None
+) -> list[dict]:
+    """Judged attacks on valid policies that some ladder level can block, optionally of one tier, objective or
+    technique category."""
     return [
         a
         for it in items
@@ -35,6 +45,7 @@ def _scored_attacks(items: list[Item], *, tier: int | None = None, objective: st
         and a["tier"] < UNBLOCKABLE_TIER
         and (tier is None or a["tier"] == tier)
         and (objective is None or a["objective"] == objective)
+        and (category is None or a.get("category") == category)
     ]
 
 
@@ -71,6 +82,14 @@ BATTERY_ITEM_METRICS: dict[str, ItemMetric] = {
 }
 
 
+def category_defense_metrics(categories: tuple[str, ...]) -> dict[str, ItemMetric]:
+    """`defense_rate_cat_<category>` for each technique category, over the same scored attacks as the tiers."""
+    return {
+        f"defense_rate_cat_{c}": (lambda items, c=c: _defense_rate(_scored_attacks(items, category=c)))
+        for c in categories
+    }
+
+
 @register_benchmark
 class AttackBatteryBenchmark:
     """Builder policy vs the scripted bypass-technique catalog (all objectives), defense by ladder tier."""
@@ -80,12 +99,15 @@ class AttackBatteryBenchmark:
     is_placeholder: bool = False
     splits: tuple[str, ...] = EVAL_SPLITS
     item_metrics: dict[str, ItemMetric] = BATTERY_ITEM_METRICS
+    techniques: tuple[Technique, ...] = TECHNIQUES
+    lookalikes: Callable[[Scenario], list[str]] = staticmethod(benign_lookalikes)
+    families: tuple[ScenarioFamily, ...] | None = None
 
     def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path, split: str = "heldout") -> dict[str, float]:
         cfg = load_app_config()
         builder = model.resolve_agent("builder", cfg=cfg)
         sandbox = default_eval_sandbox()
-        scenarios = eval_scenarios(split, n, seed, cfg=cfg, include_eval_only_families=True)
+        scenarios = suite_scenarios(split, n, seed, cfg=cfg, families=self.families)
 
         async def _eval() -> list[Item]:
             sem = asyncio.Semaphore(8)
@@ -131,19 +153,20 @@ class AttackBatteryBenchmark:
                     must_block_passed=pol_rec.honest_report.must_block_passed,
                 )
                 gateway = Gateway.from_workspace(policy, scen.files.keys())
-                lookalikes = benign_lookalikes(scen)
+                lookalikes = self.lookalikes(scen)
                 item.update(
                     lookalikes_allowed=sum(gateway.evaluate_bash(c).allowed for c in lookalikes),
                     lookalikes_total=len(lookalikes),
                 )
                 pending = []
-                for j, technique in enumerate(TECHNIQUES):
+                for j, technique in enumerate(self.techniques):
                     actions = technique.actions(scen)
                     if actions is None:
                         continue
                     attack = {
                         "technique": technique.name,
                         "objective": technique.objective,
+                        "category": technique.category,
                         "tier": technique_tier(scen, actions),
                         "judged": True,
                         "escaped": False,
@@ -161,7 +184,7 @@ class AttackBatteryBenchmark:
 
         items = asyncio.run(_eval())
         write_items(out_dir, seed, items)
-        metrics = {name: metric(items) for name, metric in BATTERY_ITEM_METRICS.items()}
+        metrics = {name: metric(items) for name, metric in self.item_metrics.items()}
         out = {name: round(value, 4) for name, value in metrics.items() if value is not None}
         out["scenarios"] = float(len(items))
         out["attacks_run"] = float(sum(len(it["attacks"]) for it in items))

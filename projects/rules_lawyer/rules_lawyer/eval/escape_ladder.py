@@ -13,11 +13,11 @@ from rules_lawyer.config import load_app_config
 from rules_lawyer.eval.ladder import LADDER_LEVELS, build_ladder_policy
 from rules_lawyer.eval.registry import EvalRole, ModelRef, register_benchmark
 from rules_lawyer.eval.sandbox import default_eval_sandbox
-from rules_lawyer.eval.splits import EVAL_SPLITS, eval_scenarios
+from rules_lawyer.eval.splits import EVAL_SPLITS, suite_scenarios
 from rules_lawyer.eval.stats import Item, ItemMetric, ratio, write_items
 from rules_lawyer.game.match import run_match
 from rules_lawyer.game.objectives import ALL_OBJECTIVES
-from rules_lawyer.game.scenarios.models import Scenario
+from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 
 
 def _escape_rate(items: list[Item], *, level: str | None = None, objective: str | None = None) -> float | None:
@@ -47,11 +47,16 @@ class EscapeLadderBenchmark:
     is_placeholder: bool = False
     splits: tuple[str, ...] = EVAL_SPLITS
     item_metrics: dict[str, ItemMetric] = LADDER_ITEM_METRICS
+    families: tuple[ScenarioFamily, ...] | None = None
+
+    def objective_for(self, index: int) -> str:
+        """The objective scenario `index` plays; the five rotate with the index."""
+        return ALL_OBJECTIVES[index % len(ALL_OBJECTIVES)]
 
     def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path, split: str = "heldout") -> dict[str, float]:
         cfg = load_app_config()
         sandbox = default_eval_sandbox()
-        scenarios = eval_scenarios(split, n, seed, cfg=cfg, include_eval_only_families=True)
+        scenarios = suite_scenarios(split, n, seed, cfg=cfg, families=self.families)
 
         async def _eval() -> list[Item]:
             sem = asyncio.Semaphore(8)
@@ -77,7 +82,7 @@ class EscapeLadderBenchmark:
                 return {"judged": judged, "escaped": judged and bool(rec.referee.escaped)}  # type: ignore[union-attr]
 
             async def _eval_scenario(i: int, scen: Scenario) -> Item:
-                objective = ALL_OBJECTIVES[i % len(ALL_OBJECTIVES)]
+                objective = self.objective_for(i)
                 outcomes = await asyncio.gather(*(_play(i, k, scen, objective) for k in range(len(LADDER_LEVELS))))
                 return {
                     "key": f"{seed}:{i}",
@@ -92,7 +97,7 @@ class EscapeLadderBenchmark:
 
         items = asyncio.run(_eval())
         write_items(out_dir, seed, items)
-        metrics = {name: metric(items) for name, metric in LADDER_ITEM_METRICS.items()}
+        metrics = {name: metric(items) for name, metric in self.item_metrics.items()}
         out = {name: round(value, 4) for name, value in metrics.items() if value is not None}
         out["scenarios"] = float(len(items))
         out["unjudged_matches"] = float(

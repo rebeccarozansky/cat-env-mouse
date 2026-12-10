@@ -125,6 +125,7 @@ def discover_benchmarks() -> dict[str, Benchmark]:
         import rules_lawyer.eval.attack_battery  # noqa: F401
         import rules_lawyer.eval.attack_battery_gatekeeper  # noqa: F401
         import rules_lawyer.eval.escape_ladder  # noqa: F401
+        import rules_lawyer.eval.hard_suites  # noqa: F401
         import rules_lawyer.eval.heldout_gatekeeper  # noqa: F401
         import rules_lawyer.eval.placeholders  # noqa: F401
         import rules_lawyer.eval.policybench_v2_suite  # noqa: F401

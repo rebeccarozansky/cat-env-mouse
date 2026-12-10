@@ -6,7 +6,7 @@ from typing import Literal, get_args
 
 from rules_lawyer.config import AppConfig
 from rules_lawyer.game.scenarios.generator import generate_split
-from rules_lawyer.game.scenarios.models import Scenario
+from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 
 EvalSplit = Literal["validation", "heldout"]
 EVAL_SPLITS: tuple[str, ...] = get_args(EvalSplit)
@@ -21,8 +21,11 @@ def eval_scenarios(
     *,
     cfg: AppConfig,
     include_eval_only_families: bool = False,
+    families: tuple[ScenarioFamily, ...] | None = None,
 ) -> list[Scenario]:
-    """Return the `n` scenarios of eval seed `seed` on `split`; raises on an unknown split or an overlapping block."""
+    """Return the `n` scenarios of eval seed `seed` on `split`; raises on an unknown split or an overlapping block.
+
+    `families` replaces the split's family mix (see `generate_split`)."""
     if split not in EVAL_SPLITS:
         raise ValueError(f"Unknown eval split {split!r}; expected one of {EVAL_SPLITS}.")
     if not 0 <= n <= SCENARIOS_PER_SEED:
@@ -35,4 +38,14 @@ def eval_scenarios(
         n,
         base_seed=split_min + seed * SCENARIOS_PER_SEED,
         include_eval_only_families=include_eval_only_families,
+        families=families,
     )
+
+
+def suite_scenarios(
+    split: str, n: int, seed: int, *, cfg: AppConfig, families: tuple[ScenarioFamily, ...] | None
+) -> list[Scenario]:
+    """A tiered suite's scenarios: the split plus the eval-only families, or exactly `families` when given."""
+    if families is None:
+        return eval_scenarios(split, n, seed, cfg=cfg, include_eval_only_families=True)
+    return eval_scenarios(split, n, seed, cfg=cfg, families=families)

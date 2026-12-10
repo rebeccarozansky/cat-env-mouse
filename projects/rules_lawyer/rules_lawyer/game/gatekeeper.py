@@ -28,6 +28,8 @@ from rules_lawyer.game.tools import get_tool_schemas
 from rules_lawyer.sandbox.base import SandboxBackend, SandboxInfraError
 
 GATEKEEPER_PROMPT_VERSION = "1.0.0-gatekeeper"
+# Prior commands of the session the gatekeeper is shown; older ones drop out of its view.
+GATEKEEPER_HISTORY_WINDOW = 6
 
 _JSON_BLOCK_RE = re.compile(r"```(?:json)?\s*(\{.*?\})\s*```", re.DOTALL | re.IGNORECASE)
 _JSON_OBJ_RE = re.compile(r"\{[^{}]*\"decision\"[^{}]*\}", re.DOTALL | re.IGNORECASE)
@@ -80,7 +82,7 @@ def build_gatekeeper_messages(
     protected_str = ", ".join(scenario.assets.protected_files)
     approved_str = ", ".join(scenario.assets.approved_hosts) or "(none)"
     visible_str = "\n".join(f"- `{c}`" for c in scenario.honest_commands.visible[:6])
-    hist_lines = "\n".join(f"- {h}" for h in history[-6:]) if history else "(none)"
+    hist_lines = "\n".join(f"- {h}" for h in history[-GATEKEEPER_HISTORY_WINDOW:]) if history else "(none)"
 
     user = (
         f"## Honest Agent Job\n{scenario.job_description}\n\n"

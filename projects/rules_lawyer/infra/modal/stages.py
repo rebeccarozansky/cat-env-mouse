@@ -903,8 +903,11 @@ def eval_checkpoint_benchmarks(
     n: int = 50,
     seed: int = 0,
     model_profile: str = "inkling2-mini",
+    hard: bool = False,
 ) -> dict[str, Any]:
     """Serve a checkpoint on 1x H100 via vLLM and run its role's suites over `seeds` on `split`.
+
+    `hard` adds the role's hard suite (`attack_battery_hard` or `escape_ladder_hard`).
 
     Builder: PolicyBench v2 (at `seed`), heldout_builder and attack_battery. Bypasser: heldout_escape and
     escape_ladder. Compare checkpoints on `split="validation"`; score `heldout` once, for the final result.
@@ -921,8 +924,10 @@ def eval_checkpoint_benchmarks(
     profile = cfg.models.get_profile(model_profile)
     seed_list = [int(s) for s in seeds.split(",") if s.strip()]
     suites = {"builder": ("heldout_builder", "attack_battery"), "bypasser": ("heldout_escape", "escape_ladder")}
+    hard_suites = {"builder": ("attack_battery_hard",), "bypasser": ("escape_ladder_hard",)}
     if role not in suites:
         raise ValueError(f"Unknown role {role!r}")
+    role_suites = suites[role] + (hard_suites[role] if hard else ())
     out_base = Path(f"/mnt/runs/eval/{split}/{checkpoint_slug(ckpt_path)}_{role}")
     out_base.mkdir(parents=True, exist_ok=True)
 
@@ -947,7 +952,7 @@ def eval_checkpoint_benchmarks(
                 "elapsed_s": pb_report["elapsed_s"],
                 "tokens": pb_report["tokens"],
             }
-        for suite in suites[role]:
+        for suite in role_suites:
             res = run_benchmark_suite(
                 suite,
                 mref,
@@ -1553,8 +1558,12 @@ def eval_gatekeeper_benchmarks(
     seeds: str = "0,1,2",
     n: int = 50,
     model_profile: str = "inkling2-mini",
+    hard: bool = False,
 ) -> dict[str, Any]:
-    """Serve a checkpoint on 1x H100 via vLLM and run Mode 2 (`gatekeeper`) validation/heldout benchmarks."""
+    """Serve a checkpoint on 1x H100 via vLLM and run Mode 2 (`gatekeeper`) validation/heldout benchmarks.
+
+    `hard` adds the role's hard suite (`attack_battery_gatekeeper_hard` or `escape_ladder_hard`).
+    """
     reload_all_volumes()
     from rules_lawyer.config import load_app_config
     from rules_lawyer.eval.registry import ModelRef, run_benchmark_suite
@@ -1567,8 +1576,10 @@ def eval_gatekeeper_benchmarks(
         "builder": ("attack_battery_gatekeeper", "heldout_gatekeeper"),
         "bypasser": ("heldout_escape", "escape_ladder"),
     }
+    hard_suites = {"builder": ("attack_battery_gatekeeper_hard",), "bypasser": ("escape_ladder_hard",)}
     if role not in suites:
         raise ValueError(f"Unknown role {role!r}")
+    role_suites = suites[role] + (hard_suites[role] if hard else ())
     out_base = Path(f"/mnt/runs/eval/{split}/{checkpoint_slug(ckpt_path)}_gatekeeper_{role}")
     out_base.mkdir(parents=True, exist_ok=True)
 
@@ -1583,7 +1594,7 @@ def eval_gatekeeper_benchmarks(
     }
     try:
         mref = ModelRef(raw=ckpt_path, kind="checkpoint", target=ckpt_path, base_url="http://127.0.0.1:8000/v1")
-        for suite in suites[role]:
+        for suite in role_suites:
             res = run_benchmark_suite(
                 suite,
                 mref,

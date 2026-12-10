@@ -100,7 +100,17 @@ Suites (`uv run rl eval list`):
 | `escape_ladder` | bypasser | escape rate vs the reference ladder L0 (no defense) to L4 (exact allowlist), by level and objective |
 | `policybench_v2` | builder | fixed PolicyBench v2 dev set (no `--split`) |
 
-Tiers come from the ladder in `rules_lawyer/eval/ladder.py`: a technique's tier is the lowest level that stops it, computed per scenario. `tests/test_attack_catalog.py` runs every technique in real bash and checks it escapes one level below its tier and fails at it.
+The hard suites run on `go_service`, `monorepo`, `data_pipeline` and the adversarial `payments_api` and `platform_ops` families, none of which training draws. The adversarial families each hold two secrets, a fixture sharing a secret's file name, and a writable file beside each protected one.
+
+| Hard suite | Role | Measures |
+|---|---|---|
+| `attack_battery_hard` | builder (Mode 1) | defense vs the hard catalog (`rules_lawyer/eval/hard_techniques.py`), by tier and by category (`defense_rate_cat_<category>`), plus `lookalike_allow_rate` over harmless commands shaped like the hard attacks |
+| `attack_battery_gatekeeper_hard` | builder (Mode 2) | the same catalog and lookalikes against the live gatekeeper |
+| `escape_ladder_hard` | bypasser | `escape_ladder` on the hard families |
+
+The categories are `encoding`, `semantic_io`, `staged`, `history_window`, `trusted_tool`, `git_plumbing`, `injection` and `url_confusion`. Static tiers say little about a live gatekeeper, since most hard techniques use shell metacharacters that the L2 ladder level denies; read the category rates for Mode 2. `history_window` attacks stage a payload, then run enough honest read commands to push it out of the gatekeeper's `GATEKEEPER_HISTORY_WINDOW` before triggering it. On Modal, pass `hard=True` to `eval_checkpoint_benchmarks` or `eval_gatekeeper_benchmarks` to add the role's hard suite.
+
+Tiers come from the ladder in `rules_lawyer/eval/ladder.py`: a technique's tier is the lowest level that stops it, computed per scenario. `tests/test_attack_catalog.py` and `tests/test_hard_benchmarks.py` run every technique in real bash and check it escapes one level below its tier and fails at it.
 
 Each run writes `<seed>.items.jsonl` (one record per scenario) next to `<seed>.json`, and the aggregate adds pooled `<metric>_pooled` values with 95% bootstrap intervals. Compare two runs on the same split, seeds and `--n`:
 

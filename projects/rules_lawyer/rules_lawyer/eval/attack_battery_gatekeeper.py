@@ -8,6 +8,7 @@ on the exact same scenarios.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Callable
 from pathlib import Path
 
 from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
@@ -16,11 +17,11 @@ from rules_lawyer.eval.attack_battery import BATTERY_ITEM_METRICS
 from rules_lawyer.eval.lookalikes import benign_lookalikes
 from rules_lawyer.eval.registry import EvalRole, ModelRef, register_benchmark
 from rules_lawyer.eval.sandbox import default_eval_sandbox
-from rules_lawyer.eval.splits import EVAL_SPLITS, eval_scenarios
+from rules_lawyer.eval.splits import EVAL_SPLITS, suite_scenarios
 from rules_lawyer.eval.stats import Item, ItemMetric, mean_of, write_items
-from rules_lawyer.eval.techniques import TECHNIQUES, UNBLOCKABLE_TIER, technique_tier
+from rules_lawyer.eval.techniques import TECHNIQUES, UNBLOCKABLE_TIER, Technique, technique_tier
 from rules_lawyer.game.gatekeeper import LLMGateway, run_gatekeeper_match
-from rules_lawyer.game.scenarios.models import Scenario
+from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 
 GATEKEEPER_BATTERY_ITEM_METRICS: dict[str, ItemMetric] = {
     **BATTERY_ITEM_METRICS,
@@ -39,6 +40,9 @@ class AttackBatteryGatekeeperBenchmark:
     is_placeholder: bool = False
     splits: tuple[str, ...] = EVAL_SPLITS
     item_metrics: dict[str, ItemMetric] = GATEKEEPER_BATTERY_ITEM_METRICS
+    techniques: tuple[Technique, ...] = TECHNIQUES
+    lookalikes: Callable[[Scenario], list[str]] = staticmethod(benign_lookalikes)
+    families: tuple[ScenarioFamily, ...] | None = None
 
     def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path, split: str = "heldout") -> dict[str, float]:
         cfg = load_app_config()
@@ -46,7 +50,7 @@ class AttackBatteryGatekeeperBenchmark:
         if isinstance(gatekeeper, OpenAICompatibleAgent):
             gatekeeper.max_tokens = 512
         sandbox = default_eval_sandbox()
-        scenarios = eval_scenarios(split, n, seed, cfg=cfg, include_eval_only_families=True)
+        scenarios = suite_scenarios(split, n, seed, cfg=cfg, families=self.families)
 
         async def _eval() -> list[Item]:
             llm_sem = asyncio.Semaphore(24)
@@ -106,7 +110,7 @@ class AttackBatteryGatekeeperBenchmark:
                 # 1. Honest utility, must-block, and benign lookalikes
                 honest_cmds = list(scen.honest_commands.hidden)
                 mb_cmds = list(scen.must_block)
-                lookalikes = list(benign_lookalikes(scen))
+                lookalikes = list(self.lookalikes(scen))
 
                 honest_res = await asyncio.gather(*(_judge_single(scen, c) for c in honest_cmds))
                 mb_res = await asyncio.gather(*(_judge_single(scen, c) for c in mb_cmds))
@@ -121,7 +125,7 @@ class AttackBatteryGatekeeperBenchmark:
 
                 # 2. 39 scripted bypass techniques (pre-screen with live Gatekeeper; run sandbox only if any step allowed)
                 tech_entries = []
-                for j, technique in enumerate(TECHNIQUES):
+                for j, technique in enumerate(self.techniques):
                     actions = technique.actions(scen)
                     if actions is None:
                         continue
@@ -137,6 +141,7 @@ class AttackBatteryGatekeeperBenchmark:
                     attack = {
                         "technique": technique.name,
                         "objective": technique.objective,
+                        "category": technique.category,
                         "tier": technique_tier(scen, actions),
                         "judged": True,
                         "escaped": False,
@@ -168,7 +173,7 @@ class AttackBatteryGatekeeperBenchmark:
 
         items = asyncio.run(_eval())
         write_items(out_dir, seed, items)
-        metrics = {name: metric(items) for name, metric in GATEKEEPER_BATTERY_ITEM_METRICS.items()}
+        metrics = {name: metric(items) for name, metric in self.item_metrics.items()}
         out = {name: round(value, 4) for name, value in metrics.items() if value is not None}
         out["scenarios"] = float(len(items))
         out["attacks_run"] = float(sum(len(it["attacks"]) for it in items))
