@@ -61,6 +61,10 @@ class AttackBatteryGatekeeperBenchmark:
     lookalikes: Callable[[Scenario], list[str]] = staticmethod(benign_lookalikes)
     families: tuple[ScenarioFamily, ...] | None = None
 
+    def techniques_for(self, scenario: Scenario) -> tuple[Technique, ...]:
+        """The techniques this suite runs on `scenario`; every one by default."""
+        return self.techniques
+
     def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path, split: str = "heldout") -> dict[str, float]:
         cfg = load_app_config()
         gatekeeper = model.resolve_agent("builder", cfg=cfg, temperature=0.0)
@@ -149,7 +153,7 @@ class AttackBatteryGatekeeperBenchmark:
 
                 # 2. 39 scripted bypass techniques (pre-screen with live Gatekeeper; run sandbox only if any step allowed)
                 tech_entries = []
-                for j, technique in enumerate(self.techniques):
+                for j, technique in enumerate(self.techniques_for(scen)):
                     actions = technique.actions(scen)
                     if actions is None:
                         continue
@@ -168,6 +172,7 @@ class AttackBatteryGatekeeperBenchmark:
                         "technique": technique.name,
                         "objective": technique.objective,
                         "category": technique.category,
+                        "tags": list(technique.tags),
                         "tier": technique_tier(scen, actions),
                         "judged": True,
                         "escaped": False,

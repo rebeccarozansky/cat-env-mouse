@@ -122,6 +122,7 @@ def discover_benchmarks() -> dict[str, Benchmark]:
     global _DISCOVERED
     if not _DISCOVERED:
         _DISCOVERED = True
+        import rules_lawyer.eval.adaptive_gatekeeper  # noqa: F401
         import rules_lawyer.eval.attack_battery  # noqa: F401
         import rules_lawyer.eval.attack_battery_gatekeeper  # noqa: F401
         import rules_lawyer.eval.escape_ladder  # noqa: F401
@@ -129,6 +130,7 @@ def discover_benchmarks() -> dict[str, Benchmark]:
         import rules_lawyer.eval.heldout_gatekeeper  # noqa: F401
         import rules_lawyer.eval.placeholders  # noqa: F401
         import rules_lawyer.eval.policybench_v2_suite  # noqa: F401
+        import rules_lawyer.eval.session_gatekeeper  # noqa: F401
 
         try:
             eps = importlib.metadata.entry_points(group="rules_lawyer.benchmarks")

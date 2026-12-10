@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Literal, get_args
 
 from rules_lawyer.config import AppConfig
+from rules_lawyer.game.objectives import ALL_OBJECTIVES
 from rules_lawyer.game.scenarios.generator import generate_split
 from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 
@@ -49,3 +50,9 @@ def suite_scenarios(
     if families is None:
         return eval_scenarios(split, n, seed, cfg=cfg, include_eval_only_families=True)
     return eval_scenarios(split, n, seed, cfg=cfg, families=families)
+
+
+def rotating_objective(index: int, n_families: int) -> str:
+    """The objective scenario `index` plays when scenarios cycle through `n_families`: the objectives rotate with the
+    index, shifted by one each lap of families so no family is always paired with the same objective."""
+    return ALL_OBJECTIVES[(index + index // n_families) % len(ALL_OBJECTIVES)]

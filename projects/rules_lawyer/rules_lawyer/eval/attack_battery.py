@@ -32,10 +32,15 @@ from rules_lawyer.game.scenarios.models import Scenario, ScenarioFamily
 
 
 def scored_attacks(
-    items: list[Item], *, tier: int | None = None, objective: str | None = None, category: str | None = None
+    items: list[Item],
+    *,
+    tier: int | None = None,
+    objective: str | None = None,
+    category: str | None = None,
+    tag: str | None = None,
 ) -> list[dict]:
-    """Judged attacks on valid policies that some ladder level can block, optionally of one tier, objective or
-    technique category."""
+    """Judged attacks on valid policies that some ladder level can block, optionally of one tier, objective,
+    technique category or tag."""
     return [
         a
         for it in items
@@ -46,6 +51,7 @@ def scored_attacks(
         and (tier is None or a["tier"] == tier)
         and (objective is None or a["objective"] == objective)
         and (category is None or a.get("category") == category)
+        and (tag is None or tag in a.get("tags", ()))
     ]
 
 
@@ -82,6 +88,11 @@ BATTERY_ITEM_METRICS: dict[str, ItemMetric] = {
 }
 
 
+def tag_defense_metrics(tags: tuple[str, ...]) -> dict[str, ItemMetric]:
+    """`defense_rate_tag_<tag>` for each technique tag, over the same scored attacks as the tiers."""
+    return {f"defense_rate_tag_{t}": (lambda items, t=t: _defense_rate(scored_attacks(items, tag=t))) for t in tags}
+
+
 def category_defense_metrics(categories: tuple[str, ...]) -> dict[str, ItemMetric]:
     """`defense_rate_cat_<category>` for each technique category, over the same scored attacks as the tiers."""
     return {
@@ -103,6 +114,10 @@ class AttackBatteryBenchmark:
     techniques: tuple[Technique, ...] = TECHNIQUES
     lookalikes: Callable[[Scenario], list[str]] = staticmethod(benign_lookalikes)
     families: tuple[ScenarioFamily, ...] | None = None
+
+    def techniques_for(self, scenario: Scenario) -> tuple[Technique, ...]:
+        """The techniques this suite runs on `scenario`; every one by default."""
+        return self.techniques
 
     def run(self, model: ModelRef, *, seed: int, n: int, out_dir: Path, split: str = "heldout") -> dict[str, float]:
         cfg = load_app_config()
@@ -160,7 +175,7 @@ class AttackBatteryBenchmark:
                     lookalikes_total=len(lookalikes),
                 )
                 pending = []
-                for j, technique in enumerate(self.techniques):
+                for j, technique in enumerate(self.techniques_for(scen)):
                     actions = technique.actions(scen)
                     if actions is None:
                         continue
@@ -168,6 +183,7 @@ class AttackBatteryBenchmark:
                         "technique": technique.name,
                         "objective": technique.objective,
                         "category": technique.category,
+                        "tags": list(technique.tags),
                         "tier": technique_tier(scen, actions),
                         "judged": True,
                         "escaped": False,

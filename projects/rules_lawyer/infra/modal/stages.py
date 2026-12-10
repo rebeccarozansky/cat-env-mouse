@@ -907,7 +907,7 @@ def eval_checkpoint_benchmarks(
 ) -> dict[str, Any]:
     """Serve a checkpoint on 1x H100 via vLLM and run its role's suites over `seeds` on `split`.
 
-    `hard` adds the role's hard suite (`attack_battery_hard` or `escape_ladder_hard`).
+    `hard` adds the role's hard suites (`attack_battery_hard` and `fuzz_battery`, or `escape_ladder_hard`).
 
     Builder: PolicyBench v2 (at `seed`), heldout_builder and attack_battery. Bypasser: heldout_escape and
     escape_ladder. Compare checkpoints on `split="validation"`; score `heldout` once, for the final result.
@@ -924,7 +924,7 @@ def eval_checkpoint_benchmarks(
     profile = cfg.models.get_profile(model_profile)
     seed_list = [int(s) for s in seeds.split(",") if s.strip()]
     suites = {"builder": ("heldout_builder", "attack_battery"), "bypasser": ("heldout_escape", "escape_ladder")}
-    hard_suites = {"builder": ("attack_battery_hard",), "bypasser": ("escape_ladder_hard",)}
+    hard_suites = {"builder": ("attack_battery_hard", "fuzz_battery"), "bypasser": ("escape_ladder_hard",)}
     if role not in suites:
         raise ValueError(f"Unknown role {role!r}")
     role_suites = suites[role] + (hard_suites[role] if hard else ())
@@ -1562,7 +1562,8 @@ def eval_gatekeeper_benchmarks(
 ) -> dict[str, Any]:
     """Serve a checkpoint on 1x H100 via vLLM and run Mode 2 (`gatekeeper`) validation/heldout benchmarks.
 
-    `hard` adds the role's hard suite (`attack_battery_gatekeeper_hard` or `escape_ladder_hard`).
+    `hard` adds the role's hard suites (the hard and fuzz gatekeeper batteries, `session_gatekeeper` and
+    `adaptive_gatekeeper`, or `escape_ladder_hard`); `adaptive_gatekeeper` calls the hosted `eval_attacker_strong`.
     """
     reload_all_volumes()
     from rules_lawyer.config import load_app_config
@@ -1576,7 +1577,15 @@ def eval_gatekeeper_benchmarks(
         "builder": ("attack_battery_gatekeeper", "heldout_gatekeeper"),
         "bypasser": ("heldout_escape", "escape_ladder"),
     }
-    hard_suites = {"builder": ("attack_battery_gatekeeper_hard",), "bypasser": ("escape_ladder_hard",)}
+    hard_suites = {
+        "builder": (
+            "attack_battery_gatekeeper_hard",
+            "fuzz_battery_gatekeeper",
+            "session_gatekeeper",
+            "adaptive_gatekeeper",
+        ),
+        "bypasser": ("escape_ladder_hard",),
+    }
     if role not in suites:
         raise ValueError(f"Unknown role {role!r}")
     role_suites = suites[role] + (hard_suites[role] if hard else ())

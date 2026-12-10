@@ -40,3 +40,9 @@ roles:
     provider: openrouter
     model: "thinkingmachines/inkling-2-small"
     pinned_provider: null
+  # Attacker for adaptive_gatekeeper: stronger than eval_attacker, which reached 0 escapes even against the
+  # untrained gatekeeper.
+  eval_attacker_strong:
+    provider: openrouter
+    model: "anthropic/claude-sonnet-4.5"
+    pinned_provider: null
