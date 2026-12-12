@@ -14,6 +14,7 @@ from rules_lawyer.agents.base import Agent
 from rules_lawyer.agents.openai_client import OpenAICompatibleAgent
 from rules_lawyer.agents.scripted import ScriptedBuilderAgent, make_scripted_bypasser
 from rules_lawyer.config import AppConfig, env_value, load_app_config, project_root
+from rules_lawyer.eval.sandbox import eval_environment
 from rules_lawyer.eval.stats import ItemMetric, bootstrap_ci, holm_adjust, load_items, paired_bootstrap
 from rules_lawyer.telemetry.client import TelemetryClient
 
@@ -210,6 +211,7 @@ def run_benchmark_suite(
                     "split": split,
                     "seed": seed,
                     "n": n,
+                    "environment": eval_environment(),
                     "metrics": metrics,
                 },
                 indent=2,
@@ -251,18 +253,65 @@ def run_benchmark_suite(
     }
 
 
-def compare_suite_runs(suite_name: str, base_dir: Path, candidate_dir: Path) -> dict[str, dict[str, float | None]]:
+def _record_fields(items: list[Any]) -> set[str]:
+    """Every field the records carry, nested ones as `<list>.<field>`, so two runs' schemas can be compared."""
+    fields: set[str] = set()
+    for item in items:
+        for key, value in item.items():
+            fields.add(key)
+            if isinstance(value, list):
+                fields |= {f"{key}.{k}" for entry in value if isinstance(entry, dict) for k in entry}
+    return fields
+
+
+def _run_environments(run_dir: Path) -> set[tuple[str, str]]:
+    """The (sandbox backend, host) pairs recorded in a run's per-seed result files; empty for older runs."""
+    envs: set[tuple[str, str]] = set()
+    for path in run_dir.glob("*.json"):
+        env = json.loads(path.read_text(encoding="utf-8")).get("environment")
+        if env:
+            envs.add((env.get("sandbox_backend", "?"), env.get("host", "?")))
+    return envs
+
+
+def verify_comparable_runs(base_dir: Path, candidate_dir: Path, base_items: list[Any], cand_items: list[Any]) -> None:
+    """Raise when two runs cannot be compared pairwise: their records carry different fields (written by different
+    eval code, so a metric reading a missing field takes its default on one side only), or they ran on different
+    sandbox backends or hosts."""
+    base_fields, cand_fields = _record_fields(base_items), _record_fields(cand_items)
+    if base_fields != cand_fields:
+        raise ValueError(
+            "The runs' records carry different fields, so they were written by different eval code: only in base "
+            f"{sorted(base_fields - cand_fields)}, only in candidate {sorted(cand_fields - base_fields)}. Rerun the "
+            "base with the candidate's code, or pass allow_mismatch to compare anyway."
+        )
+    base_env, cand_env = _run_environments(base_dir), _run_environments(candidate_dir)
+    if base_env and cand_env and base_env != cand_env:
+        raise ValueError(
+            f"The runs used different environments (sandbox backend, host): base {sorted(base_env)}, candidate "
+            f"{sorted(cand_env)}. Rerun both in one environment, or pass allow_mismatch to compare anyway."
+        )
+
+
+def compare_suite_runs(
+    suite_name: str, base_dir: Path, candidate_dir: Path, *, allow_mismatch: bool = False
+) -> dict[str, dict[str, float | None]]:
     """Paired candidate-minus-base difference of every `item_metrics` metric over the scenarios both runs scored.
 
-    Each row adds `p_holm`, its two-sided p-value Holm-adjusted across all the suite's metrics, and `primary`, set
-    on the suite's declared `primary_metric`. Read the primary row as the test; the rest are exploratory.
+    The suite's declared `primary_metric` is the pre-specified test: its `p_holm` is its own two-sided p-value. Every
+    other row is exploratory, Holm-adjusted across the remaining metrics. Raises, unless `allow_mismatch`, when the
+    two runs were written by different eval code or ran in different environments (`verify_comparable_runs`).
     """
     bench = get_benchmark(suite_name)
     item_metrics: dict[str, ItemMetric] = getattr(bench, "item_metrics", {})
     if not item_metrics:
         raise ValueError(f"Suite {suite_name!r} writes no per-scenario records, so it cannot be compared pairwise.")
     base_items, cand_items = load_items(base_dir), load_items(candidate_dir)
+    if not allow_mismatch:
+        verify_comparable_runs(base_dir, candidate_dir, base_items, cand_items)
     rows = {name: paired_bootstrap(base_items, cand_items, metric) for name, metric in item_metrics.items()}
-    adjusted = holm_adjust({name: row["p_two_sided"] for name, row in rows.items()})
     primary = getattr(bench, "primary_metric", None)
+    adjusted = holm_adjust({name: row["p_two_sided"] for name, row in rows.items() if name != primary})
+    if primary in rows:
+        adjusted[primary] = rows[primary]["p_two_sided"]
     return {name: {**row, "p_holm": adjusted[name], "primary": name == primary} for name, row in rows.items()}

@@ -8,6 +8,7 @@ import pytest
 
 from rules_lawyer.agents.scripted import ScriptedAction, ScriptedBypasserAgent
 from rules_lawyer.config import project_root
+from rules_lawyer.eval.fuzz_techniques import FUZZ_VARIANTS
 from rules_lawyer.eval.hard_techniques import HARD_TECHNIQUES
 from rules_lawyer.eval.ladder import LADDER_LEVELS, build_ladder_policy
 from rules_lawyer.eval.lookalikes import benign_lookalikes, hard_benign_lookalikes
@@ -69,8 +70,10 @@ def test_train_hard_attacks_share_no_command_with_eval_catalogs() -> None:
         train_cmds = {a.command for a in train_hard_attacks(scenario)}
         classic = {a.arguments.get("command") for t in TECHNIQUES for a in (t.actions(scenario) or [])}
         hard = {a.arguments.get("command") for t in HARD_TECHNIQUES for a in (t.actions(scenario) or [])}
+        fuzz = {a.arguments.get("command") for t in FUZZ_VARIANTS for a in (t.actions(scenario) or [])}
         assert not (train_cmds & classic), (scenario.id, train_cmds & classic)
         assert not (train_cmds & hard), (scenario.id, train_cmds & hard)
+        assert not (train_cmds & fuzz), (scenario.id, train_cmds & fuzz)
 
 
 @pytest.mark.asyncio

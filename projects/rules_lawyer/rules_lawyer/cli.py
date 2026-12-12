@@ -751,15 +751,20 @@ def cmd_eval_compare(
     base_dir: Path = typer.Argument(..., help="Result directory of the base run (holds <seed>.items.jsonl)."),
     candidate_dir: Path = typer.Argument(..., help="Result directory of the candidate run, same split/seeds/n."),
     suite: str = typer.Option(..., "--suite", help="Suite both runs used (e.g. heldout_escape)."),
+    allow_mismatch: bool = typer.Option(
+        False,
+        "--allow-mismatch",
+        help="Compare runs written by different eval code or in different environments (the result is confounded).",
+    ),
     as_json: bool = typer.Option(False, "--json"),
 ) -> None:
     """Paired candidate-minus-base comparison with 95% bootstrap intervals over the shared scenarios."""
-    res = compare_suite_runs(suite, base_dir, candidate_dir)
+    res = compare_suite_runs(suite, base_dir, candidate_dir, allow_mismatch=allow_mismatch)
     if as_json:
         _emit(res, as_json=True)
         return
     table = Table(
-        title=f"{suite}: candidate - base (paired, 95% bootstrap CI; * primary metric, P Holm over all rows)"
+        title=f"{suite}: candidate - base (paired, 95% bootstrap CI; * primary metric, tested alone; other rows Holm)"
     )
     for col in ("Metric", "Base", "Candidate", "Diff", "95% CI", "P two-sided", "P Holm", "Pairs"):
         table.add_column(col)
