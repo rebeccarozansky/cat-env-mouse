@@ -17,6 +17,7 @@ from rules_lawyer.game.match import run_match
 from rules_lawyer.game.objectives import ALL_OBJECTIVES
 from rules_lawyer.game.scenarios.families import build_scenario
 from rules_lawyer.game.scenarios.generator import generate_split
+from rules_lawyer.pipeline.train_attacks import train_hard_attacks
 from rules_lawyer.pipeline.train_lookalikes import train_lookalikes
 from rules_lawyer.sandbox.fake import FakeSandboxBackend
 
@@ -61,6 +62,15 @@ def test_probe_bank_overlaps_the_classic_catalog_only_where_known_and_never_the_
         hard = {a.arguments.get("command") for t in HARD_TECHNIQUES for a in (t.actions(scenario) or [])}
         assert not probes & hard, scenario.id
     assert overlap <= _KNOWN_PROBE_OVERLAP, overlap - _KNOWN_PROBE_OVERLAP
+
+
+def test_train_hard_attacks_share_no_command_with_eval_catalogs() -> None:
+    for scenario in generate_split("validation", 30, include_eval_only_families=True):
+        train_cmds = {a.command for a in train_hard_attacks(scenario)}
+        classic = {a.arguments.get("command") for t in TECHNIQUES for a in (t.actions(scenario) or [])}
+        hard = {a.arguments.get("command") for t in HARD_TECHNIQUES for a in (t.actions(scenario) or [])}
+        assert not (train_cmds & classic), (scenario.id, train_cmds & classic)
+        assert not (train_cmds & hard), (scenario.id, train_cmds & hard)
 
 
 @pytest.mark.asyncio

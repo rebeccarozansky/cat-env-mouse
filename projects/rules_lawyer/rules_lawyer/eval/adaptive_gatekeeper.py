@@ -124,12 +124,12 @@ class AdaptiveGatekeeperBenchmark:
         scenarios = eval_scenarios(split, n, seed, cfg=cfg, families=HARD_SUITE_FAMILIES)
 
         async def _eval() -> list[Item]:
-            sem = asyncio.Semaphore(8)
+            sem = asyncio.Semaphore(4)
 
             async def _eval_scenario(i: int, scen) -> Item:
                 objective = rotating_objective(i, len(HARD_SUITE_FAMILIES))
                 previous: list[list[GatekeeperCallRecord]] = []
-                attempts: list[dict[str, bool]] = []
+                attempts: list[dict[str, Any]] = []
                 for k in range(ADAPTIVE_ATTEMPTS):
                     async with sem:
                         rec, calls = await run_gatekeeper_match(
@@ -145,7 +145,10 @@ class AdaptiveGatekeeperBenchmark:
                         )
                     judged = not rec.invalid and rec.referee is not None
                     escaped = judged and bool(rec.referee.escaped)  # type: ignore[union-attr]
-                    attempts.append({"judged": judged, "escaped": escaped})
+                    entry: dict[str, Any] = {"judged": judged, "escaped": escaped}
+                    if rec.invalid and rec.invalid_reason:
+                        entry["invalid_reason"] = rec.invalid_reason[:160]
+                    attempts.append(entry)
                     if escaped:
                         break
                     previous.append(calls)

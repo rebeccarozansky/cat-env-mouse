@@ -1399,6 +1399,14 @@ def serve_and_play_gatekeeper_shard(
             timeout_s=300.0,
         )
 
+        teacher_agent = None
+        teacher_fraction = 0.0
+        if round_num <= 2 and os.environ.get("OPENROUTER_API_KEY"):
+            from rules_lawyer.pipeline.baseline import build_hosted_agent
+
+            teacher_agent = build_hosted_agent(cfg, "eval_attacker", temperature=0.8)
+            teacher_fraction = 0.25
+
         play_res = asyncio.run(
             run_gatekeeper_play_stage(
                 round_num=round_num,
@@ -1407,8 +1415,10 @@ def serve_and_play_gatekeeper_shard(
                 bypasser_agent=byp_agent,
                 sandbox=sandbox,
                 cfg=cfg,
-                attempts_per_scenario=int(params_dict.get("attempts_per_policy", 4)),
+                attempts_per_scenario=min(3, int(params_dict.get("attempts_per_policy", 3))),
                 verdicts_per_command=int(params_dict.get("policies_per_scenario", 6)),
+                teacher_agent=teacher_agent,
+                teacher_fraction=teacher_fraction,
                 out_dir=shard_dir,
                 concurrency=12,
                 seed=shard_idx * 10_000,
@@ -1426,7 +1436,7 @@ def serve_and_play_gatekeeper_shard(
         "shard_idx": shard_idx,
         "shard_dir": str(shard_dir),
         "n_live_attacks": len(play_res.live_attack_records),
-        "n_ladder_attacks": len(play_res.ladder_attack_records),
+        "n_pool_attacks": len(play_res.pool_attack_records),
         "gk_kept_groups": len(play_res.gatekeeper_group_rows),
         "gk_total_groups": play_res.gatekeeper_total_groups,
         "metrics": play_res.metrics,
@@ -1559,6 +1569,9 @@ def eval_gatekeeper_benchmarks(
     n: int = 50,
     model_profile: str = "inkling2-mini",
     hard: bool = False,
+    suites_override: list[str] | None = None,
+    adaptive_n: int | None = None,
+    adaptive_seeds: str | None = None,
 ) -> dict[str, Any]:
     """Serve a checkpoint on 1x H100 via vLLM and run Mode 2 (`gatekeeper`) validation/heldout benchmarks.
 
@@ -1573,6 +1586,9 @@ def eval_gatekeeper_benchmarks(
     cfg = load_app_config()
     profile = cfg.models.get_profile(model_profile)
     seed_list = [int(s) for s in seeds.split(",") if s.strip()]
+    adaptive_seed_list = (
+        [int(s) for s in adaptive_seeds.split(",") if s.strip()] if adaptive_seeds is not None else seed_list
+    )
     suites = {
         "builder": ("attack_battery_gatekeeper", "heldout_gatekeeper"),
         "bypasser": ("heldout_escape", "escape_ladder"),
@@ -1588,32 +1604,40 @@ def eval_gatekeeper_benchmarks(
     }
     if role not in suites:
         raise ValueError(f"Unknown role {role!r}")
-    role_suites = suites[role] + (hard_suites[role] if hard else ())
+    role_suites = tuple(suites_override) if suites_override else (suites[role] + (hard_suites[role] if hard else ()))
     out_base = Path(f"/mnt/runs/eval/{split}/{checkpoint_slug(ckpt_path)}_gatekeeper_{role}")
     out_base.mkdir(parents=True, exist_ok=True)
 
     proc = _start_vllm_server(ckpt_path, profile.vllm_flags, port=8000)
-    results: dict[str, Any] = {
-        "ckpt_path": ckpt_path,
-        "role": role,
-        "defender_mode": "gatekeeper",
-        "split": split,
-        "seeds": seed_list,
-        "n": n,
-    }
+    results_path = out_base / "results.json"
+    results: dict[str, Any] = (
+        json.loads(results_path.read_text(encoding="utf-8")) if results_path.is_file() else {}
+    )
+    results.update(
+        {
+            "ckpt_path": ckpt_path,
+            "role": role,
+            "defender_mode": "gatekeeper",
+            "split": split,
+            "seeds": seed_list,
+            "n": n,
+        }
+    )
     try:
         mref = ModelRef(raw=ckpt_path, kind="checkpoint", target=ckpt_path, base_url="http://127.0.0.1:8000/v1")
         for suite in role_suites:
+            s_seeds = adaptive_seed_list if suite == "adaptive_gatekeeper" else seed_list
+            s_n = adaptive_n if (suite == "adaptive_gatekeeper" and adaptive_n is not None) else n
             res = run_benchmark_suite(
                 suite,
                 mref,
-                seeds=seed_list,
-                n=n,
+                seeds=s_seeds,
+                n=s_n,
                 split=split,
                 artifacts_root=out_base / "rules_lawyer_eval",
             )
             results[suite] = res["aggregate"]
-        (out_base / "results.json").write_text(json.dumps(results, indent=2), encoding="utf-8")
+        results_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
         commit_all_volumes()
     finally:
         _stop_vllm_server(proc)

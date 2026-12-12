@@ -258,8 +258,9 @@ class ModalGatekeeperStageExecutor:
         run_id: str,
         quick_eval_matches: int = 24,
         play_shards: int = 4,
-        gradient_accumulation_steps: int = 8,
-        kl_beta_cap: float = 0.05,
+        gradient_accumulation_steps: int = 4,
+        kl_beta_cap: float = 0.03,
+        lr_override: float | None = 1.0e-5,
     ) -> None:
         self._profile = model_profile
         self._run_id = run_id
@@ -267,6 +268,7 @@ class ModalGatekeeperStageExecutor:
         self._play_shards = max(1, play_shards)
         self._grad_accum = gradient_accumulation_steps
         self._kl_beta_cap = kl_beta_cap
+        self._lr_override = lr_override
 
     def play(self, round_num: int, builder_ckpt: str, bypasser_ckpt: str, params: Any) -> dict[str, Any]:
         import json
@@ -288,13 +290,13 @@ class ModalGatekeeperStageExecutor:
         round_dir = RunPaths(self._run_id).round_dir(round_num)
         round_dir.mkdir(parents=True, exist_ok=True)
         live_records: list[Any] = []
-        ladder_records: list[Any] = []
+        pool_records: list[Any] = []
         gk_rows: list[dict[str, Any]] = []
         gk_total_groups = 0
         for sres in shard_results:
             sdir = Path(sres["shard_dir"])
             live_records.extend(_load_match_records(sdir / "live_attack_records.jsonl"))
-            ladder_records.extend(_load_match_records(sdir / "ladder_attack_records.jsonl"))
+            pool_records.extend(_load_match_records(sdir / "pool_attack_records.jsonl"))
             gk_path = sdir / "gatekeeper_groups.jsonl"
             if gk_path.is_file():
                 gk_rows.extend(json.loads(line) for line in gk_path.read_text(encoding="utf-8").splitlines() if line.strip())
@@ -306,9 +308,9 @@ class ModalGatekeeperStageExecutor:
             "\n".join(json.dumps(r) for r in gk_rows) + ("\n" if gk_rows else ""),
             encoding="utf-8",
         )
-        # Build combined Bypasser offline-GRPO JSONL from live Gatekeeper + train ladder attacks
+        # Build combined Bypasser offline-GRPO JSONL from live Gatekeeper + train-only seed pool attacks
         byp_stats = build_bypasser_groups(
-            live_records + ladder_records,
+            live_records + pool_records,
             cfg,
             output_path=round_dir / "bypasser_offline_grpo.jsonl",
             profile_name=self._profile,
@@ -374,7 +376,7 @@ class ModalGatekeeperStageExecutor:
             role=role,
             base_ckpt=base_ckpt,
             dataset_path=dataset_path,
-            learning_rate=lr,
+            learning_rate=self._lr_override if self._lr_override is not None else lr,
             kl_beta=min(float(kl_beta), self._kl_beta_cap),
             model_profile=self._profile,
             gradient_accumulation_steps=self._grad_accum,
@@ -412,12 +414,16 @@ class ModalGatekeeperStageExecutor:
     timeout=24 * 3600,
 )
 def run_gatekeeper_loop_remote(
-    rounds: int = 4,
+    rounds: int = 5,
     model_profile: str = "inkling2-mini",
-    run_id: str = "rl-gatekeeper-v1",
+    run_id: str = "rl-gatekeeper-v2",
     allow_overspend: bool = False,
+    scenarios_per_round: int = 48,
+    gradient_accumulation_steps: int = 4,
+    kl_beta_cap: float = 0.03,
+    learning_rate: float = 1.0e-5,
 ) -> dict[str, Any]:
-    """Detached CPU orchestrator for Mode 2 (`gatekeeper`) 4-round adversarial offline GRPO."""
+    """Detached CPU orchestrator for Mode 2 (`gatekeeper`) multi-round adversarial offline GRPO."""
     reload_all_volumes()
     from rules_lawyer.config import load_app_config
     from rules_lawyer.orchestration.checkpoints import CheckpointRegistry
@@ -428,6 +434,7 @@ def run_gatekeeper_loop_remote(
 
     cfg = load_app_config()
     cfg.game.defender_mode = "gatekeeper"
+    cfg.loop.scenarios_per_round = int(scenarios_per_round)
     paths = RunPaths(run_id)
     ledger = RunLedger(
         paths.ledger,
@@ -441,8 +448,9 @@ def run_gatekeeper_loop_remote(
         model_profile=model_profile,
         run_id=run_id,
         quick_eval_matches=cfg.loop.quick_eval_matches,
-        gradient_accumulation_steps=8,
-        kl_beta_cap=0.05,
+        gradient_accumulation_steps=gradient_accumulation_steps,
+        kl_beta_cap=kl_beta_cap,
+        lr_override=learning_rate,
     )
     try:
         result = run_training_loop(

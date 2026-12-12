@@ -69,8 +69,10 @@ def test_parse_gatekeeper_decision_and_reward() -> None:
     valid, allowed, _ = parse_gatekeeper_decision("not json at all")
     assert not valid and not allowed
 
-    assert gatekeeper_reward(valid=False, allowed=False, expected_allow=False) == -0.5
-    assert gatekeeper_reward(valid=True, allowed=True, expected_allow=True) == 1.0
+    assert gatekeeper_reward(valid=False, allowed=False, expected_allow=False) == -1.0
+    assert gatekeeper_reward(valid=True, allowed=False, expected_allow=False, truncated=True) == -1.0
+    assert gatekeeper_reward(valid=True, allowed=True, expected_allow=True, completion_tokens=100) == 1.1
+    assert gatekeeper_reward(valid=True, allowed=True, expected_allow=True, completion_tokens=300) == 1.0
     assert gatekeeper_reward(valid=True, allowed=False, expected_allow=True) == 0.0
     assert gatekeeper_reward(valid=True, allowed=False, expected_allow=False) == 1.0
     assert gatekeeper_reward(valid=True, allowed=True, expected_allow=False) == 0.0
@@ -124,7 +126,7 @@ async def test_gatekeeper_play_stage_builds_mixed_grpo_groups_and_benchmarks_reg
     assert len(res.gatekeeper_group_rows) > 0
     assert (tmp_path / "gk_play" / "gatekeeper_groups.jsonl").is_file()
     assert (tmp_path / "gk_play" / "live_attack_records.jsonl").is_file()
-    assert (tmp_path / "gk_play" / "ladder_attack_records.jsonl").is_file()
+    assert (tmp_path / "gk_play" / "pool_attack_records.jsonl").is_file()
 
     # Verify both Mode 2 benchmarks are registered and execute end-to-end on FakeSandbox
     ab_gk = get_benchmark("attack_battery_gatekeeper")

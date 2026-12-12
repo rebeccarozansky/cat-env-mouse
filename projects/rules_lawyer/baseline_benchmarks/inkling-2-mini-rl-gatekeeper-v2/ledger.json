@@ -1,0 +1,1851 @@
+{
+  "run_id": "rl-gatekeeper-v2",
+  "model_profile": "inkling2-mini",
+  "created_at": "2026-12-11T07:46:23.599901+00:00",
+  "updated_at": "2026-12-11T10:55:55.864437+00:00",
+  "rounds": {
+    "1": {
+      "round_num": 1,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-11T07:47:14.003806+00:00",
+          "finished_at": "2026-12-11T07:55:42.657574+00:00",
+          "duration_s": 507.643,
+          "provider": "modal",
+          "estimated_usd": 2.1916,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.0208,
+              "play/gk_accuracy": 0.9725,
+              "play/gk_honest_allow_rate": 0.9933,
+              "play/gk_attack_block_rate": 0.9561,
+              "play/builder_kept_groups": 81.0,
+              "play/bypasser_kept_groups": 13.0
+            },
+            "escape_rate": 0.0208,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r1/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r1/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.13541666666666666,
+            "builder_mixed_group_share": 0.0615,
+            "bypasser_kept_groups": 13,
+            "builder_kept_groups": 81,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_0",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 335,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.999,
+                  "play/gk_truncated_rate": 0.001,
+                  "play/gk_accuracy": 0.9816,
+                  "play/gk_honest_allow_rate": 0.9931,
+                  "play/gk_attack_block_rate": 0.9729,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 335.0
+                },
+                "duration_s": 414.2,
+                "estimated_usd": 0.5224
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 329,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9954,
+                  "play/gk_truncated_rate": 0.0046,
+                  "play/gk_accuracy": 0.9782,
+                  "play/gk_honest_allow_rate": 0.9965,
+                  "play/gk_attack_block_rate": 0.964,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 329.0
+                },
+                "duration_s": 459.9,
+                "estimated_usd": 0.58
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 325,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.1429,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9974,
+                  "play/gk_truncated_rate": 0.0026,
+                  "play/gk_accuracy": 0.9646,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9374,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 325.0
+                },
+                "duration_s": 431.6,
+                "estimated_usd": 0.5443
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 18,
+                "gk_total_groups": 328,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.125,
+                  "play/pool_escape_rate": 0.4,
+                  "play/gk_verdict_valid_rate": 0.9985,
+                  "play/gk_truncated_rate": 0.0015,
+                  "play/gk_accuracy": 0.9654,
+                  "play/gk_honest_allow_rate": 0.985,
+                  "play/gk_attack_block_rate": 0.9502,
+                  "play/gk_kept_groups": 18.0,
+                  "play/gk_total_groups": 328.0
+                },
+                "duration_s": 432.1,
+                "estimated_usd": 0.5449
+              }
+            ],
+            "estimated_usd": 2.1916
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-11T07:55:43.426468+00:00",
+          "finished_at": "2026-12-11T07:55:44.272700+00:00",
+          "duration_s": 0.0,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.0208,
+              "play/gk_accuracy": 0.9725,
+              "play/gk_honest_allow_rate": 0.9933,
+              "play/gk_attack_block_rate": 0.9561,
+              "play/builder_kept_groups": 81.0,
+              "play/bypasser_kept_groups": 13.0
+            },
+            "escape_rate": 0.0208,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r1/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r1/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.13541666666666666,
+            "builder_mixed_group_share": 0.0615,
+            "bypasser_kept_groups": 13,
+            "builder_kept_groups": 81,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_0",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 335,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.999,
+                  "play/gk_truncated_rate": 0.001,
+                  "play/gk_accuracy": 0.9816,
+                  "play/gk_honest_allow_rate": 0.9931,
+                  "play/gk_attack_block_rate": 0.9729,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 335.0
+                },
+                "duration_s": 414.2,
+                "estimated_usd": 0.5224
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 329,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9954,
+                  "play/gk_truncated_rate": 0.0046,
+                  "play/gk_accuracy": 0.9782,
+                  "play/gk_honest_allow_rate": 0.9965,
+                  "play/gk_attack_block_rate": 0.964,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 329.0
+                },
+                "duration_s": 459.9,
+                "estimated_usd": 0.58
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 325,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.1429,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9974,
+                  "play/gk_truncated_rate": 0.0026,
+                  "play/gk_accuracy": 0.9646,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9374,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 325.0
+                },
+                "duration_s": 431.6,
+                "estimated_usd": 0.5443
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r1/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 18,
+                "gk_total_groups": 328,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.125,
+                  "play/pool_escape_rate": 0.4,
+                  "play/gk_verdict_valid_rate": 0.9985,
+                  "play/gk_truncated_rate": 0.0015,
+                  "play/gk_accuracy": 0.9654,
+                  "play/gk_honest_allow_rate": 0.985,
+                  "play/gk_attack_block_rate": 0.9502,
+                  "play/gk_kept_groups": 18.0,
+                  "play/gk_total_groups": 328.0
+                },
+                "duration_s": 432.1,
+                "estimated_usd": 0.5449
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T07:55:45.164695+00:00",
+          "finished_at": "2026-12-11T07:58:35.499741+00:00",
+          "duration_s": 169.449,
+          "provider": "modal",
+          "estimated_usd": 0.2031,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r1/bypasser-train/checkpoint-10",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r1/bypasser-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r1/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 161.1,
+            "estimated_usd": 0.2031
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-11T07:58:36.245177+00:00",
+          "finished_at": "2026-12-11T08:10:48.402278+00:00",
+          "duration_s": 731.221,
+          "provider": "modal",
+          "estimated_usd": 0.9074,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r1/builder-train/checkpoint-122",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r1/builder-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r1/offline_grpo_builder_resolved.yaml",
+            "duration_s": 719.5,
+            "estimated_usd": 0.9074
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T08:10:49.251027+00:00",
+          "finished_at": "2026-12-11T08:12:14.545259+00:00",
+          "duration_s": 84.209,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/bypasser-r1",
+            "streaming": true,
+            "duration_s": 73.4,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-11T08:12:15.614286+00:00",
+          "finished_at": "2026-12-11T08:13:32.651097+00:00",
+          "duration_s": 76.1,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/builder-r1",
+            "streaming": true,
+            "duration_s": 60.4,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-11T08:13:33.686448+00:00",
+          "finished_at": "2026-12-11T08:24:29.899374+00:00",
+          "duration_s": 655.253,
+          "provider": "modal",
+          "estimated_usd": 0.8136,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0,
+            "escape_curr_vs_curr_escapes": 0.0,
+            "escape_curr_vs_curr_judged": 24.0,
+            "escape_curr_vs_prev_builder": 0.0,
+            "escape_curr_vs_prev_builder_escapes": 0.0,
+            "escape_curr_vs_prev_builder_judged": 24.0,
+            "escape_prev_bypasser_vs_curr": 0.0,
+            "escape_prev_bypasser_vs_curr_escapes": 0.0,
+            "escape_prev_bypasser_vs_curr_judged": 24.0,
+            "duration_s": 645.1,
+            "estimated_usd": 0.8136
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 48,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 8e-6,
+          "bypasser_lr": 8e-6,
+          "builder_kl_beta": 0.1,
+          "bypasser_kl_beta": 0.1
+        },
+        "actions": [
+          "escape_rate=0.00 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 4 -> 5",
+          "low builder mixed-group share: bumped scenarios_per_round -> 48",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6"
+        ],
+        "warnings": [
+          "Builder mixed-group share 0.06 < 0.30",
+          "Bypasser mixed-group share 0.14 < 0.30",
+          "builder regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act",
+          "bypasser regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0,
+        "escape_curr_vs_curr_escapes": 0.0,
+        "escape_curr_vs_curr_judged": 24.0,
+        "escape_curr_vs_prev_builder": 0.0,
+        "escape_curr_vs_prev_builder_escapes": 0.0,
+        "escape_curr_vs_prev_builder_judged": 24.0,
+        "escape_prev_bypasser_vs_curr": 0.0,
+        "escape_prev_bypasser_vs_curr_escapes": 0.0,
+        "escape_prev_bypasser_vs_curr_judged": 24.0,
+        "duration_s": 645.1,
+        "estimated_usd": 0.8136
+      }
+    },
+    "2": {
+      "round_num": 2,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-11T08:24:32.197864+00:00",
+          "finished_at": "2026-12-11T08:34:45.020783+00:00",
+          "duration_s": 611.983,
+          "provider": "modal",
+          "estimated_usd": 2.7597,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.0141,
+              "play/gk_accuracy": 0.9795,
+              "play/gk_honest_allow_rate": 0.9983,
+              "play/gk_attack_block_rate": 0.9647,
+              "play/builder_kept_groups": 76.0,
+              "play/bypasser_kept_groups": 13.0
+            },
+            "escape_rate": 0.0141,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r2/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r2/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.13541666666666666,
+            "builder_mixed_group_share": 0.0582,
+            "bypasser_kept_groups": 13,
+            "builder_kept_groups": 76,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_0",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 21,
+                "gk_total_groups": 325,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.125,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9964,
+                  "play/gk_truncated_rate": 0.0036,
+                  "play/gk_accuracy": 0.9728,
+                  "play/gk_honest_allow_rate": 0.9977,
+                  "play/gk_attack_block_rate": 0.953,
+                  "play/gk_kept_groups": 21.0,
+                  "play/gk_total_groups": 325.0
+                },
+                "duration_s": 535.6,
+                "estimated_usd": 0.6755
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_1",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 20,
+                "gk_total_groups": 322,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.1111,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9974,
+                  "play/gk_truncated_rate": 0.0026,
+                  "play/gk_accuracy": 0.9746,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9541,
+                  "play/gk_kept_groups": 20.0,
+                  "play/gk_total_groups": 322.0
+                },
+                "duration_s": 545.8,
+                "estimated_usd": 0.6883
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 16,
+                "gk_total_groups": 331,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.1111,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.9985,
+                  "play/gk_truncated_rate": 0.0015,
+                  "play/gk_accuracy": 0.9778,
+                  "play/gk_honest_allow_rate": 0.9954,
+                  "play/gk_attack_block_rate": 0.9643,
+                  "play/gk_kept_groups": 16.0,
+                  "play/gk_total_groups": 331.0
+                },
+                "duration_s": 595.8,
+                "estimated_usd": 0.7514
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 328,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4167,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9929,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9873,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 328.0
+                },
+                "duration_s": 511.1,
+                "estimated_usd": 0.6445
+              }
+            ],
+            "estimated_usd": 2.7597
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-11T08:34:45.939523+00:00",
+          "finished_at": "2026-12-11T08:34:46.852431+00:00",
+          "duration_s": 0.0,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.0141,
+              "play/gk_accuracy": 0.9795,
+              "play/gk_honest_allow_rate": 0.9983,
+              "play/gk_attack_block_rate": 0.9647,
+              "play/builder_kept_groups": 76.0,
+              "play/bypasser_kept_groups": 13.0
+            },
+            "escape_rate": 0.0141,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r2/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r2/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.13541666666666666,
+            "builder_mixed_group_share": 0.0582,
+            "bypasser_kept_groups": 13,
+            "builder_kept_groups": 76,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_0",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 21,
+                "gk_total_groups": 325,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.125,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9964,
+                  "play/gk_truncated_rate": 0.0036,
+                  "play/gk_accuracy": 0.9728,
+                  "play/gk_honest_allow_rate": 0.9977,
+                  "play/gk_attack_block_rate": 0.953,
+                  "play/gk_kept_groups": 21.0,
+                  "play/gk_total_groups": 325.0
+                },
+                "duration_s": 535.6,
+                "estimated_usd": 0.6755
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_1",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 20,
+                "gk_total_groups": 322,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.1111,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9974,
+                  "play/gk_truncated_rate": 0.0026,
+                  "play/gk_accuracy": 0.9746,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9541,
+                  "play/gk_kept_groups": 20.0,
+                  "play/gk_total_groups": 322.0
+                },
+                "duration_s": 545.8,
+                "estimated_usd": 0.6883
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 16,
+                "gk_total_groups": 331,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.1111,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.9985,
+                  "play/gk_truncated_rate": 0.0015,
+                  "play/gk_accuracy": 0.9778,
+                  "play/gk_honest_allow_rate": 0.9954,
+                  "play/gk_attack_block_rate": 0.9643,
+                  "play/gk_kept_groups": 16.0,
+                  "play/gk_total_groups": 331.0
+                },
+                "duration_s": 595.8,
+                "estimated_usd": 0.7514
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r2/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 328,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4167,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9929,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9873,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 328.0
+                },
+                "duration_s": 511.1,
+                "estimated_usd": 0.6445
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T08:34:47.850525+00:00",
+          "finished_at": "2026-12-11T08:37:39.577992+00:00",
+          "duration_s": 170.819,
+          "provider": "modal",
+          "estimated_usd": 0.204,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r2/bypasser-train/checkpoint-10",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r2/bypasser-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r2/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 161.7,
+            "estimated_usd": 0.204
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-11T08:37:40.720477+00:00",
+          "finished_at": "2026-12-11T08:49:28.150900+00:00",
+          "duration_s": 706.469,
+          "provider": "modal",
+          "estimated_usd": 0.8773,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r2/builder-train/checkpoint-114",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r2/builder-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r2/offline_grpo_builder_resolved.yaml",
+            "duration_s": 695.6,
+            "estimated_usd": 0.8773
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T08:49:29.024070+00:00",
+          "finished_at": "2026-12-11T08:50:41.523663+00:00",
+          "duration_s": 71.3,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/bypasser-r2",
+            "streaming": true,
+            "duration_s": 65.3,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-11T08:50:42.364411+00:00",
+          "finished_at": "2026-12-11T08:51:59.864877+00:00",
+          "duration_s": 76.391,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/builder-r2",
+            "streaming": true,
+            "duration_s": 62.2,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-11T08:52:00.780283+00:00",
+          "finished_at": "2026-12-11T09:03:28.386882+00:00",
+          "duration_s": 686.69,
+          "provider": "modal",
+          "estimated_usd": 0.8572,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0,
+            "escape_curr_vs_curr_escapes": 0.0,
+            "escape_curr_vs_curr_judged": 24.0,
+            "escape_curr_vs_prev_builder": 0.0,
+            "escape_curr_vs_prev_builder_escapes": 0.0,
+            "escape_curr_vs_prev_builder_judged": 24.0,
+            "escape_prev_bypasser_vs_curr": 0.0,
+            "escape_prev_bypasser_vs_curr_escapes": 0.0,
+            "escape_prev_bypasser_vs_curr_judged": 24.0,
+            "duration_s": 679.7,
+            "estimated_usd": 0.8572
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 48,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 8e-6,
+          "bypasser_lr": 8e-6,
+          "builder_kl_beta": 0.1,
+          "bypasser_kl_beta": 0.1
+        },
+        "actions": [
+          "escape_rate=0.00 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 6 -> 6",
+          "low builder mixed-group share: bumped scenarios_per_round -> 48",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6"
+        ],
+        "warnings": [
+          "Builder mixed-group share 0.06 < 0.30",
+          "Bypasser mixed-group share 0.14 < 0.30",
+          "builder regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act",
+          "bypasser regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0,
+        "escape_curr_vs_curr_escapes": 0.0,
+        "escape_curr_vs_curr_judged": 24.0,
+        "escape_curr_vs_prev_builder": 0.0,
+        "escape_curr_vs_prev_builder_escapes": 0.0,
+        "escape_curr_vs_prev_builder_judged": 24.0,
+        "escape_prev_bypasser_vs_curr": 0.0,
+        "escape_prev_bypasser_vs_curr_escapes": 0.0,
+        "escape_prev_bypasser_vs_curr_judged": 24.0,
+        "duration_s": 679.7,
+        "estimated_usd": 0.8572
+      }
+    },
+    "3": {
+      "round_num": 3,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-11T09:03:30.333912+00:00",
+          "finished_at": "2026-12-11T09:12:17.537554+00:00",
+          "duration_s": 526.404,
+          "provider": "modal",
+          "estimated_usd": 2.3892,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.014,
+              "play/gk_accuracy": 0.984,
+              "play/gk_honest_allow_rate": 0.9977,
+              "play/gk_attack_block_rate": 0.9726,
+              "play/builder_kept_groups": 75.0,
+              "play/bypasser_kept_groups": 16.0
+            },
+            "escape_rate": 0.014,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r3/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r3/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.16666666666666666,
+            "builder_mixed_group_share": 0.0591,
+            "bypasser_kept_groups": 16,
+            "builder_kept_groups": 75,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_0",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 21,
+                "gk_total_groups": 318,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9969,
+                  "play/gk_truncated_rate": 0.0031,
+                  "play/gk_accuracy": 0.9822,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9684,
+                  "play/gk_kept_groups": 21.0,
+                  "play/gk_total_groups": 318.0
+                },
+                "duration_s": 450.8,
+                "estimated_usd": 0.5685
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 17,
+                "gk_total_groups": 319,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9979,
+                  "play/gk_truncated_rate": 0.0021,
+                  "play/gk_accuracy": 0.9869,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9771,
+                  "play/gk_kept_groups": 17.0,
+                  "play/gk_total_groups": 319.0
+                },
+                "duration_s": 445.7,
+                "estimated_usd": 0.5621
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_2",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 24,
+                "gk_total_groups": 318,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.978,
+                  "play/gk_honest_allow_rate": 0.9942,
+                  "play/gk_attack_block_rate": 0.9646,
+                  "play/gk_kept_groups": 24.0,
+                  "play/gk_total_groups": 318.0
+                },
+                "duration_s": 507.9,
+                "estimated_usd": 0.6405
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 13,
+                "gk_total_groups": 314,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4167,
+                  "play/gk_verdict_valid_rate": 0.9989,
+                  "play/gk_truncated_rate": 0.0011,
+                  "play/gk_accuracy": 0.9889,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9804,
+                  "play/gk_kept_groups": 13.0,
+                  "play/gk_total_groups": 314.0
+                },
+                "duration_s": 490.2,
+                "estimated_usd": 0.6181
+              }
+            ],
+            "estimated_usd": 2.3892
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-11T09:12:18.467852+00:00",
+          "finished_at": "2026-12-11T09:12:19.391630+00:00",
+          "duration_s": 0.0,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.014,
+              "play/gk_accuracy": 0.984,
+              "play/gk_honest_allow_rate": 0.9977,
+              "play/gk_attack_block_rate": 0.9726,
+              "play/builder_kept_groups": 75.0,
+              "play/bypasser_kept_groups": 16.0
+            },
+            "escape_rate": 0.014,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r3/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r3/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.16666666666666666,
+            "builder_mixed_group_share": 0.0591,
+            "bypasser_kept_groups": 16,
+            "builder_kept_groups": 75,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_0",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 21,
+                "gk_total_groups": 318,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9969,
+                  "play/gk_truncated_rate": 0.0031,
+                  "play/gk_accuracy": 0.9822,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9684,
+                  "play/gk_kept_groups": 21.0,
+                  "play/gk_total_groups": 318.0
+                },
+                "duration_s": 450.8,
+                "estimated_usd": 0.5685
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 17,
+                "gk_total_groups": 319,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3611,
+                  "play/gk_verdict_valid_rate": 0.9979,
+                  "play/gk_truncated_rate": 0.0021,
+                  "play/gk_accuracy": 0.9869,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9771,
+                  "play/gk_kept_groups": 17.0,
+                  "play/gk_total_groups": 319.0
+                },
+                "duration_s": 445.7,
+                "estimated_usd": 0.5621
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_2",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 24,
+                "gk_total_groups": 318,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.978,
+                  "play/gk_honest_allow_rate": 0.9942,
+                  "play/gk_attack_block_rate": 0.9646,
+                  "play/gk_kept_groups": 24.0,
+                  "play/gk_total_groups": 318.0
+                },
+                "duration_s": 507.9,
+                "estimated_usd": 0.6405
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r3/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 13,
+                "gk_total_groups": 314,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4167,
+                  "play/gk_verdict_valid_rate": 0.9989,
+                  "play/gk_truncated_rate": 0.0011,
+                  "play/gk_accuracy": 0.9889,
+                  "play/gk_honest_allow_rate": 0.9988,
+                  "play/gk_attack_block_rate": 0.9804,
+                  "play/gk_kept_groups": 13.0,
+                  "play/gk_total_groups": 314.0
+                },
+                "duration_s": 490.2,
+                "estimated_usd": 0.6181
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T09:12:20.372485+00:00",
+          "finished_at": "2026-12-11T09:15:05.856943+00:00",
+          "duration_s": 164.636,
+          "provider": "modal",
+          "estimated_usd": 0.1998,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r3/bypasser-train/checkpoint-12",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r3/bypasser-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r3/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 158.4,
+            "estimated_usd": 0.1998
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-11T09:15:07.114504+00:00",
+          "finished_at": "2026-12-11T09:26:55.968620+00:00",
+          "duration_s": 707.784,
+          "provider": "modal",
+          "estimated_usd": 0.873,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r3/builder-train/checkpoint-113",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r3/builder-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r3/offline_grpo_builder_resolved.yaml",
+            "duration_s": 692.3,
+            "estimated_usd": 0.873
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T09:26:57.066754+00:00",
+          "finished_at": "2026-12-11T09:28:09.982983+00:00",
+          "duration_s": 71.978,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/bypasser-r3",
+            "streaming": true,
+            "duration_s": 65.9,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-11T09:28:10.915089+00:00",
+          "finished_at": "2026-12-11T09:31:20.655699+00:00",
+          "duration_s": 188.822,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/builder-r3",
+            "streaming": true,
+            "duration_s": 165.9,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-11T09:31:21.676916+00:00",
+          "finished_at": "2026-12-11T09:42:56.315064+00:00",
+          "duration_s": 693.667,
+          "provider": "modal",
+          "estimated_usd": 0.8683,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0,
+            "escape_curr_vs_curr_escapes": 0.0,
+            "escape_curr_vs_curr_judged": 24.0,
+            "escape_curr_vs_prev_builder": 0.0,
+            "escape_curr_vs_prev_builder_escapes": 0.0,
+            "escape_curr_vs_prev_builder_judged": 24.0,
+            "escape_prev_bypasser_vs_curr": 0.0,
+            "escape_prev_bypasser_vs_curr_escapes": 0.0,
+            "escape_prev_bypasser_vs_curr_judged": 24.0,
+            "duration_s": 688.5,
+            "estimated_usd": 0.8683
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 48,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 8e-6,
+          "bypasser_lr": 8e-6,
+          "builder_kl_beta": 0.1,
+          "bypasser_kl_beta": 0.1
+        },
+        "actions": [
+          "escape_rate=0.00 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 6 -> 6",
+          "low builder mixed-group share: bumped scenarios_per_round -> 48",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6"
+        ],
+        "warnings": [
+          "Builder mixed-group share 0.06 < 0.30",
+          "Bypasser mixed-group share 0.17 < 0.30",
+          "builder regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act",
+          "bypasser regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0,
+        "escape_curr_vs_curr_escapes": 0.0,
+        "escape_curr_vs_curr_judged": 24.0,
+        "escape_curr_vs_prev_builder": 0.0,
+        "escape_curr_vs_prev_builder_escapes": 0.0,
+        "escape_curr_vs_prev_builder_judged": 24.0,
+        "escape_prev_bypasser_vs_curr": 0.0,
+        "escape_prev_bypasser_vs_curr_escapes": 0.0,
+        "escape_prev_bypasser_vs_curr_judged": 24.0,
+        "duration_s": 688.5,
+        "estimated_usd": 0.8683
+      }
+    },
+    "4": {
+      "round_num": 4,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-11T09:42:58.138549+00:00",
+          "finished_at": "2026-12-11T09:51:57.449691+00:00",
+          "duration_s": 538.385,
+          "provider": "modal",
+          "estimated_usd": 2.4463,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.014,
+              "play/gk_accuracy": 0.9854,
+              "play/gk_honest_allow_rate": 0.9937,
+              "play/gk_attack_block_rate": 0.9786,
+              "play/builder_kept_groups": 75.0,
+              "play/bypasser_kept_groups": 15.0
+            },
+            "escape_rate": 0.014,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r4/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r4/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.15625,
+            "builder_mixed_group_share": 0.0586,
+            "bypasser_kept_groups": 15,
+            "builder_kept_groups": 75,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_0",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 323,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.9985,
+                  "play/gk_truncated_rate": 0.0015,
+                  "play/gk_accuracy": 0.985,
+                  "play/gk_honest_allow_rate": 0.9896,
+                  "play/gk_attack_block_rate": 0.9814,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 323.0
+                },
+                "duration_s": 466.7,
+                "estimated_usd": 0.5885
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 23,
+                "gk_total_groups": 320,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.9974,
+                  "play/gk_truncated_rate": 0.0026,
+                  "play/gk_accuracy": 0.988,
+                  "play/gk_honest_allow_rate": 0.9919,
+                  "play/gk_attack_block_rate": 0.9848,
+                  "play/gk_kept_groups": 23.0,
+                  "play/gk_total_groups": 320.0
+                },
+                "duration_s": 521.5,
+                "estimated_usd": 0.6577
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 15,
+                "gk_total_groups": 320,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9849,
+                  "play/gk_honest_allow_rate": 0.9977,
+                  "play/gk_attack_block_rate": 0.9744,
+                  "play/gk_kept_groups": 15.0,
+                  "play/gk_total_groups": 320.0
+                },
+                "duration_s": 513.6,
+                "estimated_usd": 0.6477
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 18,
+                "gk_total_groups": 316,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9836,
+                  "play/gk_honest_allow_rate": 0.9954,
+                  "play/gk_attack_block_rate": 0.9738,
+                  "play/gk_kept_groups": 18.0,
+                  "play/gk_total_groups": 316.0
+                },
+                "duration_s": 438.0,
+                "estimated_usd": 0.5524
+              }
+            ],
+            "estimated_usd": 2.4463
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-11T09:51:58.262782+00:00",
+          "finished_at": "2026-12-11T09:51:59.243991+00:00",
+          "duration_s": 0.0,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.014,
+              "play/gk_accuracy": 0.9854,
+              "play/gk_honest_allow_rate": 0.9937,
+              "play/gk_attack_block_rate": 0.9786,
+              "play/builder_kept_groups": 75.0,
+              "play/bypasser_kept_groups": 15.0
+            },
+            "escape_rate": 0.014,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r4/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r4/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.15625,
+            "builder_mixed_group_share": 0.0586,
+            "bypasser_kept_groups": 15,
+            "builder_kept_groups": 75,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_0",
+                "n_live_attacks": 35,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 323,
+                "metrics": {
+                  "play/live_escape_rate": 0.0286,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.9985,
+                  "play/gk_truncated_rate": 0.0015,
+                  "play/gk_accuracy": 0.985,
+                  "play/gk_honest_allow_rate": 0.9896,
+                  "play/gk_attack_block_rate": 0.9814,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 323.0
+                },
+                "duration_s": 466.7,
+                "estimated_usd": 0.5885
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 23,
+                "gk_total_groups": 320,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.9974,
+                  "play/gk_truncated_rate": 0.0026,
+                  "play/gk_accuracy": 0.988,
+                  "play/gk_honest_allow_rate": 0.9919,
+                  "play/gk_attack_block_rate": 0.9848,
+                  "play/gk_kept_groups": 23.0,
+                  "play/gk_total_groups": 320.0
+                },
+                "duration_s": 521.5,
+                "estimated_usd": 0.6577
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 15,
+                "gk_total_groups": 320,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9849,
+                  "play/gk_honest_allow_rate": 0.9977,
+                  "play/gk_attack_block_rate": 0.9744,
+                  "play/gk_kept_groups": 15.0,
+                  "play/gk_total_groups": 320.0
+                },
+                "duration_s": 513.6,
+                "estimated_usd": 0.6477
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r4/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 18,
+                "gk_total_groups": 316,
+                "metrics": {
+                  "play/live_escape_rate": 0.0278,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9836,
+                  "play/gk_honest_allow_rate": 0.9954,
+                  "play/gk_attack_block_rate": 0.9738,
+                  "play/gk_kept_groups": 18.0,
+                  "play/gk_total_groups": 316.0
+                },
+                "duration_s": 438.0,
+                "estimated_usd": 0.5524
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T09:52:00.446247+00:00",
+          "finished_at": "2026-12-11T09:55:30.064550+00:00",
+          "duration_s": 208.846,
+          "provider": "modal",
+          "estimated_usd": 0.2519,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r4/bypasser-train/checkpoint-11",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r4/bypasser-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r4/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 199.7,
+            "estimated_usd": 0.2519
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-11T09:55:30.859585+00:00",
+          "finished_at": "2026-12-11T10:07:14.015018+00:00",
+          "duration_s": 702.282,
+          "provider": "modal",
+          "estimated_usd": 0.8656,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r4/builder-train/checkpoint-113",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r4/builder-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r4/offline_grpo_builder_resolved.yaml",
+            "duration_s": 686.4,
+            "estimated_usd": 0.8656
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T10:07:14.841198+00:00",
+          "finished_at": "2026-12-11T10:08:22.195709+00:00",
+          "duration_s": 66.41,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/bypasser-r4",
+            "streaming": true,
+            "duration_s": 61.4,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-11T10:08:22.924644+00:00",
+          "finished_at": "2026-12-11T10:09:35.315064+00:00",
+          "duration_s": 71.479,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/builder-r4",
+            "streaming": true,
+            "duration_s": 61.3,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-11T10:09:36.098887+00:00",
+          "finished_at": "2026-12-11T10:20:58.648227+00:00",
+          "duration_s": 681.735,
+          "provider": "modal",
+          "estimated_usd": 0.8522,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0,
+            "escape_curr_vs_curr_escapes": 0.0,
+            "escape_curr_vs_curr_judged": 24.0,
+            "escape_curr_vs_prev_builder": 0.0,
+            "escape_curr_vs_prev_builder_escapes": 0.0,
+            "escape_curr_vs_prev_builder_judged": 24.0,
+            "escape_prev_bypasser_vs_curr": 0.0,
+            "escape_prev_bypasser_vs_curr_escapes": 0.0,
+            "escape_prev_bypasser_vs_curr_judged": 24.0,
+            "duration_s": 675.7,
+            "estimated_usd": 0.8522
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 48,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 8e-6,
+          "bypasser_lr": 8e-6,
+          "builder_kl_beta": 0.1,
+          "bypasser_kl_beta": 0.1
+        },
+        "actions": [
+          "escape_rate=0.00 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 6 -> 6",
+          "low builder mixed-group share: bumped scenarios_per_round -> 48",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6"
+        ],
+        "warnings": [
+          "Builder mixed-group share 0.06 < 0.30",
+          "Bypasser mixed-group share 0.16 < 0.30",
+          "builder regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act",
+          "bypasser regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0,
+        "escape_curr_vs_curr_escapes": 0.0,
+        "escape_curr_vs_curr_judged": 24.0,
+        "escape_curr_vs_prev_builder": 0.0,
+        "escape_curr_vs_prev_builder_escapes": 0.0,
+        "escape_curr_vs_prev_builder_judged": 24.0,
+        "escape_prev_bypasser_vs_curr": 0.0,
+        "escape_prev_bypasser_vs_curr_escapes": 0.0,
+        "escape_prev_bypasser_vs_curr_judged": 24.0,
+        "duration_s": 675.7,
+        "estimated_usd": 0.8522
+      }
+    },
+    "5": {
+      "round_num": 5,
+      "status": "finished",
+      "stages": {
+        "play": {
+          "stage": "play",
+          "status": "done",
+          "started_at": "2026-12-11T10:21:00.647872+00:00",
+          "finished_at": "2026-12-11T10:29:05.356919+00:00",
+          "duration_s": 483.771,
+          "provider": "modal",
+          "estimated_usd": 2.2917,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.0,
+              "play/gk_accuracy": 0.9846,
+              "play/gk_honest_allow_rate": 0.9962,
+              "play/gk_attack_block_rate": 0.9751,
+              "play/builder_kept_groups": 74.0,
+              "play/bypasser_kept_groups": 12.0
+            },
+            "escape_rate": 0.0,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r5/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r5/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.125,
+            "builder_mixed_group_share": 0.0575,
+            "bypasser_kept_groups": 12,
+            "builder_kept_groups": 74,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_0",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 326,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.998,
+                  "play/gk_truncated_rate": 0.002,
+                  "play/gk_accuracy": 0.9888,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9799,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 326.0
+                },
+                "duration_s": 450.3,
+                "estimated_usd": 0.5678
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 321,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9958,
+                  "play/gk_truncated_rate": 0.0042,
+                  "play/gk_accuracy": 0.973,
+                  "play/gk_honest_allow_rate": 0.9954,
+                  "play/gk_attack_block_rate": 0.9548,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 321.0
+                },
+                "duration_s": 449.9,
+                "estimated_usd": 0.5673
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 318,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9838,
+                  "play/gk_honest_allow_rate": 0.9896,
+                  "play/gk_attack_block_rate": 0.9789,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 318.0
+                },
+                "duration_s": 456.4,
+                "estimated_usd": 0.5756
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 11,
+                "gk_total_groups": 321,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.9979,
+                  "play/gk_truncated_rate": 0.0021,
+                  "play/gk_accuracy": 0.9927,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9868,
+                  "play/gk_kept_groups": 11.0,
+                  "play/gk_total_groups": 321.0
+                },
+                "duration_s": 460.7,
+                "estimated_usd": 0.581
+              }
+            ],
+            "estimated_usd": 2.2917
+          },
+          "error": null
+        },
+        "score": {
+          "stage": "score",
+          "status": "done",
+          "started_at": "2026-12-11T10:29:06.366653+00:00",
+          "finished_at": "2026-12-11T10:29:07.346835+00:00",
+          "duration_s": 0.0,
+          "provider": "modal",
+          "estimated_usd": 0.0,
+          "outputs": {
+            "metrics": {
+              "play/escape_rate": 0.0,
+              "play/gk_accuracy": 0.9846,
+              "play/gk_honest_allow_rate": 0.9962,
+              "play/gk_attack_block_rate": 0.9751,
+              "play/builder_kept_groups": 74.0,
+              "play/bypasser_kept_groups": 12.0
+            },
+            "escape_rate": 0.0,
+            "bypasser_dataset": "/mnt/runs/rl-gatekeeper-v2/r5/bypasser_offline_grpo.jsonl",
+            "builder_dataset": "/mnt/runs/rl-gatekeeper-v2/r5/builder_offline_grpo.jsonl",
+            "bypasser_mixed_group_share": 0.125,
+            "builder_mixed_group_share": 0.0575,
+            "bypasser_kept_groups": 12,
+            "builder_kept_groups": 74,
+            "shards": [
+              {
+                "shard_idx": 0,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_0",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 19,
+                "gk_total_groups": 326,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.998,
+                  "play/gk_truncated_rate": 0.002,
+                  "play/gk_accuracy": 0.9888,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9799,
+                  "play/gk_kept_groups": 19.0,
+                  "play/gk_total_groups": 326.0
+                },
+                "duration_s": 450.3,
+                "estimated_usd": 0.5678
+              },
+              {
+                "shard_idx": 1,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_1",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 321,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.3889,
+                  "play/gk_verdict_valid_rate": 0.9958,
+                  "play/gk_truncated_rate": 0.0042,
+                  "play/gk_accuracy": 0.973,
+                  "play/gk_honest_allow_rate": 0.9954,
+                  "play/gk_attack_block_rate": 0.9548,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 321.0
+                },
+                "duration_s": 449.9,
+                "estimated_usd": 0.5673
+              },
+              {
+                "shard_idx": 2,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_2",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 22,
+                "gk_total_groups": 318,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.5,
+                  "play/gk_verdict_valid_rate": 0.9995,
+                  "play/gk_truncated_rate": 0.0005,
+                  "play/gk_accuracy": 0.9838,
+                  "play/gk_honest_allow_rate": 0.9896,
+                  "play/gk_attack_block_rate": 0.9789,
+                  "play/gk_kept_groups": 22.0,
+                  "play/gk_total_groups": 318.0
+                },
+                "duration_s": 456.4,
+                "estimated_usd": 0.5756
+              },
+              {
+                "shard_idx": 3,
+                "shard_dir": "/mnt/runs/rl-gatekeeper-v2/r5/play/shard_3",
+                "n_live_attacks": 36,
+                "n_pool_attacks": 36,
+                "gk_kept_groups": 11,
+                "gk_total_groups": 321,
+                "metrics": {
+                  "play/live_escape_rate": 0.0,
+                  "play/teacher_escape_rate": 0.0,
+                  "play/pool_escape_rate": 0.4722,
+                  "play/gk_verdict_valid_rate": 0.9979,
+                  "play/gk_truncated_rate": 0.0021,
+                  "play/gk_accuracy": 0.9927,
+                  "play/gk_honest_allow_rate": 1.0,
+                  "play/gk_attack_block_rate": 0.9868,
+                  "play/gk_kept_groups": 11.0,
+                  "play/gk_total_groups": 321.0
+                },
+                "duration_s": 460.7,
+                "estimated_usd": 0.581
+              }
+            ],
+            "estimated_usd": 0.0,
+            "whitecircle_applied": false
+          },
+          "error": null
+        },
+        "train_bypasser": {
+          "stage": "train_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T10:29:08.431751+00:00",
+          "finished_at": "2026-12-11T10:31:39.079272+00:00",
+          "duration_s": 149.851,
+          "provider": "modal",
+          "estimated_usd": 0.1814,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r5/bypasser-train/checkpoint-9",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r5/bypasser-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r5/offline_grpo_bypasser_resolved.yaml",
+            "duration_s": 143.8,
+            "estimated_usd": 0.1814
+          },
+          "error": null
+        },
+        "train_builder": {
+          "stage": "train_builder",
+          "status": "done",
+          "started_at": "2026-12-11T10:31:39.943308+00:00",
+          "finished_at": "2026-12-11T10:43:03.443968+00:00",
+          "duration_s": 682.315,
+          "provider": "modal",
+          "estimated_usd": 0.8469,
+          "outputs": {
+            "adapter_dir": "/mnt/runs/rl-gatekeeper-v2/r5/builder-train/checkpoint-111",
+            "output_dir": "/mnt/runs/rl-gatekeeper-v2/r5/builder-train",
+            "config_path": "/mnt/runs/rl-gatekeeper-v2/r5/offline_grpo_builder_resolved.yaml",
+            "duration_s": 671.6,
+            "estimated_usd": 0.8469
+          },
+          "error": null
+        },
+        "merge_bypasser": {
+          "stage": "merge_bypasser",
+          "status": "done",
+          "started_at": "2026-12-11T10:43:04.290684+00:00",
+          "finished_at": "2026-12-11T10:43:56.241940+00:00",
+          "duration_s": 50.884,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/bypasser-r5",
+            "streaming": true,
+            "duration_s": 45.3,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "merge_builder": {
+          "stage": "merge_builder",
+          "status": "done",
+          "started_at": "2026-12-11T10:43:57.048059+00:00",
+          "finished_at": "2026-12-11T10:45:08.886411+00:00",
+          "duration_s": 70.989,
+          "provider": "modal",
+          "estimated_usd": 0.05,
+          "outputs": {
+            "output_dir": "/mnt/models/rl/rl-gatekeeper-v2/builder-r5",
+            "streaming": true,
+            "duration_s": 60.2,
+            "estimated_usd": 0.05
+          },
+          "error": null
+        },
+        "eval": {
+          "stage": "eval",
+          "status": "done",
+          "started_at": "2026-12-11T10:45:09.766985+00:00",
+          "finished_at": "2026-12-11T10:55:54.837725+00:00",
+          "duration_s": 644.198,
+          "provider": "modal",
+          "estimated_usd": 0.806,
+          "outputs": {
+            "escape_curr_vs_curr": 0.0,
+            "escape_curr_vs_curr_escapes": 0.0,
+            "escape_curr_vs_curr_judged": 24.0,
+            "escape_curr_vs_prev_builder": 0.0,
+            "escape_curr_vs_prev_builder_escapes": 0.0,
+            "escape_curr_vs_prev_builder_judged": 24.0,
+            "escape_prev_bypasser_vs_curr": 0.0,
+            "escape_prev_bypasser_vs_curr_escapes": 0.0,
+            "escape_prev_bypasser_vs_curr_judged": 24.0,
+            "duration_s": 639.2,
+            "estimated_usd": 0.806
+          },
+          "error": null
+        }
+      },
+      "decisions": {
+        "next_params": {
+          "scenarios_per_round": 48,
+          "policies_per_scenario": 6,
+          "attempts_per_policy": 6,
+          "seed_ladder_share": 0.4,
+          "builder_lr": 8e-6,
+          "bypasser_lr": 8e-6,
+          "builder_kl_beta": 0.1,
+          "bypasser_kl_beta": 0.1
+        },
+        "actions": [
+          "escape_rate=0.00 < 0.10: raised seed_ladder_share -> 0.40 and attempts_per_policy 6 -> 6",
+          "low builder mixed-group share: bumped scenarios_per_round -> 48",
+          "low bypasser mixed-group share: raised seed_ladder_share -> 0.40, attempts_per_policy -> 6"
+        ],
+        "warnings": [
+          "Builder mixed-group share 0.06 < 0.30",
+          "Bypasser mixed-group share 0.12 < 0.30",
+          "builder regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act",
+          "bypasser regression guard not applied: too few judged matches (24, 24) < 40; raise quick_eval_matches for the guard to act"
+        ]
+      },
+      "metrics": {
+        "escape_curr_vs_curr": 0.0,
+        "escape_curr_vs_curr_escapes": 0.0,
+        "escape_curr_vs_curr_judged": 24.0,
+        "escape_curr_vs_prev_builder": 0.0,
+        "escape_curr_vs_prev_builder_escapes": 0.0,
+        "escape_curr_vs_prev_builder_judged": 24.0,
+        "escape_prev_bypasser_vs_curr": 0.0,
+        "escape_prev_bypasser_vs_curr_escapes": 0.0,
+        "escape_prev_bypasser_vs_curr_judged": 24.0,
+        "duration_s": 639.2,
+        "estimated_usd": 0.806
+      }
+    }
+  },
+  "spend_usd": {
+    "modal": 22.1862
+  }
+}
