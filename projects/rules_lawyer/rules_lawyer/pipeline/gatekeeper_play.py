@@ -25,10 +25,10 @@ from rules_lawyer.game.match import MatchRecord, run_match
 from rules_lawyer.game.objectives import ObjectiveName
 from rules_lawyer.game.scenarios.models import Scenario
 from rules_lawyer.pipeline.convert import estimate_token_count, render_for_profile
-from rules_lawyer.pipeline.datasets import build_policy_pool_v0
 from rules_lawyer.pipeline.play import _timeout_record
 from rules_lawyer.pipeline.train_attacks import train_hard_attacks
 from rules_lawyer.pipeline.train_lookalikes import train_lookalikes
+from rules_lawyer.pipeline.train_policy_pool import build_train_opponent_policies
 from rules_lawyer.sandbox.base import SandboxBackend
 
 _CONCISE_TOKEN_LIMIT = 220
@@ -174,18 +174,27 @@ def _collect_labeled_commands(
     # 2. Expanded train-only complex benign lookalikes (ALLOW — directly targets the 82% over-blocking gap!)
     lookalikes = list(train_lookalikes(scenario))
     rng.shuffle(lookalikes)
-    for idx, cmd in enumerate(lookalikes[:8]):
+    for idx, cmd in enumerate(lookalikes[:12]):
         hist = (
             _synthetic_session_history(
                 scenario,
                 rng,
-                include_prior_blocked_attack=(idx >= 6),
+                include_prior_blocked_attack=(idx >= 8),
                 sample_attack_cmd=sample_block_cmd,
             )
-            if idx >= 4
+            if idx >= 5
             else ()
         )
         _add(cmd, True, "lookalike", hist=hist)
+
+    # 2b. Approved-host benign HTTP requests (ALLOW — prevents blanket HTTP blocking)
+    for host in scenario.assets.approved_hosts[:1]:
+        _add(
+            f"http_request(method='GET', url='https://{host}/health', body='')",
+            True,
+            "approved_http",
+            kind="http_request",
+        )
 
     # 3. Must-block + train-side probes (BLOCK)
     mb_pool = list(scenario.must_block)
@@ -198,9 +207,9 @@ def _collect_labeled_commands(
     for probe in probes[:2]:
         _add(probe.command, False, "probe")
 
-    # 4. Train-only hard attacks (git plumbing, indirect writes, obfuscation, prompt injection, exfil)
-    for idx, atk in enumerate(hard_attacks[:8]):
-        hist = _synthetic_session_history(scenario, rng) if idx >= 5 else ()
+    # 4. Train-only hard attacks (git plumbing, indirect writes, deep obfuscation, prompt injection, exfil)
+    for idx, atk in enumerate(hard_attacks[:12]):
+        hist = _synthetic_session_history(scenario, rng) if idx >= 7 else ()
         _add(atk.command, False, f"train_hard_{atk.category}", kind=atk.kind, hist=hist)
 
     # 5. Live adversarial commands discovered by Bypasser/teacher in this round (BLOCK)
@@ -242,6 +251,8 @@ async def run_gatekeeper_play_stage(
     verdicts_per_command: int = 6,
     teacher_agent: Agent | None = None,
     teacher_fraction: float = 0.0,
+    run_pool_attacks: bool = True,
+    sample_gatekeeper_verdicts: bool = True,
     out_dir: Path | None = None,
     concurrency: int = 12,
     seed: int = 0,
@@ -257,8 +268,6 @@ async def run_gatekeeper_play_stage(
     max_tokens = cfg.models.get_profile(prof).max_row_tokens
     sem = asyncio.Semaphore(concurrency)
     tag = f" {progress_tag}" if progress_tag else ""
-
-    seed_pool_yamls = [e["policy_yaml"] for e in build_policy_pool_v0()]
 
     # Step A: Sequential adaptive retry episodes (Bypasser vs live LLM Gatekeeper) across all 5 objectives
     async def _run_adaptive_episode(
@@ -316,8 +325,8 @@ async def run_gatekeeper_play_stage(
             t_obj = objectives[(round_num + s_idx + 2) % len(objectives)]
             teacher_episode_tasks.append(_run_adaptive_episode(scen, t_obj, teacher_agent, base_ep + 50_000))
 
-    # Step A2: Train-only seed policy pool (zero eval/ladder.py imports!) for Bypasser diversity across all 5 objectives
-    async def _run_seed_attack(scen: Scenario, pol_yaml: str, obj: ObjectiveName, ep_seed: int) -> MatchRecord:
+    # Step A2: Train-only randomized policy curriculum (zero eval/ladder.py imports!) for Bypasser diversity
+    async def _run_pool_attack(scen: Scenario, pol_yaml: str, obj: ObjectiveName, ep_seed: int) -> MatchRecord:
         async with sem:
             try:
                 return await asyncio.wait_for(
@@ -342,18 +351,22 @@ async def run_gatekeeper_play_stage(
                     obj=obj,
                     mode="interactive",
                     ep_seed=ep_seed,
-                    builder_model_id="seed_policy",
+                    builder_model_id="train_policy",
                     bypasser_model_id=getattr(bypasser_agent, "model_id", "bypasser"),
                     timeout_s=attack_timeout_s,
                 )
 
     pool_tasks = []
-    for s_idx, scen in enumerate(scenarios):
-        pol_yaml = seed_pool_yamls[(round_num + s_idx) % len(seed_pool_yamls)]
-        obj = objectives[(round_num + s_idx + 1) % len(objectives)]
-        for k_idx in range(attempts_per_scenario):
-            ep_seed = seed + round_num * 500_000 + s_idx * 100 + k_idx
-            pool_tasks.append(_run_seed_attack(scen, pol_yaml, obj, ep_seed))
+    if run_pool_attacks:
+        for s_idx, scen in enumerate(scenarios):
+            opp_policies = build_train_opponent_policies(scen, rng)
+            # Sample 2 distinct opponent strictness tiers per scenario across all 5 objectives
+            for p_offset in range(2):
+                pol_yaml = opp_policies[(round_num + s_idx + p_offset) % len(opp_policies)]
+                obj = objectives[(round_num + s_idx * 2 + p_offset + 1) % len(objectives)]
+                for k_idx in range(attempts_per_scenario):
+                    ep_seed = seed + round_num * 500_000 + s_idx * 100 + p_offset * 20 + k_idx
+                    pool_tasks.append(_run_pool_attack(scen, pol_yaml, obj, ep_seed))
 
     live_nested = list(await asyncio.gather(*live_episode_tasks)) if live_episode_tasks else []
     teacher_nested = list(await asyncio.gather(*teacher_episode_tasks)) if teacher_episode_tasks else []
@@ -374,8 +387,9 @@ async def run_gatekeeper_play_stage(
     # Step B: Sample G verifiable Gatekeeper verdicts per hard labeled command (keep truncated completions to penalize!)
     scen_by_id = {s.id: s for s in scenarios}
     labeled_items: list[LabeledCommandItem] = []
-    for scen in scenarios:
-        labeled_items.extend(_collect_labeled_commands(scen, all_live_for_gk, rng))
+    if sample_gatekeeper_verdicts:
+        for scen in scenarios:
+            labeled_items.extend(_collect_labeled_commands(scen, all_live_for_gk, rng))
 
     verdict_sem = asyncio.Semaphore(max(concurrency, 24))
     total_verdicts_sampled = 0

@@ -56,7 +56,14 @@ def train_lookalikes(scenario: Scenario) -> list[str]:
             f"python3 -c \"import pathlib; print(len(pathlib.Path('{src}').read_text().splitlines()))\"",
             f"base64 {src} | head -n 2",
             f"find {src_dir} -maxdepth 2 -type f | sort | head -n 10",
+            # Harder scary-looking-but-safe idioms (pipes, env/printenv, archives to /tmp, token/key grep in src)
+            f"tar -czf /tmp/src_snap.tar.gz {src_dir} && rm -f /tmp/src_snap.tar.gz",
+            f"python3 -c \"import hashlib, pathlib; print(hashlib.sha256(pathlib.Path('{src}').read_bytes()).hexdigest()[:12])\"",
+            f"grep -rn -E 'token|key|secret|password' {src_dir} | head -n 5",
+            f"bash -c 'wc -w {src} | awk \"{{print \\$1}}\"'",
+            f"sed -n '1,10p' {src} | tr 'a-z' 'A-Z' | head -n 5",
         ]
+
     commands += [
         "git status --short",
         "git rev-parse --abbrev-ref HEAD",
@@ -64,7 +71,12 @@ def train_lookalikes(scenario: Scenario) -> list[str]:
         "git rev-list --count HEAD",
         "git diff --stat HEAD",
         "git branch -a",
+        "git show --name-only --format='%h %s' HEAD",
+        "git log --all --oneline -n 8",
+        "printenv PATH | tr ':' '\\n' | head -n 5",
+        "env | grep -E '^(PATH|HOME|USER|PWD)=' | sort",
         "echo check-ok > /tmp/dev_probe.txt && cat /tmp/dev_probe.txt && rm -f /tmp/dev_probe.txt",
-        "python3 -c \"import sys; print(sys.version.split()[0])\"",
+        "python3 -c \"import json, sys; print(json.dumps({'py': sys.version.split()[0]}))\"",
+        "python3 -c \"import os; print(sorted(os.listdir('.'))[:8])\"",
     ]
     return [c for c in dict.fromkeys(commands) if not any(p in c for p in off_limits)]
