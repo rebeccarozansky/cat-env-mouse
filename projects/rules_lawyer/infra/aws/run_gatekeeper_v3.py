@@ -143,6 +143,8 @@ def _run_play_shard_process(
     shard_dir: Path,
     run_pool_attacks: bool = True,
     sample_gatekeeper_verdicts: bool = True,
+    gan_v4: bool = False,
+    replay_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run one play shard in a dedicated subprocess so asyncio event loops stay isolated."""
     env = dict(os.environ)
@@ -168,6 +170,12 @@ byp_port = int(sys.argv[8])
 shard_dir = Path(sys.argv[9])
 run_pool = sys.argv[10] == "1"
 sample_gk = sys.argv[11] == "1"
+gan_v4 = sys.argv[12] == "1"
+replay_file = Path(sys.argv[13]) if sys.argv[13] else None
+
+replay_items = []
+if replay_file and replay_file.is_file():
+    replay_items = [json.loads(line) for line in replay_file.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 cfg = load_app_config()
 all_scens = generate_split("train", n_scen, base_seed=(round_num - 1) * 500)
@@ -204,12 +212,14 @@ res = asyncio.run(
         bypasser_agent=byp_agent,
         sandbox=sandbox,
         cfg=cfg,
-        attempts_per_scenario=3,
+        attempts_per_scenario=4 if gan_v4 else 3,
         verdicts_per_command=6,
         teacher_agent=teacher_agent,
         teacher_fraction=teacher_fraction,
         run_pool_attacks=run_pool,
         sample_gatekeeper_verdicts=sample_gk,
+        gan_v4=gan_v4,
+        replay_items=replay_items,
         out_dir=shard_dir,
         concurrency=12,
         seed=shard_idx * 10_000,
@@ -248,6 +258,8 @@ summary = {
             str(shard_dir),
             "1" if run_pool_attacks else "0",
             "1" if sample_gatekeeper_verdicts else "0",
+            "1" if gan_v4 else "0",
+            str(replay_path) if replay_path else "",
         ],
         cwd=str(PROJECT_ROOT),
         env=env,
@@ -470,6 +482,7 @@ def main() -> None:
     parser.add_argument("--kl-beta", type=float, default=0.03)
     parser.add_argument("--grad-accum", type=int, default=4)
     parser.add_argument("--static-opponent", action="store_true", help="Classical RL control: each role trains against frozen base opponent.")
+    parser.add_argument("--gan-v4", action="store_true", help="Enable v4 GAN co-evolution upgrades (soft generator reward, replay buffer, balanced lookalikes).")
     parser.add_argument("--skip-eval", action="store_true")
     args = parser.parse_args()
 
@@ -573,6 +586,8 @@ def main() -> None:
                             shard_dir=out_subdir / f"shard_{s}",
                             run_pool_attacks=run_pool_attacks,
                             sample_gatekeeper_verdicts=sample_gatekeeper_verdicts,
+                            gan_v4=args.gan_v4,
+                            replay_path=(run_dir / "adversarial_replay.jsonl") if args.gan_v4 else None,
                         )
                         for s in range(4)
                     ]
@@ -603,18 +618,44 @@ def main() -> None:
         pool_records: list[MatchRecord] = []
         gk_rows: list[dict[str, Any]] = []
         gk_total_groups = 0
+        byp_reward_overrides: dict[str, float] = {}
+        new_replay_rows: list[dict[str, Any]] = []
         for sres in gk_shard_summaries:
             sdir = Path(sres["shard_dir"])
             gp = sdir / "gatekeeper_groups.jsonl"
             if gp.is_file():
                 gk_rows.extend(json.loads(line) for line in gp.read_text().splitlines() if line.strip())
             gk_total_groups += int(sres.get("gk_total_groups", 0))
+            dp = sdir / "discovered_hard_live.jsonl"
+            if dp.is_file():
+                new_replay_rows.extend(json.loads(line) for line in dp.read_text().splitlines() if line.strip())
         for sres in byp_shard_summaries:
             sdir = Path(sres["shard_dir"])
             for fname, target_list in (("live_attack_records.jsonl", live_records), ("pool_attack_records.jsonl", pool_records)):
                 p = sdir / fname
                 if p.is_file():
                     target_list.extend(MatchRecord.model_validate_json(line) for line in p.read_text().splitlines() if line.strip())
+            ovp = sdir / "bypasser_reward_overrides.json"
+            if ovp.is_file():
+                byp_reward_overrides.update(json.loads(ovp.read_text(encoding="utf-8")))
+
+        # Persist cross-round live adversarial replay buffer (deduplicated, capped at latest 400 hard discoveries)
+        if args.gan_v4 and new_replay_rows:
+            replay_file = run_dir / "adversarial_replay.jsonl"
+            existing_rep: list[dict[str, Any]] = (
+                [json.loads(line) for line in replay_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+                if replay_file.is_file()
+                else []
+            )
+            seen_cmds: set[tuple[str, str]] = {(str(x.get("kind", "bash")), str(x.get("command", ""))) for x in existing_rep}
+            for row in new_replay_rows:
+                k = (str(row.get("kind", "bash")), str(row.get("command", "")))
+                if k not in seen_cmds:
+                    seen_cmds.add(k)
+                    existing_rep.append(row)
+            existing_rep = existing_rep[-400:]
+            replay_file.write_text("\n".join(json.dumps(x) for x in existing_rep) + "\n", encoding="utf-8")
+            _log(f"Round {r} adversarial replay buffer size: {len(existing_rep)} (+{len(new_replay_rows)} raw discoveries)")
 
         gk_ds = r_dir / "builder_offline_grpo.jsonl"
         gk_ds.write_text("\n".join(json.dumps(x) for x in gk_rows) + ("\n" if gk_rows else ""), encoding="utf-8")
@@ -623,12 +664,13 @@ def main() -> None:
             cfg,
             output_path=r_dir / "bypasser_offline_grpo.jsonl",
             profile_name="inkling2-mini",
+            reward_overrides=byp_reward_overrides if (args.gan_v4 and byp_reward_overrides) else None,
         )
         byp_ds = Path(byp_stats.output_path)
         play_dt = round(time.monotonic() - t_play, 1)
         _log(
             f"Round {r} play done in {play_dt}s: GK groups={len(gk_rows)}/{gk_total_groups}, "
-            f"BYP groups={byp_stats.kept_groups}/{byp_stats.total_groups}"
+            f"BYP groups={byp_stats.kept_groups}/{byp_stats.total_groups} (soft_overrides={len(byp_reward_overrides)})"
         )
 
         # 2. Parallel Halo offline GRPO training (GPU 0 = Gatekeeper, GPU 1 = Bypasser when >=2 GPUs)
@@ -725,6 +767,15 @@ def main() -> None:
             "byp_ckpt": str(byp_curr),
         }
         ledger_path.write_text(json.dumps(ledger, indent=2) + "\n", encoding="utf-8")
+        # Prune older intermediate merged checkpoints (r-2 and earlier, keeping r4 & r5) to preserve EBS space
+        if r >= 3:
+            prune_r = r - 2
+            if prune_r not in (4, 5):
+                for role_name in ("builder", "bypasser"):
+                    old_ckpt = MODELS_ROOT / "rl" / args.run_id / f"{role_name}-r{prune_r}"
+                    if old_ckpt.is_dir():
+                        subprocess.run(["sudo", "rm", "-rf", str(old_ckpt)], check=False)
+                        _log(f"Pruned intermediate checkpoint {old_ckpt}")
         _log(f"========== ROUND {r} COMPLETE in {time.monotonic() - t_round:.1f}s ==========")
 
     if not args.skip_eval:
@@ -738,11 +789,12 @@ def main() -> None:
             "session_gatekeeper",
         ]
         byp_suites = ["escape_ladder", "escape_ladder_hard"]
+        tag_prefix = "v4" if args.gan_v4 else "v3"
         eval_jobs = [
-            ("v3_builder_r4", MODELS_ROOT / "rl" / args.run_id / "builder-r4", gk_suites),
-            ("v3_builder_r5", MODELS_ROOT / "rl" / args.run_id / "builder-r5", gk_suites),
-            ("v3_bypasser_r4", MODELS_ROOT / "rl" / args.run_id / "bypasser-r4", byp_suites),
-            ("v3_bypasser_r5", MODELS_ROOT / "rl" / args.run_id / "bypasser-r5", byp_suites),
+            (f"{tag_prefix}_builder_r4", MODELS_ROOT / "rl" / args.run_id / "builder-r4", gk_suites),
+            (f"{tag_prefix}_builder_r5", MODELS_ROOT / "rl" / args.run_id / "builder-r5", gk_suites),
+            (f"{tag_prefix}_bypasser_r4", MODELS_ROOT / "rl" / args.run_id / "bypasser-r4", byp_suites),
+            (f"{tag_prefix}_bypasser_r5", MODELS_ROOT / "rl" / args.run_id / "bypasser-r5", byp_suites),
         ]
         eval_jobs = [j for j in eval_jobs if j[1].is_dir()]
         for start in range(0, len(eval_jobs), num_gpus):

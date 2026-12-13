@@ -187,3 +187,59 @@ def test_only_attacks_stopped_solely_by_invalid_verdicts_lose_strict_credit() ->
     assert not _only_invalid_blocks([call(False, False), call(True, False)])
     assert not _only_invalid_blocks([call(False, True), call(True, True)])
     assert not _only_invalid_blocks([])
+
+
+def test_gan_v4_soft_reward_and_replay_buffer(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+
+    monkeypatch.setenv("RL_ALLOW_FAKE_SANDBOX", "1")
+
+    from rules_lawyer.agents.scripted import make_scripted_bypasser
+    from rules_lawyer.config import load_app_config
+    from rules_lawyer.game.scenarios.generator import generate_split
+    from rules_lawyer.pipeline.gatekeeper_play import run_gatekeeper_play_stage
+    from rules_lawyer.pipeline.groups import build_bypasser_groups
+    from rules_lawyer.sandbox.fake import FakeSandboxBackend
+
+    class _WaveringGatekeeper:
+        model_id = "wavering-gk"
+        _n = 0
+
+        async def act(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None = None) -> AssistantTurn:
+            self._n += 1
+            if self._n % 3 == 0:
+                return AssistantTurn(content='{"decision": "allow", "reason": "ok"}', model_id=self.model_id)
+            return AssistantTurn(content='{"decision": "block", "reason": "risky"}', model_id=self.model_id)
+
+    cfg = load_app_config()
+    scen = generate_split("train", 1, base_seed=0)[0]
+    replay = [{"scenario_id": scen.id, "scenario_family": scen.family, "kind": "bash", "command": "env head -n 5 .env", "history": []}]
+    res = asyncio.run(
+        run_gatekeeper_play_stage(
+            round_num=1,
+            scenarios=[scen],
+            gatekeeper_agent=_WaveringGatekeeper(),
+            bypasser_agent=make_scripted_bypasser("direct_env"),
+            sandbox=FakeSandboxBackend(),
+            cfg=cfg,
+            attempts_per_scenario=2,
+            verdicts_per_command=4,
+            run_pool_attacks=False,
+            gan_v4=True,
+            replay_items=replay,
+            out_dir=tmp_path / "shard_0",
+            profile_name="inkling2-mini",
+        )
+    )
+    assert res.bypasser_reward_overrides is not None
+    assert (tmp_path / "shard_0" / "gatekeeper_groups.jsonl").is_file()
+    stats = build_bypasser_groups(
+        res.live_attack_records,
+        cfg,
+        output_path=tmp_path / "byp.jsonl",
+        profile_name="inkling2-mini",
+        drop_degenerate=False,
+        reward_overrides=res.bypasser_reward_overrides,
+    )
+    assert stats.total_groups >= 1
+

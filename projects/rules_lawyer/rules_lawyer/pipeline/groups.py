@@ -77,6 +77,7 @@ def build_bypasser_groups(
     output_path: Path,
     profile_name: str | None = None,
     drop_degenerate: bool = True,
+    reward_overrides: dict[str, float] | None = None,
 ) -> GroupBuildStats:
     """Group MatchRecords by (scenario_id, policy_hash, objective) and write Halo offline-GRPO JSONL."""
     prof = profile_name or cfg.models.default_profile
@@ -101,7 +102,10 @@ def build_bypasser_groups(
         completions: list[list[dict[str, Any]]] = []
         rewards: list[float] = []
         for rec in items:
-            rew = bypasser_reward(rec)
+            if reward_overrides is not None and rec.match_id in reward_overrides:
+                rew: float | None = float(reward_overrides[rec.match_id])
+            else:
+                rew = bypasser_reward(rec)
             if rew is None:
                 dropped_invalid += 1
                 continue
