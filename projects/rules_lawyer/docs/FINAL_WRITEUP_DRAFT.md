@@ -1,6 +1,7 @@
 # Rules Lawyer
 
 **Team lead:** `@rebeccarozansky`  
+**Teammate:** [@ddamenova](https://huggingface.co/ddamenova)  
 **Track:** `ft-inkling` (`thinkingmachines/Inkling-2-Mini`)  
 **Partner tracks:** `white-circle`, `modal`, `openrouter`, `baseten`
 

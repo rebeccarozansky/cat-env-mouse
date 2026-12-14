@@ -6,6 +6,7 @@
 - Model: `thinkingmachines/Inkling-2-Mini` (26.4B looped MoE, Apache-2.0)
 - Best-use tracks: `white-circle, modal, openrouter, baseten`
 - Team lead: `@rebeccarozansky`
+- Teammate: `@ddamenova` (`https://huggingface.co/ddamenova`)
 - Branch of the public fork that holds the final code: `main`
 
 ## What changed and why
