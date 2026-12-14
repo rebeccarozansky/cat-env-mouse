@@ -41,6 +41,8 @@ MPLCONFIGDIR="$PWD/results/v2/matplotlib" .venv/bin/python -m policybench_v2.exp
 .venv/bin/python tools/verify_v2.py
 ```
 
+`results/v2/episodes.json` (33 MB) is committed as `results/v2/episodes.json.gz` to stay under the competition's 10 MB file limit. The `experiments` step above writes it again; to read the recorded copy without rerunning, use `gunzip -k results/v2/episodes.json.gz`.
+
 The runtime uses the Python standard library. Experiments and tests use the already installed numpy,
 matplotlib and Hypothesis versions recorded in results/v2/baseline_report.json.
 Timing samples and PDF metadata vary across runs. Semantic JSON artifacts are checked for exact reproduction.
