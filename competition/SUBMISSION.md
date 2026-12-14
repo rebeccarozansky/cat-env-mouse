@@ -6,7 +6,7 @@
 - Model: `thinkingmachines/Inkling-2-Mini` (26.4B looped MoE, Apache-2.0)
 - Best-use tracks: `white-circle, modal, openrouter, baseten`
 - Team lead: `@rebeccarozansky`
-- Branch of the public fork that holds the final code: `main`
+- Branch of the public fork that holds the final code: `rules-lawyer`
 
 ## What changed and why
 
