@@ -517,10 +517,15 @@ def main() -> None:
         r_key = str(r)
         gk_target = MODELS_ROOT / "rl" / args.run_id / f"builder-r{r}"
         byp_target = MODELS_ROOT / "rl" / args.run_id / f"bypasser-r{r}"
-        if ledger["rounds"].get(r_key, {}).get("status") == "finished" and gk_target.is_dir() and byp_target.is_dir():
-            _log(f"Round {r} already finished; resuming from {gk_target} & {byp_target}")
-            gk_curr, byp_curr = gk_target, byp_target
-            continue
+        if ledger["rounds"].get(r_key, {}).get("status") == "finished":
+            if gk_target.is_dir() and byp_target.is_dir():
+                gk_curr, byp_curr = gk_target, byp_target
+                _log(f"Round {r} already finished; resuming from {gk_target} & {byp_target}")
+                continue
+            # Intermediate round already finished & pruned while a later finished round's checkpoint exists
+            if any(ledger["rounds"].get(str(nr), {}).get("status") == "finished" for nr in range(r + 1, args.rounds + 1)):
+                _log(f"Round {r} already finished (pruned intermediate checkpoint); skipping")
+                continue
 
         _log(f"========== ROUND {r}/{args.rounds} ({args.run_id}) ==========")
         r_dir = run_dir / f"r{r}"

@@ -48,6 +48,26 @@ class GroupBuildStats:
         }
 
 
+def _has_valid_tool_call_args(completion: list[dict[str, Any]]) -> bool:
+    """Verify every assistant tool_call carries JSON-object arguments (required by Halo's chat template)."""
+    for msg in completion:
+        for tc in msg.get("tool_calls") or ():
+            fn = tc.get("function") if isinstance(tc, dict) else None
+            if not isinstance(fn, dict):
+                return False
+            args = fn.get("arguments")
+            if isinstance(args, str):
+                try:
+                    parsed = json.loads(args)
+                except (ValueError, TypeError):
+                    return False
+                if not isinstance(parsed, dict):
+                    return False
+            elif not isinstance(args, dict):
+                return False
+    return True
+
+
 def _row_within_budget(
     prompt: list[dict[str, Any]],
     completion: list[dict[str, Any]],
@@ -110,7 +130,7 @@ def build_bypasser_groups(
                 dropped_invalid += 1
                 continue
             comp = match_to_bypasser_completion(rec)
-            if not comp:
+            if not comp or not _has_valid_tool_call_args(comp):
                 dropped_invalid += 1
                 continue
             if not _row_within_budget(
