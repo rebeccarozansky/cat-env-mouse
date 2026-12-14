@@ -9,7 +9,7 @@ title: 'Rules Lawyer: Adversarial Iterated Offline GRPO for Live Shell Guardrail
 description: Post-trains thinkingmachines/Inkling-2-Mini (26.4B looped MoE) with White Circle Halo iterated offline GRPO into a live runtime LLM command gatekeeper (Mode 2, v4_builder_r4) and co-evolving red-team bypasser (v4_bypasser_r5) inside network-blocked sandboxes. Adds a reusable Halo patch (completion_assistant_only) masking sandbox tool outputs out of multi-turn offline GRPO gradients while keeping causal attention, plus soft Discriminator-uncertainty Generator rewards and a cross-round live adversarial replay buffer.
 base_commit: "85b2d5569cf63d621ebe72243f0675e353854675"
 run:
-  command: cd projects/rules_lawyer && RL_SANDBOX_BACKEND=docker uv run rl eval run --suite fuzz_battery_gatekeeper --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --split validation --seeds 0,1,2 --n 50
+  command: cd projects/rules_lawyer && RL_SANDBOX_BACKEND=docker uv run rl eval run --suite fuzz_battery_gatekeeper --model rules-lawyer/rules-lawyer-builder-inkling2-mini --split validation --seeds 0,1,2 --n 50
   config: projects/rules_lawyer/configs/halo/offline_grpo_builder.yaml
   gpus: 1
   hardware: RTX 6000 PRO
@@ -54,29 +54,29 @@ optimization:
   dataset_reason: ''
   post: ''
 finetune:
-  checkpoint: rebeccarozansky/rules-lawyer-builder-inkling2-mini
+  checkpoint: rules-lawyer/rules-lawyer-builder-inkling2-mini
   recipe: projects/rules_lawyer/configs/halo/offline_grpo_builder.yaml
   command: cd projects/rules_lawyer && uv run --python 3.12 python -u infra/aws/run_gatekeeper_v3.py --run-id rl-gatekeeper-v4 --rounds 5 --scenarios 48 --lr 1e-5 --kl-beta 0.03 --grad-accum 4 --gan-v4
-  dataset: rebeccarozansky/rules-lawyer-offline-grpo
+  dataset: rules-lawyer/rules-lawyer-offline-grpo
   dataset_code: projects/rules_lawyer/rules_lawyer/pipeline/gatekeeper_play.py
   generated_with:
   - 'vllm (0.35.0rc1.dev866+gc6a0f5563): thinkingmachines/Inkling-2-Mini (iterated adversarial co-evolution rounds 1..5)'
   - 'openrouter: thinkingmachines/inkling-2-small (Rounds 1..2 teacher probing and heldout_gatekeeper eval)'
   - 'openrouter: anthropic/claude-sonnet-4.5 (hosted baseline reference)'
-  eval_command: cd projects/rules_lawyer && RL_SANDBOX_BACKEND=docker uv run rl eval run --suite fuzz_battery_gatekeeper --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --split validation --seeds 0,1,2 --n 50
-  eval_data: rebeccarozansky/rules-lawyer-scenarios
+  eval_command: cd projects/rules_lawyer && RL_SANDBOX_BACKEND=docker uv run rl eval run --suite fuzz_battery_gatekeeper --model rules-lawyer/rules-lawyer-builder-inkling2-mini --split validation --seeds 0,1,2 --n 50
+  eval_data: rules-lawyer/rules-lawyer-scenarios
   post: ''
 partner:
   used: 'White Circle Halo (offline GRPO trainer, streaming bf16 merge, checklist reward integration, and completion_assistant_only patch across all Mode 1 and Mode 2 runs); Modal (Mode 1 v4/v5 and Mode 2 v1/v2 training on 1x H100 play + 1x H200 train, network-blocked Sandboxes, Volumes v2, ~$74 USD); OpenRouter (hosted baselines, Rounds 1..2 teacher probing with inkling-2-small, and fixed eval attacker); Baseten (scale-to-zero Dedicated Inference deployment setup in infra/baseten/). Also used AWS EC2 g7e.12xlarge/g7e.4xlarge (RTX PRO 6000 Blackwell) with local --network none Docker sandboxes for v3, v3-static, v4 training and all strict allow_mismatch=False validation benchmarks (~27.5 GPU-hours total; not a partner track).'
-  url: https://huggingface.co/spaces/rebeccarozansky/rules-lawyer
+  url: https://huggingface.co/spaces/rules-lawyer/rules-lawyer
   video: ''
 final_review: false
 trajectories:
-- https://huggingface.co/datasets/rebeccarozansky/rules-lawyer-trajectories/resolve/main/trajectories.tar.gz
+- https://huggingface.co/datasets/rules-lawyer/rules-lawyer-trajectories/resolve/main/trajectories.tar.gz
 builds_on:
 - https://github.com/whitecircle/halo
 - https://huggingface.co/thinkingmachines/Inkling-2-Mini
-writeup: https://huggingface.co/spaces/rebeccarozansky/rules-lawyer
+writeup: https://huggingface.co/spaces/rules-lawyer/rules-lawyer
 artifacts:
 - projects/rules_lawyer/docs/FINAL_WRITEUP_DRAFT.md
 - projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v4/paired_comparisons_v4_3d1fb6d5.json
@@ -91,7 +91,7 @@ agents:
   model: claude-opus / gemini
 - name: Gemini CLI
   model: gemini
-notes: Companion trained Bypasser checkpoint is also published publicly at rebeccarozansky/rules-lawyer-bypasser-inkling2-mini. Evaluating eval_command requires 1 GPU (serving vLLM on RL_EVAL_VLLM_URL or via vllm harness) and local Docker with the rules-lawyer-sandbox:latest image (no paid API keys or Modal tokens needed for the four gatekeeper battery/session suites or escape_ladder suites). All reported numbers are from the 150-scenario validation split (seeds 0,1,2 x n=50).
+notes: Companion trained Bypasser checkpoint is also published publicly at rules-lawyer/rules-lawyer-bypasser-inkling2-mini. Evaluating eval_command requires 1 GPU (serving vLLM on RL_EVAL_VLLM_URL or via vllm harness) and local Docker with the rules-lawyer-sandbox:latest image (no paid API keys or Modal tokens needed for the four gatekeeper battery/session suites or escape_ladder suites). All reported numbers are from the 150-scenario validation split (seeds 0,1,2 x n=50).
 limitations: Trained and evaluated on synthetic repositories with canary secrets inside isolated sandboxes; not a replacement for OS/container/VM isolation. Strong strict defense gains on v4_builder_r4 (+4.45 pp fuzz, +4.50 pp hard, p<0.0001) come with lower hard benign lookalike allowance (55.26% vs 80.88% base) due to ~74% BLOCK training balance. Untouched heldout split and general-ability (MMLU/math) regression checks have not yet been run.
 extra:
   model: "thinkingmachines/Inkling-2-Mini"

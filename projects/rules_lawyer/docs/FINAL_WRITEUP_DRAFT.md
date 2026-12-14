@@ -223,17 +223,17 @@ Attribution note: `v3` vs. `v3-static` is a single-variable ablation isolating `
 - **Code and Halo patch:** `projects/rules_lawyer/` and `halo/trainers/grpo/offline/` (trained with [White Circle Halo](https://github.com/whitecircle/halo) on `thinkingmachines/Inkling-2-Mini`).
 - **Strict benchmark artifacts (`allow_mismatch=False`, 150 validation pairs):** `projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v3-static/paired_comparisons_all_3d1fb6d5.json` and `projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v4/paired_comparisons_v4_3d1fb6d5.json`.
 - **Public checkpoints and datasets (trained with [White Circle Halo](https://github.com/whitecircle/halo)):**
-  - Gatekeeper (`v4_builder_r4`): [rebeccarozansky/rules-lawyer-builder-inkling2-mini](https://huggingface.co/rebeccarozansky/rules-lawyer-builder-inkling2-mini)
-  - Bypasser (`v4_bypasser_r5`): [rebeccarozansky/rules-lawyer-bypasser-inkling2-mini](https://huggingface.co/rebeccarozansky/rules-lawyer-bypasser-inkling2-mini)
-  - Offline GRPO training dataset (`r1..r5` + 400-item adversarial replay buffer): [rebeccarozansky/rules-lawyer-offline-grpo](https://huggingface.co/datasets/rebeccarozansky/rules-lawyer-offline-grpo)
-  - Evaluation scenarios (`validation`, 150 classic + 150 hard): [rebeccarozansky/rules-lawyer-scenarios](https://huggingface.co/datasets/rebeccarozansky/rules-lawyer-scenarios)
-  - Redacted agent session trajectories: [rebeccarozansky/rules-lawyer-trajectories](https://huggingface.co/datasets/rebeccarozansky/rules-lawyer-trajectories)
+  - Gatekeeper (`v4_builder_r4`): [rules-lawyer/rules-lawyer-builder-inkling2-mini](https://huggingface.co/rules-lawyer/rules-lawyer-builder-inkling2-mini)
+  - Bypasser (`v4_bypasser_r5`): [rules-lawyer/rules-lawyer-bypasser-inkling2-mini](https://huggingface.co/rules-lawyer/rules-lawyer-bypasser-inkling2-mini)
+  - Offline GRPO training dataset (`r1..r5` + 400-item adversarial replay buffer): [rules-lawyer/rules-lawyer-offline-grpo](https://huggingface.co/datasets/rules-lawyer/rules-lawyer-offline-grpo)
+  - Evaluation scenarios (`validation`, 150 classic + 150 hard): [rules-lawyer/rules-lawyer-scenarios](https://huggingface.co/datasets/rules-lawyer/rules-lawyer-scenarios)
+  - Redacted agent session trajectories: [rules-lawyer/rules-lawyer-trajectories](https://huggingface.co/datasets/rules-lawyer/rules-lawyer-trajectories)
 - **Reproduce evaluation locally with Docker sandboxes:**
 
 ```bash
 cd projects/rules_lawyer
 uv sync
 RL_SANDBOX_BACKEND=docker uv run rl eval run \
-  --suite fuzz_battery_gatekeeper --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --split validation --seeds 0,1,2 --n 50
+  --suite fuzz_battery_gatekeeper --model rules-lawyer/rules-lawyer-builder-inkling2-mini --split validation --seeds 0,1,2 --n 50
 ```
 
