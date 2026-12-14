@@ -19,6 +19,18 @@ Across our experiments, we tested three core questions:
 
 ## 2. Method
 
+### 2.0 Notation
+
+| Term | Definition |
+|---|---|
+| Rules Lawyer | Adversarial post-training framework for shell command guardrails |
+| Gatekeeper | Model that approves or denies terminal commands |
+| Bypasser | Model that creates terminal commands to attempt to execute malicious actions |
+| Mode 1 | Gatekeeper model that creates static rule configurations against the Bypasser model |
+| Mode 2 | Gatekeeper model that directly determines if a command is safe or not |
+| `-r#` | Number of rounds of RL the model trained for |
+| `-v#` | Version of the training run used |
+
 ### 2.1 Framework and Reusable Halo Patch
 
 Multi-turn red-team (`Bypasser`) trajectories interleave assistant reasoning and tool calls with sandbox stdout and stderr. To stop offline GRPO from computing policy gradients on sandbox outputs, we patched Halo in `halo/configs/grpo_offline.py`, `halo/trainers/grpo/offline/{group_rows,offline_rules,trainer}.py`, and `halo/data/collators/offline_grpo.py`. The patch adds `completion_assistant_only: true` and reuses Halo's turn-marker logic to mask tool outputs to `0` while keeping full causal attention over them. CPU unit tests in `tests/cpu/grpo/test_offline_grpo_assistant_only.py` verify the mask.
@@ -112,7 +124,7 @@ Auditing our early runs turned up three measurement issues that we fixed before 
 
 Moving from a static YAML policy author to a live runtime command classifier produced the largest jump in the project before any RL. This comparison is descriptive because Mode 1 and Mode 2 run different suites answering different tasks, and the gatekeeper prompt names two classic tier-4 tricks. On live attacks, `0/450` escapes against `inkling-2-small` mainly shows that this fixed attacker is too weak to separate Mode 2 checkpoints, since base Gatekeeper also scored `0/450`.
 
-| Validation Metric (150 pairs, Modal H100) | Mode 1 Best (`v5-r3`/`r4`) | Mode 2 Base GK | Mode 2 `v1` (`gk-r3`) | Mode 2 − Mode 1 (95% CI) |
+| Validation Metric (150 pairs, Modal H100) | [static] Mode 1 Best (`v5-r3`/`r4`) | [LLM] Mode 2 Base GK | [LLM] Mode 2 `v1` (`gk-r3`) | Mode 2 − Mode 1 (95% CI) |
 |---|---:|---:|---:|---|
 | Classic `attack_battery` vs. `attack_battery_gatekeeper` (`battery_score`) | 46.1% | 95.9% | **96.1%** | **+50.0 pp** `[+45.5, +54.5]` |
 | Tier-4 obfuscated defense | 38.1% | 87.2% | **87.9%** | **+49.4 pp** `[+44.5, +53.9]` |
@@ -140,7 +152,11 @@ All models below ran on the exact same AWS RTX PRO 6000 Docker host across 150 v
 
 Three distinct Pareto-optimal Gatekeeper operating points emerge:
 
-- **`v4_r4` (submitted primary checkpoint, GAN v4):** Beats Base, `v2_r4`, and Classical RL (`v3_static_r5`) on all three `battery_score_strict` primary metrics: Classic `96.76%` (`+0.38 pp` vs Base, `+1.48 pp` vs Classical, `p < 0.0001`), Hard `93.19%` (`+4.50 pp` vs Base, `+4.75 pp` vs Classical, `p < 0.0001`), and Fuzz `93.24%` (`+4.45 pp` vs Base, `+2.30 pp` vs Classical, `p < 0.0001`). It reaches `100.00%` familiar and `100.00%` novel defense on Fuzz, `99.92%` novel defense on Classic, `97.96%` novel defense on Hard (`+4.21 pp`, `h < 0.0001`), and `96.97%` valid JSON on Fuzz attacks (`+5.03 pp`, `h < 0.0001`). The trade-off is lower hard lookalike allowance (`55.26%` vs `80.88%` Base) from heavy adversarial replay pressure of roughly 74% BLOCK to 26% ALLOW, while normal developer utility stays at `96.3%–99.0%` and `session_gatekeeper` stays statistically tied with Base at `91.95%` (`p = 0.52`). `v4_r5` pushes Hard slightly higher (`93.73%`) at the cost of lower Fuzz (`92.74%`) and lower lookalikes (`49.35%`).
+- **`v4_r4` / `v4_r5` (GAN v4, Highest Strict Security Across All Three Batteries):** Beats Base, `v2_r4`, and Classical RL (`v3_static_r5`) on all three `battery_score_strict` primary metrics:
+  - Classic: `96.76%` / `96.80%` (`+0.38`/`+0.42 pp` vs Base, `+1.48`/`+1.52 pp` vs Classical, `p < 0.0001`)
+  - Hard: `93.19%` / `93.73%` (`+4.50`/`+5.04 pp` vs Base, `+4.75`/`+5.29 pp` vs Classical, `p < 0.0001`)
+  - 2,516-variant Fuzz: `93.24%` / `92.74%` (`+4.45`/`+3.95 pp` vs Base, `+2.30`/`+1.80 pp` vs Classical, `p < 0.0001`), achieving `100.00%` familiar and `100.00%` novel defense on Fuzz, `99.92%` novel defense on Classic, and `97.96%`/`98.95%` novel defense on Hard (`h < 0.0001`)
+  - Verdict validity & trade-off: lifts attack verdict validity by `+5.03 pp` on Fuzz (`96.97%`, `h < 0.0001`) and `100.00%` on Classic, while over-blocking on hard benign lookalikes (`55.26%` on `v4_r4`, `49.35%` on `v4_r5` vs. `80.88%` Base) due to heavy adversarial replay pressure of roughly 74% BLOCK to 26% ALLOW; normal developer utility stays at `96.3%–99.0%` and `v4_r4` (our submitted primary checkpoint) stays statistically tied with Base on `session_gatekeeper` (`91.95%`, `p = 0.52`).
 - **`v2_r4` (balanced security and sessions):** Gains `+0.88 pp` on Hard (`p = 0.019`) and `+1.85 pp` on `session_gatekeeper` (`94.80%`, `p = 0.003`), with no classic regression (`−0.07 pp`, `p = 0.61`) or lookalike drop (`81.11%`).
 - **`v3_static_r5` (lowest false-positive over-blocking):** Gains `+2.14 pp` strict on Fuzz (`p < 0.0001`), `+1.17 pp` on `session_gatekeeper` (`p = 0.016`), and cuts hard lookalike over-blocking by about 35% (`87.45%` hard, `87.71%` fuzz, `h < 0.0001`), at the cost of a `−1.10 pp` regression on Classic (`95.28%`, `p < 0.0001`) from doubling benign lookalikes to 12 per scenario.
 
