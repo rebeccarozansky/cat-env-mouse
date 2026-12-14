@@ -211,14 +211,16 @@ Attribution note: `v3` vs. `v3-static` is a single-variable ablation isolating `
 - **Policy pool tightness:** Replacing tight seed policies with a looser randomized pool in `v3` (`51–61%` escape rate) diluted Bypasser difficulty. Tightening the pool in `v4` plus adding soft Gatekeeper-uncertainty rewards lifted `escape_ladder` by `+12.80 pp` and unseen-family `escape_ladder_hard` by `+11.07 pp` (`p < 0.0001`).
 - **Data hygiene:** In `v4` Round 4, one Bypasser rollout emitted truncated JSON inside a tool-call arguments string, which Halo's chat template rejected. Adding `_has_valid_tool_call_args` in `groups.py` prevented loader failures without dropping any group.
 
-## 6. Platforms Used
+## 6. Platforms used
 
-- **White Circle Halo:** Iterated offline GRPO with `dapo` loss and `prob_weighted` aggregation using Halo `blackwell-1.3.0` from `base_commit` `85b2d5569cf63d621ebe72243f0675e353854675` across all Mode 1 and Mode 2 training runs, plus White Circle checklist reward integration (`score-offline-grpo`) and our `completion_assistant_only` Halo patch.
-- **Modal:** Hosted Mode 1 `rl-full-v4` at $16.70 and `rl-full-v5` at $17.26, plus Mode 2 `rl-gatekeeper-v1` at $18.02 and `rl-gatekeeper-v2` at $22.19 on 1× H100 play and 1× H200 training containers, totaling about $74 USD, alongside network-blocked Modal Sandboxes, Volumes v2, and initial validation evals.
-- **AWS EC2 (not a partner track, reported for completeness):** Ran `g7e.12xlarge` with 2× NVIDIA RTX PRO 6000 Blackwell 96 GB GPUs and `g7e.4xlarge` with 1× RTX PRO 6000 96 GB GPU using local `--network none` Docker sandboxes for `rl-gatekeeper-v3` in about 5.5 h, `rl-gatekeeper-v3-static` in about 6 h, `rl-gatekeeper-v4` in about 7 h, and every strict `allow_mismatch=False` benchmark in Section 4.2–4.4 in about 9 h total.
-- **OpenRouter:** Hosted baselines, Round 1–2 teacher probing (`thinkingmachines/inkling-2-small`, `anthropic/claude-sonnet-4.5`), and fixed eval attacker (`thinkingmachines/inkling-2-small`, 450 matches per model on `heldout_builder`/`heldout_gatekeeper`).
-- **Baseten:** Scale-to-zero Dedicated Inference deployment setup (`projects/rules_lawyer/infra/baseten/`) built to serve trained Gatekeeper and Bypasser checkpoints for interactive demos.
-- **Hugging Face:** Public hosting for trained checkpoints, offline GRPO training data, evaluation scenarios, redacted agent trajectories, and this Space writeup.
+| Platform | What we used it for |
+|---|---|
+| White Circle | Halo iterated offline GRPO (`dapo`, `prob_weighted`, `blackwell-1.3.0` from `base_commit` `85b2d556`), streaming bf16 merges across all Mode 1 and Mode 2 runs, White Circle checklist reward integration (`score-offline-grpo`), and our `completion_assistant_only` Halo patch |
+| Modal | Trained Mode 1 `rl-full-v4` ($16.70) and `rl-full-v5` ($17.26) and Mode 2 `rl-gatekeeper-v1` ($18.02) and `rl-gatekeeper-v2` ($22.19) on 1× H100 play + 1× H200 training containers (about $74 USD total), network-blocked Modal Sandboxes, Volumes v2, and initial validation evals |
+| OpenRouter | Hosted baselines, Round 1–2 teacher probing (`thinkingmachines/inkling-2-small`, `anthropic/claude-sonnet-4.5`), and fixed eval attacker (`thinkingmachines/inkling-2-small`, 450 matches per model) |
+| Baseten | Scale-to-zero Dedicated Inference deployment setup (`projects/rules_lawyer/infra/baseten/`) built to serve trained Gatekeeper and Bypasser checkpoints for interactive demos |
+| Hugging Face | Public hosting under `https://huggingface.co/rules-lawyer` for trained Gatekeeper and Bypasser checkpoints, offline GRPO training dataset, evaluation scenarios, redacted agent trajectories, and this Space writeup |
+| AWS EC2 (not a partner track) | Trained `rl-gatekeeper-v3` (about 5.5 h), `rl-gatekeeper-v3-static` (about 6 h), and `rl-gatekeeper-v4` (about 7 h) on `g7e.12xlarge` (2× NVIDIA RTX PRO 6000 Blackwell 96 GB), plus all strict `allow_mismatch=False` validation benchmarks (about 9 h total) using local `--network none` Docker sandboxes |
 
 ## 7. Third-Party Materials
 
