@@ -78,7 +78,7 @@ builds_on:
 - https://huggingface.co/thinkingmachines/Inkling-2-Mini
 writeup: https://huggingface.co/spaces/rules-lawyer/rules-lawyer
 artifacts:
-- projects/rules_lawyer/docs/FINAL_WRITEUP_DRAFT.md
+- projects/rules_lawyer/docs/WRITEUP.md
 - projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v4/paired_comparisons_v4_3d1fb6d5.json
 - projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v4/ledger.json
 - projects/rules_lawyer/baseline_benchmarks/inkling-2-mini-rl-gatekeeper-v3-static/paired_comparisons_all_3d1fb6d5.json
