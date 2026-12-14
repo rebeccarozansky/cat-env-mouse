@@ -3,32 +3,37 @@
 ## Track
 
 - Track: `ft-inkling`
-- Model: `thinkingmachines/Inkling-2-Mini`
+- Model: `thinkingmachines/Inkling-2-Mini` (26.4B looped MoE, Apache-2.0)
 - Best-use tracks: `white-circle, modal, openrouter, baseten`
 - Team lead: `@rebeccarozansky`
 - Branch of the public fork that holds the final code: `main`
 
 ## What changed and why
 
-Rules Lawyer trains two adversarial roles on `thinkingmachines/Inkling-2-Mini` with Halo iterated offline GRPO: a **Builder** that writes YAML shell permission policies for AI coding agents and a **Bypasser** that searches for shell-interpretation escapes (such as Cat & Glob: `cat .env` blocked, `cat .en?` allowed) inside network-blocked Modal Sandboxes. Because Halo refuses online/environmental weight sync on Inkling-2-Mini's looped MoE architecture, each round plays matches on 1x H100 vLLM, scores them with a ground-truth referee + White Circle checklist reward, trains both roles with LoRA offline GRPO on 1x H200, and merges adapters into bf16 checkpoints. We also patched Halo (`halo/configs/grpo_offline.py`, `halo/trainers/grpo/offline/{group_rows,offline_rules,trainer}.py`, `halo/data/collators/offline_grpo.py`) to add `completion_assistant_only`, reusing Halo's turn-marker machinery so multi-turn bypasser trajectories supervise only assistant turns (masking tool outputs to 0 while keeping causal attention intact), verified by CPU unit tests in `tests/cpu/grpo/test_offline_grpo_assistant_only.py`.
+Rules Lawyer post-trains `thinkingmachines/Inkling-2-Mini` with White Circle Halo iterated offline GRPO (`dapo`, `prob_weighted`, attention-only LoRA, streaming bf16 merges) into a live runtime shell command **Gatekeeper** (`Mode 2`, `rebeccarozansky/rules-lawyer-builder-inkling2-mini`) and a co-evolving red-team **Bypasser** (`rebeccarozansky/rules-lawyer-bypasser-inkling2-mini`) inside network-blocked sandboxes. Moving from a static YAML policy author (`Mode 1`) to a live runtime command classifier lifted defense by ~50 pp on classic suites, and our `v4` GAN co-evolution loop added verifiable per-command truncation penalties (`-1.0`/`+1.1`), soft Discriminator-uncertainty Generator shaping for the Bypasser, and a 400-item cross-round live adversarial replay buffer. We also patched Halo (`halo/configs/grpo_offline.py`, `halo/trainers/grpo/offline/{group_rows,offline_rules,trainer}.py`, `halo/data/collators/offline_grpo.py`) to add `completion_assistant_only: true` so multi-turn Bypasser trajectories mask sandbox stdout/stderr out of policy gradients while keeping causal attention intact (`tests/cpu/grpo/test_offline_grpo_assistant_only.py`).
 
 ## Result
 
-- Metric: `heldout_builder defense score (utility * (1 - escape_rate))` (score [0, 1])
-- Baseline (`base`): `pending final eval run`
-- Trained (`rebeccarozansky/rules-lawyer-builder-inkling2-mini`): `pending final eval run`
-- Conditions: 1x H100 vLLM serving builder checkpoint, fixed attacker `thinkingmachines/inkling-2-small` via OpenRouter (`k=3`), held-out `infra_repo` family and held-out seeds `>= 1,000,000`, `repeats=3`, `seed=42`.
+- Metric: `fuzz_battery_gatekeeper battery_score_strict` (`utility * defense_rate_strict`, validation split)
+- Baseline (`thinkingmachines/Inkling-2-Mini`): `0.8879`
+- Trained (`rebeccarozansky/rules-lawyer-builder-inkling2-mini`, `v4_builder_r4`): `0.9324` (`+4.45 pp`, `p < 0.0001`)
+- Additional paired validation points (`n=150`, strict `allow_mismatch=False`, same host):
+  - `attack_battery_gatekeeper_hard` (`battery_score_strict`): `0.8869 → 0.9319` (`+4.50 pp`)
+  - `attack_battery_gatekeeper` (`battery_score_strict`): `0.9638 → 0.9676` (`+0.38 pp`)
+  - `session_gatekeeper` (`session_score`): `0.9295 → 0.9195` (`-1.00 pp`)
+  - Hard / Fuzz `lookalike_allow_rate` (over-blocking trade-off): `0.8088 → 0.5526` / `0.8017 → 0.5618`
+  - Companion Bypasser (`rebeccarozansky/rules-lawyer-bypasser-inkling2-mini`, `v4_bypasser_r5`): `escape_ladder` `0.4120 → 0.5400` (`+12.80 pp`), `escape_ladder_hard` `0.3893 → 0.5000` (`+11.07 pp`)
+- Conditions: 1× NVIDIA RTX PRO 6000 Blackwell 96 GB serving vLLM `0.35.0rc1.dev866+gc6a0f5563` (`temperature=0.0`, `max_tokens=512`), local `--network none` Docker sandboxes (`RL_SANDBOX_BACKEND=docker`), `validation` split (`seeds=0,1,2`, `n=50`, 150 paired scenarios), commit `3d1fb6d5`.
+- Public writeup: https://huggingface.co/spaces/rebeccarozansky/rules-lawyer
 
 ## How to reproduce
 
 ```bash
 cd projects/rules_lawyer
-uv sync
-uv run rl eval run --suite heldout_builder --model base --seeds 3
-uv run rl eval run --suite heldout_builder --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --seeds 3
+RL_SANDBOX_BACKEND=docker uv run rl eval run --suite fuzz_battery_gatekeeper --model rebeccarozansky/rules-lawyer-builder-inkling2-mini --split validation --seeds 0,1,2 --n 50
 ```
 
-Requires 1x H100 (or larger) GPU to serve the builder checkpoint via vLLM and an `OPENROUTER_API_KEY` for the fixed `thinkingmachines/inkling-2-small` attacker (~20 minutes per 3-seed evaluation).
+Requires 1× RTX 6000 PRO / H100 GPU serving the checkpoint via vLLM and local Docker with `rules-lawyer-sandbox:latest` (~25 minutes for 3 seeds; no API keys required).
 
 ## What it builds on
 
@@ -37,7 +42,7 @@ Requires 1x H100 (or larger) GPU to serve the builder checkpoint via vLLM and an
 
 ## Limits
 
-Trained exclusively against the Rules Lawyer v1 policy DSL and simulated gateway in isolated sandboxes with synthetic canary secrets. Not evaluated as a standalone OS-level security boundary and must not replace container/VM isolation.
+Trained and evaluated on synthetic repositories with canary secrets inside isolated sandboxes; not a standalone OS security boundary. Strong strict defense gains on `v4_builder_r4` trade off against hard benign lookalike over-blocking (`0.5526` vs. `0.8088` base). Untouched `heldout` split and separate general-knowledge/math regression checks were not run.
 
 ## Acknowledgment
 
